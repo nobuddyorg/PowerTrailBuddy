@@ -204,7 +204,7 @@ describe('guiding to the next cache', () => {
     expect(arrow).toHaveAttribute('data-rotation', '359');
     rerenderWith({ location: walking(88) });
     expect(arrow).toHaveAttribute('data-rotation', '362');
-    expect(arrow.style.transform).toMatch(/^rotate\(36[12]\.\d*deg\)$/);
+    expect(arrow.style.transform).toMatch(/^rotate\(36[12](\.\d+)?deg\)$/);
     expect(
       screen.getByRole('img', {
         name: 'Arrow to the cache, 2° clockwise from where you face',
