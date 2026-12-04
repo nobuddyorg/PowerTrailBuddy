@@ -13,6 +13,7 @@ import {
 import type { Coordinates } from '../../lib/geocache/types';
 import { appleMapsUrl, geoUri } from '../../lib/navigation/links';
 import { nearestEnd } from '../../lib/trails/nearby';
+import { pickupsFor, type PickupInput } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
 import { nearestParking } from '../../lib/ui-logic/parking';
 import { healthSummary } from '../../lib/ui-logic/trailCards';
@@ -24,11 +25,14 @@ import { useToast } from '../Toast/ToastProvider';
 import { buttonClasses, CHIP_CLASSES } from '../ui/classes';
 import { downloadFile } from '../ui/download';
 import { CacheRow } from './CacheRow';
+import { Daylight } from './Daylight';
+import { Pickups } from './Pickups';
 
 interface TrailDetailProps {
   trail: Trail;
   rank: number;
   position?: Coordinates;
+  pickupInput: PickupInput;
   onBack: () => void;
   onStartWalk: (start: WalkStart) => void;
   onOpenCache: (code: string) => void;
@@ -48,6 +52,7 @@ export function TrailDetail({
   trail,
   rank,
   position,
+  pickupInput,
   onBack,
   onStartWalk,
   onOpenCache,
@@ -60,6 +65,18 @@ export function TrailDetail({
     () => (reversed ? [...trail.caches].reverse() : trail.caches),
     [trail, reversed],
   );
+  const pickups = useMemo(
+    () => pickupsFor(trail, pickupInput),
+    [trail, pickupInput],
+  );
+  const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
+  const chosen = pickups.filter((pickup) => added.has(pickup.cache.code));
+  const toggle = (code: string) =>
+    setAdded((current) => {
+      const next = new Set(current);
+      if (!next.delete(code)) next.add(code);
+      return next;
+    });
   const parking = nearestParking(caches, caches[0]);
   const end = position ? nearestEnd(trail, position) : undefined;
   const health = healthSummary(trail);
@@ -152,6 +169,14 @@ export function TrailDetail({
         </p>
       )}
 
+      <Daylight
+        place={trail.center}
+        minutes={chosen.reduce(
+          (total, pickup) => total + pickup.detourMinutes,
+          trail.durationMinutes,
+        )}
+      />
+
       {parking && (
         <a
           href={navigateUrl(parking, t('detail.parkingLabel', { rank }))}
@@ -177,7 +202,7 @@ export function TrailDetail({
       <div className="space-y-2">
         <button
           type="button"
-          onClick={() => onStartWalk({ reversed })}
+          onClick={() => onStartWalk({ reversed, pickups: chosen })}
           data-testid="start-walk"
           className={buttonClasses('primary', 'w-full text-base')}
         >
@@ -187,7 +212,7 @@ export function TrailDetail({
         {end && (
           <button
             type="button"
-            onClick={() => onStartWalk({ fromCode: end.code })}
+            onClick={() => onStartWalk({ fromCode: end.code, pickups: chosen })}
             data-testid="start-nearest"
             className={buttonClasses('soft', 'w-full')}
           >
@@ -219,6 +244,14 @@ export function TrailDetail({
           </button>
         </div>
       </div>
+
+      <Pickups
+        pickups={pickups}
+        added={added}
+        maxGapMeters={pickupInput.settings.maxGapMeters}
+        onToggle={toggle}
+        onOpenCache={onOpenCache}
+      />
 
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">{t('detail.cacheList')}</h3>

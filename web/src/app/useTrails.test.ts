@@ -19,6 +19,7 @@ describe('useTrails', () => {
         settings: SETTINGS,
         locallyFound: new Set(),
         walkingDistances,
+        maxWalkMinutes: Infinity,
       }),
     );
     await waitFor(() => expect(result.current.pending).toBe(false));
@@ -34,6 +35,7 @@ describe('useTrails', () => {
         settings: SETTINGS,
         locallyFound,
         walkingDistances,
+        maxWalkMinutes: Infinity,
       }),
     );
     await waitFor(() => expect(result.current.pending).toBe(false));
@@ -44,7 +46,13 @@ describe('useTrails', () => {
     const locallyFound = new Set<string>();
     const { result, rerender } = renderHook(
       ({ settings }) =>
-        useTrails({ caches: CACHES, settings, locallyFound, walkingDistances }),
+        useTrails({
+          caches: CACHES,
+          settings,
+          locallyFound,
+          walkingDistances,
+          maxWalkMinutes: Infinity,
+        }),
       {
         initialProps: { settings: SETTINGS },
       },
@@ -64,6 +72,7 @@ describe('useTrails', () => {
           settings: { ...SETTINGS, minCaches: 2 },
           locallyFound,
           walkingDistances: distances,
+          maxWalkMinutes: Infinity,
         }),
       { initialProps: { distances: walkingDistances } },
     );
@@ -73,5 +82,24 @@ describe('useTrails', () => {
       distances: new Map([[pairKey(second, third), Infinity]]),
     });
     await waitFor(() => expect(result.current.trails).toHaveLength(2));
+  });
+
+  it('follows the time the user has: walks longer than it are split', async () => {
+    // Three caches 150 m apart take about 21 minutes there and back; two can't make a trail of three.
+    const locallyFound = new Set<string>();
+    const { result, rerender } = renderHook(
+      ({ maxWalkMinutes }) =>
+        useTrails({
+          caches: CACHES,
+          settings: SETTINGS,
+          locallyFound,
+          walkingDistances,
+          maxWalkMinutes,
+        }),
+      { initialProps: { maxWalkMinutes: Infinity } },
+    );
+    await waitFor(() => expect(result.current.trails).toHaveLength(1));
+    rerender({ maxWalkMinutes: 15 });
+    await waitFor(() => expect(result.current.trails).toEqual([]));
   });
 });

@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 
 import { saveWalk, updateLocallyFound } from './data/store';
+import { withPickups, type Pickup } from './lib/trails/pickups';
 import type { Trail } from './lib/trails/types';
 import {
   orientWalk,
@@ -20,6 +21,8 @@ export interface WalkStart {
   reversed?: boolean;
   /** Begin at this end of the trail, e.g. the one nearest to the user. */
   fromCode?: string;
+  /** Caches off the trail to fetch on the way, each from the trail cache nearest to it. */
+  pickups?: readonly Pickup[];
 }
 
 const now = () => new Date().toISOString();
@@ -49,8 +52,14 @@ export function useWalkActions({ current, update, persist }: DataCore) {
   );
 
   const begin = useCallback(
-    (trail: Trail, { reversed = false, fromCode }: WalkStart = {}) => {
-      let walk = startWalk(trail, now());
+    (
+      trail: Trail,
+      { reversed = false, fromCode, pickups = [] }: WalkStart = {},
+    ) => {
+      let walk = startWalk(
+        { ...trail, caches: withPickups(trail.caches, pickups) },
+        now(),
+      );
       if (reversed) walk = reverseWalk(walk);
       if (fromCode) walk = orientWalk(walk, fromCode);
       setWalk(walk);

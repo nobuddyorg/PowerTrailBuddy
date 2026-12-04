@@ -33,6 +33,8 @@ interface RouteInput {
   caches: readonly Geocache[];
   settings: TrailSettings;
   locallyFound: ReadonlySet<string>;
+  /** The time the user has, which cuts the trails whose legs are routed last. */
+  maxWalkMinutes: number;
   /** The user opted in to sending trail caches' coordinates to the routing server. */
   enabled: boolean;
 }
@@ -46,6 +48,7 @@ const NO_PLAN_INPUT: PlanInput = {
   caches: [],
   settings: DEFAULT_TRAIL_SETTINGS,
   locallyFound: new Set(),
+  maxWalkMinutes: Infinity,
   enabled: false,
   distances: NO_WALKING_DISTANCES,
 };
@@ -55,6 +58,7 @@ export function useWalkingDistances({
   caches,
   settings,
   locallyFound,
+  maxWalkMinutes,
   enabled,
 }: RouteInput): {
   walkingDistances: WalkingDistances;
@@ -117,8 +121,15 @@ export function useWalkingDistances({
   }, [enabled]);
 
   const input = useMemo(
-    () => ({ caches, settings, locallyFound, enabled, distances }),
-    [caches, settings, locallyFound, enabled, distances],
+    () => ({
+      caches,
+      settings,
+      locallyFound,
+      maxWalkMinutes,
+      enabled,
+      distances,
+    }),
+    [caches, settings, locallyFound, maxWalkMinutes, enabled, distances],
   );
   const deferred = useDeferredValue(input, NO_PLAN_INPUT);
   const batches = useMemo(
@@ -128,6 +139,7 @@ export function useWalkingDistances({
             settings: deferred.settings,
             locallyFound: deferred.locallyFound,
             walkingDistances: deferred.distances,
+            maxWalkMinutes: deferred.maxWalkMinutes,
           })
         : [],
     [deferred],

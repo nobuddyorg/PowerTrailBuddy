@@ -200,6 +200,37 @@ describe('findTrails', () => {
     ]);
   });
 
+  it('splits a chain into walks no longer than the time the user has', () => {
+    // n caches 200 m apart: 520 (n - 1) m out and back with the detour factor, 7.8 (n - 1) + 3 n minutes; 6 fit in an hour.
+    const chain = chainOfCaches('GCT', {
+      latitude: 48,
+      longitude: 11,
+      count: 25,
+      spacingMeters: 200,
+    });
+    const trails = findTrails(chain, {
+      settings: { ...DEFAULT_TRAIL_SETTINGS, minCaches: 5 },
+      locallyFound: nothingFoundHere,
+      maxWalkMinutes: 60,
+    });
+    expect(trails.map((trail) => trail.caches.length)).toEqual([6, 6, 6, 6]);
+    for (const trail of trails)
+      expect(trail.durationMinutes).toBeLessThanOrEqual(60);
+  });
+
+  it('allows a walk that takes exactly the time the user has', () => {
+    // Caches on one spot walk no metres: ten take exactly 30 minutes at 3 minutes each.
+    const caches = Array.from({ length: 20 }, (_, index) =>
+      makeCache({ code: `GCO${index + 10}`, latitude: 48, longitude: 11 }),
+    );
+    const trails = findTrails(caches, {
+      settings: DEFAULT_TRAIL_SETTINGS,
+      locallyFound: nothingFoundHere,
+      maxWalkMinutes: 30,
+    });
+    expect(trails.map((trail) => trail.durationMinutes)).toEqual([30, 30]);
+  });
+
   it('treats every cache as a trail with minCaches 1 and a gap too small to link', () => {
     const chain = chainOfCaches('GCM', {
       latitude: 48,

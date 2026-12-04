@@ -60,6 +60,7 @@ function renderRoutes(enabled = true, caches: readonly Geocache[] = CACHES) {
         caches: props.caches,
         settings: SETTINGS,
         locallyFound: nothingFound,
+        maxWalkMinutes: Infinity,
         enabled: props.enabled,
       }),
     { initialProps: { enabled, caches } },

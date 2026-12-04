@@ -3,16 +3,26 @@
 import { useId } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
+import { formatDuration } from '../../lib/format/format';
 import type { TrailCard as Card } from '../../lib/ui-logic/trailCards';
 import {
+  TIME_BUDGETS,
   TRAIL_FILTERS,
   TRAIL_SORTS,
+  type TimeBudget,
   type TrailFilter,
   type TrailSort,
 } from '../../lib/ui-logic/trailSort';
+import { useNow } from '../../useBrowserState';
 import type { Translate } from '../labels';
 import { buttonClasses, CHIP_CLASSES } from '../ui/classes';
 import { TrailCard } from './TrailCard';
+
+// Often enough for "after dark" to appear as the evening comes.
+const CLOCK_TICK_MS = 60_000;
+
+const SELECT_CLASSES =
+  'min-h-11 shrink-0 rounded-xl bg-card px-3 text-sm ring-1 ring-inset ring-border focus:outline-2 focus:outline-primary';
 
 function sortLabel(t: Translate, sort: TrailSort): string {
   switch (sort) {
@@ -31,8 +41,6 @@ function filterLabel(t: Translate, filter: TrailFilter): string {
   switch (filter) {
     case 'short':
       return t('trails.filter.short');
-    case 'quick':
-      return t('trails.filter.quick');
     case 'near':
       return t('trails.filter.near');
   }
@@ -44,13 +52,53 @@ interface TrailListProps {
   trailCount: number;
   pending: boolean;
   sort: TrailSort;
+  timeBudget: TimeBudget;
   filters: readonly TrailFilter[];
   /** "Nearest" and "near me" need the user's position. */
   located: boolean;
   onSortChange: (sort: TrailSort) => void;
+  onTimeBudgetChange: (budget: TimeBudget) => void;
   onFiltersChange: (filters: TrailFilter[]) => void;
   onSelect: (trailId: string) => void;
   onOpenSettings: () => void;
+}
+
+/** How much time the user has: trails are cut to walks that fit it. */
+function TimeBudgetSelect({
+  timeBudget,
+  onChange,
+}: {
+  timeBudget: TimeBudget;
+  onChange: (budget: TimeBudget) => void;
+}) {
+  const { t, locale } = useI18n();
+  const id = useId();
+  return (
+    <div className="flex items-center gap-2">
+      <label htmlFor={id} className="text-sm font-medium">
+        {t('trails.time.label')}
+      </label>
+      <select
+        id={id}
+        data-testid="trail-time"
+        value={String(timeBudget)}
+        onChange={(event) => {
+          const value = event.currentTarget.value;
+          // The select offers only these values.
+          onChange(TIME_BUDGETS.find((each) => String(each) === value)!);
+        }}
+        className={SELECT_CLASSES}
+      >
+        {TIME_BUDGETS.map((each) => (
+          <option key={each} value={String(each)}>
+            {each === 'any'
+              ? t('trails.time.any')
+              : formatDuration(each, locale)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 }
 
 /** The ranked trails with sorting and quick filters; the list alternative to the map. */
@@ -59,21 +107,29 @@ export function TrailList({
   trailCount,
   pending,
   sort,
+  timeBudget,
   filters,
   located,
   onSortChange,
+  onTimeBudgetChange,
   onFiltersChange,
   onSelect,
   onOpenSettings,
 }: TrailListProps) {
   const { t, tCount } = useI18n();
   const sortId = useId();
+  const now = useNow(CLOCK_TICK_MS, true);
   const toggle = (filter: TrailFilter) =>
     onFiltersChange(
       filters.includes(filter)
         ? filters.filter((each) => each !== filter)
         : [...filters, filter],
     );
+
+  const emptyMessage = () => {
+    if (pending) return t('trails.updating');
+    return timeBudget === 'any' ? t('trails.none') : t('trails.noneInTime');
+  };
 
   if (trailCount === 0) {
     return (
@@ -84,9 +140,15 @@ export function TrailList({
         <h2 data-testid="trail-count" className="text-base font-semibold">
           {tCount('trails.title', { count: 0 })}
         </h2>
-        <p className="text-muted-foreground">
-          {pending ? t('trails.updating') : t('trails.none')}
+        <p data-testid="trails-empty" className="text-muted-foreground">
+          {emptyMessage()}
         </p>
+        {timeBudget !== 'any' && (
+          <TimeBudgetSelect
+            timeBudget={timeBudget}
+            onChange={onTimeBudgetChange}
+          />
+        )}
         <button
           type="button"
           onClick={onOpenSettings}
@@ -120,7 +182,7 @@ export function TrailList({
           onChange={(event) =>
             onSortChange(event.currentTarget.value as TrailSort)
           }
-          className="min-h-11 shrink-0 rounded-xl bg-card px-3 text-sm ring-1 ring-inset ring-border focus:outline-2 focus:outline-primary"
+          className={SELECT_CLASSES}
         >
           {TRAIL_SORTS.map((each) => (
             <option
@@ -133,6 +195,7 @@ export function TrailList({
           ))}
         </select>
       </div>
+      <TimeBudgetSelect timeBudget={timeBudget} onChange={onTimeBudgetChange} />
       <div
         role="group"
         aria-label={t('trails.filter.label')}
@@ -160,7 +223,11 @@ export function TrailList({
         <ol className="space-y-2">
           {cards.map((card) => (
             <li key={card.trail.id}>
-              <TrailCard card={card} onSelect={() => onSelect(card.trail.id)} />
+              <TrailCard
+                card={card}
+                now={now}
+                onSelect={() => onSelect(card.trail.id)}
+              />
             </li>
           ))}
         </ol>

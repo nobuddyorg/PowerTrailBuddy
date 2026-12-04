@@ -5,7 +5,6 @@ import type { Trail } from '../trails/types';
 import type { TrailFilter, TrailSort } from './trailSort';
 
 const SHORT_WALK_METERS = 5000;
-const QUICK_WALK_MINUTES = 120;
 export const NEAR_METERS = 10_000;
 
 export interface TrailCard {
@@ -26,8 +25,6 @@ function keeps(card: TrailCard, filter: TrailFilter): boolean {
   switch (filter) {
     case 'short':
       return card.trail.walkMeters <= SHORT_WALK_METERS;
-    case 'quick':
-      return card.trail.durationMinutes <= QUICK_WALK_MINUTES;
     case 'near':
       // Without a position there is nothing to be near to, so the filter stands aside.
       return (

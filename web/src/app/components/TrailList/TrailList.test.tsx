@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { arrangeTrails } from '../../lib/ui-logic/trailCards';
 import {
@@ -50,9 +50,11 @@ function renderList(overrides: Partial<Parameters<typeof TrailList>[0]> = {}) {
     trailCount: 2,
     pending: false,
     sort: 'rate' as const,
+    timeBudget: 'any' as const,
     filters: [],
     located: true,
     onSortChange: vi.fn(),
+    onTimeBudgetChange: vi.fn(),
     onFiltersChange: vi.fn(),
     onSelect: vi.fn(),
     onOpenSettings: vi.fn(),
@@ -62,8 +64,17 @@ function renderList(overrides: Partial<Parameters<typeof TrailList>[0]> = {}) {
   return props;
 }
 
+// Midsummer morning where the synthetic trails are: every walk ends long before sunset.
+const SUMMER_MORNING = Date.parse('2026-06-21T06:00:00Z');
+
 beforeEach(() => {
   localStorage.setItem('lang', 'en');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(SUMMER_MORNING);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('TrailList', () => {
@@ -134,20 +145,69 @@ describe('TrailList', () => {
     });
     expect(onSortChange).toHaveBeenCalledWith('shortest');
     expect(
-      screen.getAllByRole('option').map((option) => option.textContent),
+      within(screen.getByRole('combobox', { name: 'Sort trails' }))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
     ).toEqual(['Best rate', 'Most caches', 'Nearest to me', 'Shortest']);
   });
 
   it('turns quick filters on and off', () => {
-    const { onFiltersChange } = renderList({ filters: ['quick'] });
+    const { onFiltersChange } = renderList({ filters: ['near'] });
     const group = screen.getByRole('group', { name: 'Filter trails' });
     expect(
-      within(group).getByRole('button', { name: '≤ 2 h' }),
+      within(group).getByRole('button', { name: 'Near me' }),
     ).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(group).getByRole('button', { name: '≤ 5 km' }));
-    expect(onFiltersChange).toHaveBeenLastCalledWith(['quick', 'short']);
-    fireEvent.click(within(group).getByRole('button', { name: '≤ 2 h' }));
+    expect(onFiltersChange).toHaveBeenLastCalledWith(['near', 'short']);
+    fireEvent.click(within(group).getByRole('button', { name: 'Near me' }));
     expect(onFiltersChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it('offers the time the user has, from any to four hours', () => {
+    const { onTimeBudgetChange } = renderList({ timeBudget: 90 });
+    const time = screen.getByRole('combobox', { name: 'Time' });
+    expect(time).toHaveValue('90');
+    expect(
+      within(time)
+        .getAllByRole('option')
+        // Units keep to their value with a no-break space.
+        .map((option) => option.textContent?.replaceAll('\u00a0', ' ')),
+    ).toEqual(['Any', '1 h', '1 h 30 min', '2 h', '3 h', '4 h']);
+    fireEvent.change(time, { target: { value: '240' } });
+    expect(onTimeBudgetChange).toHaveBeenLastCalledWith(240);
+    fireEvent.change(time, { target: { value: 'any' } });
+    expect(onTimeBudgetChange).toHaveBeenLastCalledWith('any');
+  });
+
+  it('says when no trail fits the time, and keeps the time at hand to change', () => {
+    renderList({ cards: [], trailCount: 0, timeBudget: 60 });
+    expect(
+      screen.getByText(/No power trail fits into this time/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Time' })).toHaveValue('60');
+  });
+
+  it('leaves the time out of an empty list when any time is allowed', () => {
+    renderList({ cards: [], trailCount: 0 });
+    expect(
+      screen.getByText(/No power trails with the current settings/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: 'Time' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('marks a trail that, started now, ends after dark', () => {
+    renderList();
+    expect(screen.queryByTestId('trail-dark')).not.toBeInTheDocument();
+    cleanup();
+    // A winter afternoon: the 100 minutes of the first trail run past sunset.
+    vi.setSystemTime(Date.parse('2026-12-04T15:00:00Z'));
+    renderList();
+    const [first] = screen.getAllByTestId('trail-card');
+    expect(within(first).getByTestId('trail-dark')).toHaveTextContent(
+      'After dark',
+    );
   });
 
   it('offers "nearest" and "near me" only with a known position', () => {

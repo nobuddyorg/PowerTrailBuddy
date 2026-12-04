@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -8,6 +8,9 @@ import {
   makeTrail,
   renderWithProviders,
 } from '../fixtures.test-support';
+import { pickupsFor, type PickupInput } from '../../lib/trails/pickups';
+import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
+import { sunDay } from '../../lib/ui-logic/daylight';
 import { downloadFile } from '../ui/download';
 import { TrailDetail } from '.';
 
@@ -31,12 +34,37 @@ const TRAIL = makeTrail({
   shape: 'line',
 });
 
+const NO_PICKUPS: PickupInput = {
+  caches: [],
+  onTrails: new Set(),
+  settings: DEFAULT_TRAIL_SETTINGS,
+  locallyFound: new Set(),
+};
+
+// About 33 m north of the first cache: a difficulty the settings leave off the trail.
+const HARD_ONE = makeCache({
+  code: 'GCSUH',
+  name: 'Hard one nearby',
+  difficulty: 4,
+  latitude: 47.5003,
+  longitude: 9.5,
+});
+const WITH_PICKUP: PickupInput = {
+  ...NO_PICKUPS,
+  caches: [...caches, HARD_ONE],
+  onTrails: new Set(caches.map((cache) => cache.code)),
+};
+
+// Midsummer morning at the trail: every walk ends long before sunset.
+const SUMMER_MORNING = Date.parse('2026-06-21T06:00:00Z');
+
 function renderDetail(
   overrides: Partial<Parameters<typeof TrailDetail>[0]> = {},
 ) {
   const props = {
     trail: TRAIL,
     rank: 2,
+    pickupInput: NO_PICKUPS,
     onBack: vi.fn(),
     onStartWalk: vi.fn(),
     onOpenCache: vi.fn(),
@@ -50,9 +78,12 @@ const rows = () => screen.getAllByTestId('trail-cache');
 beforeEach(() => {
   localStorage.setItem('lang', 'en');
   vi.mocked(downloadFile).mockClear();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(SUMMER_MORNING);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -90,7 +121,10 @@ describe('TrailDetail', () => {
   it('starts the walk forwards, or reversed when the order was turned', () => {
     const { props } = renderDetail();
     fireEvent.click(screen.getByRole('button', { name: 'Start walk' }));
-    expect(props.onStartWalk).toHaveBeenLastCalledWith({ reversed: false });
+    expect(props.onStartWalk).toHaveBeenLastCalledWith({
+      reversed: false,
+      pickups: [],
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Reverse' }));
     expect(screen.getByRole('button', { name: 'Reverse' })).toHaveAttribute(
       'aria-pressed',
@@ -98,7 +132,10 @@ describe('TrailDetail', () => {
     );
     expect(within(rows()[0]).getByText('Row stop 4')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start walk' }));
-    expect(props.onStartWalk).toHaveBeenLastCalledWith({ reversed: true });
+    expect(props.onStartWalk).toHaveBeenLastCalledWith({
+      reversed: true,
+      pickups: [],
+    });
   });
 
   it('offers to start at the end nearest the user, saying how far it is', () => {
@@ -114,7 +151,10 @@ describe('TrailDetail', () => {
         name: /^Start at the nearest end \(75\s+m away\)$/,
       }),
     );
-    expect(props.onStartWalk).toHaveBeenCalledWith({ fromCode: 'GCSUT4' });
+    expect(props.onStartWalk).toHaveBeenCalledWith({
+      fromCode: 'GCSUT4',
+      pickups: [],
+    });
   });
 
   it('points to the parking nearest the start, which turns with the order', () => {
@@ -140,6 +180,122 @@ describe('TrailDetail', () => {
       'href',
       'https://maps.apple.com/?ll=47.499000,9.500000&q=Parking%2C%20trail%20%232',
     );
+  });
+
+  it('says when a walk started now gets back, before sunset', () => {
+    renderDetail();
+    const light = screen.getByTestId('trail-daylight');
+    expect(light).toHaveAttribute('data-dark', 'false');
+    expect(light).toHaveTextContent(
+      /^Start now and you are back around .+, before sunset at .+\.$/,
+    );
+  });
+
+  it('warns when the walk runs past sunset, counting the caches added to it', () => {
+    const sun = sunDay(SUMMER_MORNING, TRAIL.center);
+    if (sun.kind !== 'rises') throw new Error('the sun always rises here');
+    // The trail's 100 minutes end a minute before sunset; the detour does not.
+    vi.setSystemTime(sun.sunsetMs - 101 * 60_000);
+    renderDetail({ pickupInput: WITH_PICKUP });
+    const light = () => screen.getByTestId('trail-daylight');
+    expect(light()).toHaveAttribute('data-dark', 'false');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Add Hard one nearby to the walk' }),
+    );
+    expect(light()).toHaveAttribute('data-dark', 'true');
+    expect(light()).toHaveTextContent(/after sunset at .+\. Take a torch\.$/);
+  });
+
+  it('says how dark it is after sunset and before sunrise', () => {
+    const sun = sunDay(SUMMER_MORNING, TRAIL.center);
+    if (sun.kind !== 'rises') throw new Error('the sun always rises here');
+    vi.setSystemTime(sun.sunsetMs + 60_000);
+    renderDetail();
+    expect(screen.getByTestId('trail-daylight')).toHaveTextContent(
+      /^The sun set at .+: this walk is in the dark\.$/,
+    );
+    cleanup();
+    vi.setSystemTime(sun.sunriseMs - 60_000);
+    renderDetail();
+    expect(screen.getByTestId('trail-daylight')).toHaveTextContent(
+      /^It is dark until sunrise at .+\.$/,
+    );
+  });
+
+  it('knows the midnight sun and the polar night', () => {
+    const arctic = makeTrail({ center: { latitude: 69.65, longitude: 18.96 } });
+    renderDetail({ trail: arctic });
+    expect(screen.getByTestId('trail-daylight')).toHaveTextContent(
+      /The sun does not set here today\.$/,
+    );
+    cleanup();
+    vi.setSystemTime(Date.parse('2026-12-21T12:00:00Z'));
+    renderDetail({ trail: arctic });
+    expect(screen.getByTestId('trail-daylight')).toHaveTextContent(
+      'The sun does not rise here today: this walk is in the dark.',
+    );
+  });
+
+  it('offers the caches close by, and takes the ones added on the walk', () => {
+    const { props } = renderDetail({ pickupInput: WITH_PICKUP });
+    const [pickup] = pickupsFor(TRAIL, WITH_PICKUP);
+    const section = screen.getByTestId('trail-pickups');
+    expect(
+      within(section).getByRole('heading', { name: 'Close by, off the trail' }),
+    ).toBeInTheDocument();
+    expect(within(section).getByTestId('trail-pickup-facts')).toHaveTextContent(
+      /^GCSUH · Traditional · D 4 \/ T 2 · \+87\s+m, \+4\s+min$/,
+    );
+    expect(
+      screen.queryByTestId('trail-pickups-summary'),
+    ).not.toBeInTheDocument();
+
+    const add = within(section).getByRole('button', {
+      name: 'Add Hard one nearby to the walk',
+    });
+    fireEvent.click(add);
+    expect(add).toHaveAttribute('aria-pressed', 'true');
+    expect(add).toHaveTextContent('Added');
+    expect(screen.getByTestId('trail-pickups-summary')).toHaveTextContent(
+      /^1 added: \+87\s+m, \+4\s+min$/,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start walk' }));
+    expect(props.onStartWalk).toHaveBeenLastCalledWith({
+      reversed: false,
+      pickups: [pickup],
+    });
+
+    fireEvent.click(add);
+    expect(add).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Start walk' }));
+    expect(props.onStartWalk).toHaveBeenLastCalledWith({
+      reversed: false,
+      pickups: [],
+    });
+  });
+
+  it('takes the added caches when starting at the nearest end, and opens one', () => {
+    const { props } = renderDetail({
+      pickupInput: WITH_PICKUP,
+      position: { latitude: 47.5, longitude: 9.507 },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Add Hard one nearby to the walk' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Start at the nearest end/ }),
+    );
+    expect(props.onStartWalk).toHaveBeenCalledWith({
+      fromCode: 'GCSUT4',
+      pickups: pickupsFor(TRAIL, WITH_PICKUP),
+    });
+    fireEvent.click(screen.getByTestId('trail-pickup-open'));
+    expect(props.onOpenCache).toHaveBeenCalledWith('GCSUH');
+  });
+
+  it('shows no section without caches close by', () => {
+    renderDetail();
+    expect(screen.queryByTestId('trail-pickups')).not.toBeInTheDocument();
   });
 
   it('calls a compact trail an area', () => {

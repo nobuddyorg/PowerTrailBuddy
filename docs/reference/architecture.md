@@ -29,13 +29,13 @@ All paths relative to `web/src/app/`.
 | Directory         | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | May import                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
 | `lib/geocache/`   | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx), the merge                                                                                                                                                                                                                                                                | `jszip`, other `lib/`         |
-| `lib/trails/`     | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`)                                                                                                                                                   | other `lib/`                  |
+| `lib/trails/`     | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`)                                                                                       | other `lib/`                  |
 | `lib/routing/`    | Which caches still need walking distances (`planRouting.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`)                                                                                                                                                                                                                                                                              | other `lib/`                  |
 | `lib/walk/`       | Walk state: start, orient, reverse, record, undo, next cache, progress, pace, leaving out caches a re-import dropped                                                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
 | `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                            | other `lib/`                  |
 | `lib/format/`     | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input                                                                                                                                                                                                                                                                                                                                                                          | other `lib/`                  |
 | `lib/navigation/` | Outbound links (`coord.info`, `geo:`, Apple Maps for Apple devices, Google Maps walking directions) and the share-target landing (`sharedLaunch.ts`)                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
-| `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), search, presets, heading, parking, bottom-sheet snapping, walk statistics                                                                                                                                                                                                                                                                                                                                          | other `lib/`                  |
+| `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics                                                                                                                                                                                                                                                              | other `lib/`                  |
 | `data/`           | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim (`browserStorage.ts`); the routing server's `fetch` (`walkingRoutes.ts`)                                                                                                                                                                                                                        | `lib/`, `idb-keyval`          |
 | `components/`     | React UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `lib/`, `data/`, `i18n/`      |
 | `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails and a walk into markers, lines and badges; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits                                                                                                                                                                                                                                                                   | `leaflet`, `lib/`             |
@@ -239,8 +239,11 @@ export interface Trail {
 ### `lib/trails/findTrails.ts`
 
 `findTrails(caches, { settings, locallyFound: ReadonlySet<string>,
-walkingDistances?: WalkingDistances }): Trail[]`, fully deterministic for the
-same input. A leg's walking metres (`legMetersFor`) are the routed distance
+walkingDistances?: WalkingDistances, maxWalkMinutes?: number }): Trail[]`,
+fully deterministic for the same input. `maxWalkMinutes` is the time the
+user chose in the trail list (`maxWalkMinutes(budget)` in
+`lib/ui-logic/trailSort.ts`: 60, 90, 120, 180 or 240, Infinity for **Any**);
+left out, there is no time limit. A leg's walking metres (`legMetersFor`) are the routed distance
 where `walkingDistances` has one, else the straight line times
 `detourFactor`; without routed distances the result is exactly the
 straight-line one, ordering included. `orderedGroups(caches, input)` exposes stages 1–3 for the
@@ -284,7 +287,10 @@ routing planner.
    by its legs than the plane order; a move that leaves out an unroutable
    (Infinity) leg is always taken. Both caps apply as before.
 4. **Split** the ordered path greedily into walks whose legs plus way back
-   stay at or below `maxWalkKilometers`; walks with fewer than `minCaches` caches are
+   stay at or below `maxWalkKilometers` and whose time (`walkMinutes` in
+   `scoreTrail.ts`, the same as `durationMinutes`) stays at or below
+   `maxWalkMinutes` (`splitWalks(ordered, { fits, legMeters })`, `fits`
+   given the walk's metres and cache count); walks with fewer than `minCaches` caches are
    dropped. This also drops the components smaller than `minCaches`: a small
    group can only split into small walks.
    With `loopsOnly` (`roundTrips.ts`), each walk is then closed into a round
@@ -347,6 +353,38 @@ joins them. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
   (six decimals); every pair of the answer's metre matrix, the longer of
   there and back, `Infinity` if either is `null`. Anything but `code: 'Ok'`
   with a square table of the batch's size throws.
+
+### `lib/trails/pickups.ts`
+
+`pickupsFor(trail, { caches, onTrails, settings, locallyFound })` →
+`Pickup[]`, `Pickup = { cache, nearCode, detourMeters, detourMinutes }`: the
+caches on no trail (`onTrails`, the codes of every trail) of a type in
+`PICKUP_TYPES` (traditional, letterbox, earthcache, virtual, webcam: found at
+their listed coordinates) that the filter leaves out for a setting alone
+(`type`, `difficulty`, `terrain`) or not at all, strictly closer than
+`maxGapMeters` to one of the trail's caches, found through the grid
+(`gridNeighbourhood`). `nearCode` is the nearest trail cache; the detour is
+there and back, `2 × straight line × detourFactor`, and its minutes
+`walkMinutes` of that and one cache. Sorted by the trail position of
+`nearCode`, then detour, then code. `withPickups(caches, pickups)` puts each
+pickup right after its `nearCode`, or right before it when that is the last
+cache, so the walk still ends on the trail; `useWalkActions`' `startWalk`
+takes the chosen ones as `pickups` and starts the walk on that order.
+
+### `lib/ui-logic/daylight.ts`
+
+`sunDay(atMs, place)` → `{ kind: 'rises', sunriseMs, sunsetMs }`,
+`{ kind: 'never-sets' }` or `{ kind: 'never-rises' }`: the sunrise equation
+for the local solar day (local mean time, midnight to midnight) that holds
+`atMs`, with the sun's centre 0.833° below the horizon; within a few minutes
+of published times away from the poles. `walkLight({ startMs, minutes,
+place })` → `daylight` or `ends-after-sunset` (with `sunsetMs`),
+`before-sunrise` (with `sunriseMs`), `after-sunset` (with `sunsetMs`),
+`midnight-sun` or `polar-night`; `walksInDark(light)` is false only for
+`daylight` and `midnight-sun`. The trail card and the trail view pass the
+time now (`useNow`, once a minute), the trail's duration (with the chosen
+pickups in the trail view) and its centre; times are shown in the device's
+time zone (`formatClockTime` in `lib/format/dates.ts`).
 
 ### `lib/trails/nearby.ts`
 
@@ -430,7 +468,7 @@ shows a notice.
 
 `fetchWalkingDistances(caches, signal)` fetches `tableUrl(caches)` and
 returns `parseTable`'s entries; a non-OK status or a bad answer rejects.
-`useWalkingDistances({ caches, settings, locallyFound, enabled })` loads the
+`useWalkingDistances({ caches, settings, locallyFound, maxWalkMinutes, enabled })` loads the
 stored distances, then while `enabled` asks for `routingBatches(...)[0]`,
 one request at a time and at least a second apart, at most `MAX_REQUESTS`
 (60) per page load, merges each answer and adds it to the stored ones in one

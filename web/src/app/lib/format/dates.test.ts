@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDay, formatMoment } from './dates';
+import { formatClockTime, formatDay, formatMoment } from './dates';
 
 describe('formatDay', () => {
   it.each([
@@ -30,5 +30,17 @@ describe('formatMoment', () => {
         timeZone: 'UTC',
       }),
     ).toBe('12 Mar 2026, 13:05');
+  });
+});
+
+describe('formatClockTime', () => {
+  it('writes the time of day in the given zone', () => {
+    const moment = Date.parse('2026-12-04T15:21:00Z');
+    expect(
+      formatClockTime(moment, { locale: 'de', timeZone: 'Europe/Berlin' }),
+    ).toBe('16:21');
+    expect(formatClockTime(moment, { locale: 'en-GB', timeZone: 'UTC' })).toBe(
+      '15:21',
+    );
   });
 });

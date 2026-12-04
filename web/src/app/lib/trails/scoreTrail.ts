@@ -24,15 +24,29 @@ export function walkingMeters(
   return total;
 }
 
+/** The time a walk takes: its metres at the walking speed, plus minutesPerCache at each cache. */
+export function walkMinutes(
+  { walkMeters, cacheCount }: { walkMeters: number; cacheCount: number },
+  {
+    walkingSpeedKmh,
+    minutesPerCache,
+  }: Pick<TrailSettings, 'walkingSpeedKmh' | 'minutesPerCache'>,
+): number {
+  return (
+    (walkMeters / 1000 / walkingSpeedKmh) * 60 + cacheCount * minutesPerCache
+  );
+}
+
 /** Distances, time and shape of one walk, in walking order; non-empty input. */
 export function scoreTrail(
   caches: readonly Geocache[],
   { settings, legMeters }: { settings: TrailSettings; legMeters: LegMeters },
 ): Trail {
   const walkMeters = walkingMeters(caches, legMeters);
-  const durationMinutes =
-    (walkMeters / 1000 / settings.walkingSpeedKmh) * 60 +
-    caches.length * settings.minutesPerCache;
+  const durationMinutes = walkMinutes(
+    { walkMeters, cacheCount: caches.length },
+    settings,
+  );
   return {
     id: trailId(caches),
     caches: [...caches],

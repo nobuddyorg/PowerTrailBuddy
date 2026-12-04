@@ -15,6 +15,8 @@ interface TrailInput {
   settings: TrailSettings;
   locallyFound: ReadonlySet<string>;
   walkingDistances: WalkingDistances;
+  /** The time the user has for a walk; Infinity for no limit. */
+  maxWalkMinutes: number;
 }
 
 // Nothing to search, so the first paint never waits for the first search.
@@ -23,6 +25,7 @@ const NO_INPUT: TrailInput = {
   settings: DEFAULT_TRAIL_SETTINGS,
   locallyFound: new Set(),
   walkingDistances: NO_WALKING_DISTANCES,
+  maxWalkMinutes: Infinity,
 };
 
 /** Computed in a deferred render, so no settings change or found mark waits for it; `pending` while stale. */
@@ -31,10 +34,17 @@ export function useTrails({
   settings,
   locallyFound,
   walkingDistances,
+  maxWalkMinutes,
 }: TrailInput) {
   const input = useMemo(
-    () => ({ caches, settings, locallyFound, walkingDistances }),
-    [caches, settings, locallyFound, walkingDistances],
+    () => ({
+      caches,
+      settings,
+      locallyFound,
+      walkingDistances,
+      maxWalkMinutes,
+    }),
+    [caches, settings, locallyFound, walkingDistances, maxWalkMinutes],
   );
   const deferred = useDeferredValue(input, NO_INPUT);
   const trails = useMemo(
@@ -43,6 +53,7 @@ export function useTrails({
         settings: deferred.settings,
         locallyFound: deferred.locallyFound,
         walkingDistances: deferred.walkingDistances,
+        maxWalkMinutes: deferred.maxWalkMinutes,
       }),
     [deferred],
   );

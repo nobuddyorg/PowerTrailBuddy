@@ -67,6 +67,8 @@ function renderMain({
     trails,
     pending: false,
     routeCheck: { status: 'off' } as RouteCheck,
+    timeBudget: 'any' as const,
+    onTimeBudgetChange: vi.fn(),
     location,
     startLocation: vi.fn(),
     onOpenSettings: vi.fn(),
@@ -158,6 +160,7 @@ describe('MainView', () => {
     tap('Start walk');
     expect(props.app.startWalk).toHaveBeenCalledWith(FIRST, {
       reversed: false,
+      pickups: [],
     });
   });
 
