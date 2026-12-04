@@ -135,6 +135,36 @@ describe('pickupsFor', () => {
     ).toEqual(['GCH2', 'GCH3', 'GCH4']);
   });
 
+  it('follows the trail order before the detour', () => {
+    const farAtStart = beside(0, 250, { code: 'GCB1' });
+    const nearAtEnd = beside(4, 10, { code: 'GCA1' });
+    expect(
+      codes(pickupsFor(trail, { ...input, caches: [nearAtEnd, farAtStart] })),
+    ).toEqual(['GCB1', 'GCA1']);
+  });
+
+  it('offers only the types found at their listed coordinates', () => {
+    const everyType = (
+      [
+        'traditional',
+        'multi',
+        'mystery',
+        'letterbox',
+        'wherigo',
+        'earthcache',
+        'virtual',
+        'webcam',
+        'event',
+        'other',
+      ] as const
+    ).map((type) => beside(2, 40, { code: `GCY${type}`, type }));
+    expect(
+      pickupsFor(trail, { ...input, caches: everyType }).map(
+        (pickup) => pickup.cache.type,
+      ),
+    ).toEqual(['earthcache', 'letterbox', 'traditional', 'virtual', 'webcam']);
+  });
+
   it('does not depend on the order of the caches', () => {
     const expected = pickupsFor(trail, input);
     for (const seed of [1, 2, 3]) {

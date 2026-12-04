@@ -231,6 +231,18 @@ describe('findTrails', () => {
     expect(trails.map((trail) => trail.durationMinutes)).toEqual([30, 30]);
   });
 
+  it('allows a walk exactly as long as the longest walk', () => {
+    // Caches on one spot walk no metres: a longest walk of nothing still holds them all.
+    const caches = Array.from({ length: 10 }, (_, index) =>
+      makeCache({ code: `GCK${index + 10}`, latitude: 48, longitude: 11 }),
+    );
+    const trails = findTrails(caches, {
+      settings: { ...DEFAULT_TRAIL_SETTINGS, maxWalkKilometers: 0 },
+      locallyFound: nothingFoundHere,
+    });
+    expect(trails.map((trail) => trail.caches.length)).toEqual([10]);
+  });
+
   it('treats every cache as a trail with minCaches 1 and a gap too small to link', () => {
     const chain = chainOfCaches('GCM', {
       latitude: 48,

@@ -8,6 +8,14 @@ const J2000_JULIAN_DAY = 2_451_545;
 /** The sun's centre this far below the horizon: refraction plus its radius. */
 const HORIZON_DEGREES = -0.833;
 const AXIAL_TILT_DEGREES = 23.4397;
+/** The argument of perihelion, 102.9372°, plus the half turn from the sun's place seen from Earth. */
+const PERIHELION_FROM_EARTH_DEGREES = 282.9372;
+
+/** acos is out of range on a day the sun stays down (cosine above 1) or up (below −1); keyed by the cosine's sign. */
+const SUN_ALL_DAY: Record<number, SunDay> = {
+  [1]: { kind: 'never-rises' },
+  [-1]: { kind: 'never-sets' },
+};
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 const degrees = (angle: number) => (angle * 180) / Math.PI;
@@ -30,11 +38,11 @@ export function sunDay(atMs: number, place: Coordinates): SunDay {
   const day = Math.round(daysSinceJ2000(atMs) + place.longitude / 360);
   const meanNoon = day - place.longitude / 360;
   const anomaly = radians(357.5291 + 0.98560028 * meanNoon);
-  const centre =
-    1.9148 * Math.sin(anomaly) +
-    0.02 * Math.sin(2 * anomaly) +
-    0.0003 * Math.sin(3 * anomaly);
-  const eclipticLongitude = radians(degrees(anomaly) + centre + 180 + 102.9372);
+  // The equation of the centre's first term; the others move sunset by seconds.
+  const centre = 1.9148 * Math.sin(anomaly);
+  const eclipticLongitude = radians(
+    degrees(anomaly) + centre + PERIHELION_FROM_EARTH_DEGREES,
+  );
   const transit =
     meanNoon +
     0.0053 * Math.sin(anomaly) -
@@ -47,9 +55,9 @@ export function sunDay(atMs: number, place: Coordinates): SunDay {
     (Math.sin(radians(HORIZON_DEGREES)) -
       Math.sin(latitude) * Math.sin(declination)) /
     (Math.cos(latitude) * Math.cos(declination));
-  if (cosHourAngle < -1) return { kind: 'never-sets' };
-  if (cosHourAngle > 1) return { kind: 'never-rises' };
-  const halfDay = degrees(Math.acos(cosHourAngle)) / 360;
+  const hourAngle = Math.acos(cosHourAngle);
+  if (Number.isNaN(hourAngle)) return SUN_ALL_DAY[Math.sign(cosHourAngle)];
+  const halfDay = degrees(hourAngle) / 360;
   return {
     kind: 'rises',
     sunriseMs: millisecondsAt(transit - halfDay),
