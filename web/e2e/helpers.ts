@@ -222,3 +222,8 @@ export const SW_ONLY_IN_CHROMIUM =
 /** Why a walk under the worker is Chromium-only: Playwright routes no request a Firefox worker makes itself, so the walk's moving map logs the worker's failed tile loads. */
 export const WORKER_MAP_ONLY_IN_CHROMIUM =
   'a moving map under the service worker is only routed in Chromium';
+
+/** Stops the page's clock at `isoMoment` for every later page load; timers keep running. */
+export async function setClock(page: Page, isoMoment: string) {
+  await page.clock.setFixedTime(isoMoment);
+}

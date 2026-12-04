@@ -23,6 +23,28 @@ test.describe('walking a trail', () => {
     await app.trails.do.openTrail(0);
   });
 
+  test('fetches a cache close by on the way, once added', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    // The hard one, 80 m south of the trail, is too difficult for the default settings.
+    await expect(app.trail.locators.pickups).toHaveCount(1);
+    await expect(app.trail.locators.pickups).toContainText('E2E hard one');
+    await app.trail.do.addPickup(0);
+    await expect(app.trail.locators.pickupSummary).toContainText('1 added');
+
+    await app.trail.do.startWalk();
+    const walk = app.walk;
+    for (const code of codes.slice(0, 4)) {
+      await expect(walk.locators.targetCode).toHaveText(code);
+      await walk.do.found();
+    }
+    // Fetched from the fourth trail cache, the one nearest to it.
+    await expect(walk.locators.targetCode).toHaveText('GCE2D01');
+    await expect(walk.locators.progress).toHaveText('4/12');
+  });
+
   test('guides from the nearest end, cache by cache, to the summary', async ({
     on,
     page,

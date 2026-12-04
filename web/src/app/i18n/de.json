@@ -84,12 +84,14 @@
     "updating": "Wird aktualisiert …",
     "none": "Mit diesen Einstellungen gibt es keine Powertrails. Erlaube einen größeren Abstand, weniger Caches pro Trail oder mehr Cachetypen.",
     "noneFiltered": "Kein Trail passt zu diesen Filtern.",
+    "noneInTime": "Kein Powertrail passt in diese Zeit. Wähle mehr Zeit oder „Beliebig“.",
     "openSettings": "Einstellungen öffnen",
     "name": "Trail #{rank}",
     "caches": "{count} Caches",
     "caches_one": "{count} Cache",
     "perHour": "{rate} Caches/h",
     "away": "{distance} entfernt",
+    "dark": "Im Dunkeln",
     "shape": {
       "line": "Linie",
       "area": "Fläche"
@@ -101,10 +103,13 @@
       "nearest": "Am nächsten",
       "shortest": "Kürzeste"
     },
+    "time": {
+      "label": "Zeit",
+      "any": "Beliebig"
+    },
     "filter": {
       "label": "Trails filtern",
       "short": "≤ 5 km",
-      "quick": "≤ 2 h",
       "near": "In meiner Nähe"
     },
     "health": {
@@ -143,7 +148,25 @@
     "reverse": "Umdrehen",
     "exportGpx": "GPX exportieren",
     "cacheList": "Caches in Laufreihenfolge",
-    "openCache": "Auf der Karte zeigen"
+    "openCache": "Auf der Karte zeigen",
+    "light": {
+      "daylight": "Startest du jetzt, bist du gegen {back} zurück, vor Sonnenuntergang um {sunset}.",
+      "endsAfterSunset": "Startest du jetzt, bist du gegen {back} zurück, nach Sonnenuntergang um {sunset}. Nimm eine Lampe mit.",
+      "afterSunset": "Die Sonne ist um {sunset} untergegangen: Diese Tour liegt im Dunkeln.",
+      "beforeSunrise": "Bis zum Sonnenaufgang um {sunrise} ist es dunkel.",
+      "midnightSun": "Startest du jetzt, bist du gegen {back} zurück. Die Sonne geht hier heute nicht unter.",
+      "polarNight": "Die Sonne geht hier heute nicht auf: Diese Tour liegt im Dunkeln."
+    },
+    "pickups": {
+      "title": "In der Nähe, abseits des Trails",
+      "help": "Caches bis {distance} neben dem Trail, die deine Einstellungen auslassen oder die in keine Tour passen. Fügst du einen hinzu, führt dich die Tour vom nächsten Trail-Cache hin und zurück.",
+      "detour": "+{distance}, +{duration}",
+      "add": "{name} zur Tour hinzufügen",
+      "addShort": "Hinzufügen",
+      "added": "Dabei",
+      "summary": "{count} hinzugefügt: +{distance}, +{duration}",
+      "summary_one": "{count} hinzugefügt: +{distance}, +{duration}"
+    }
   },
   "cache": {
     "page": "Cache-Seite",

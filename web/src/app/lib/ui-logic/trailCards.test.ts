@@ -102,12 +102,9 @@ describe('arrangeTrails', () => {
     expect(cards.every((card) => card.distanceMeters === undefined)).toBe(true);
   });
 
-  it('keeps walks of at most 5 km for "short", at most 2 h for "quick"', () => {
+  it('keeps walks of at most 5 km for "short"', () => {
     expect(
       ids(arrangeTrails(TRAILS, { sort: 'rate', filters: ['short'] })),
-    ).toEqual(['gamma', 'delta']);
-    expect(
-      ids(arrangeTrails(TRAILS, { sort: 'rate', filters: ['quick'] })),
     ).toEqual(['gamma', 'delta']);
     expect(
       ids(
@@ -116,14 +113,14 @@ describe('arrangeTrails', () => {
             alpha,
             gamma,
             makeTrail({
-              id: 'long-quick',
+              id: 'just-too-long',
               walkMeters: 5001,
               durationMinutes: 60,
             }),
           ],
           {
             sort: 'rate',
-            filters: ['short', 'quick'],
+            filters: ['short'],
           },
         ),
       ),
@@ -163,7 +160,7 @@ describe('arrangeTrails', () => {
     fc.assert(
       fc.property(
         fc.constantFrom('rate', 'caches', 'nearest', 'shortest' as const),
-        fc.subarray(['short', 'quick', 'near'] as const),
+        fc.subarray(['short', 'near'] as const),
         fc.boolean(),
         (sort, filters, located) => {
           const cards = arrangeTrails(TRAILS, {

@@ -4,7 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fileOf, gpxOf } from './lib/geocache/gpx.test-support';
 import type { Geocache } from './lib/geocache/types';
-import { makeCaches, makeTrail } from './lib/ui-logic/ui.test-support';
+import {
+  makeCache,
+  makeCaches,
+  makeTrail,
+} from './lib/ui-logic/ui.test-support';
 import { DEFAULT_TRAIL_SETTINGS } from './lib/trails/types';
 import { memoryIdb, storedValue, storeValue } from './memoryIdb.test-support';
 import { useAppState } from './useAppState';
@@ -395,6 +399,23 @@ describe('walking', () => {
     act(() => result.current.startWalk(TRAIL, { fromCode: 'GCAPP3' }));
     expect(codes(result.current.walk)?.[0]).toBe('GCAPP3');
     expect(storedValue('walk')).toEqual(result.current.walk);
+  });
+
+  it('fetches the chosen pickups on the way, each from its nearest trail cache', async () => {
+    const { result } = await renderReady();
+    const pickup = {
+      cache: makeCache({ code: 'GCOFF1' }),
+      nearCode: 'GCAPP1',
+      detourMeters: 100,
+      detourMinutes: 4,
+    };
+    act(() => result.current.startWalk(TRAIL, { pickups: [pickup] }));
+    expect(codes(result.current.walk)).toEqual([
+      'GCAPP1',
+      'GCOFF1',
+      'GCAPP2',
+      'GCAPP3',
+    ]);
   });
 
   it('records outcomes, and a find also marks the cache found', async () => {

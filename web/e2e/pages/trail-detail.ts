@@ -24,6 +24,8 @@ interface TrailCacheRow {
 interface TrailDetail {
   (): Locator;
   do: {
+    /** Adds the cache close by at `index` to the walk. */
+    addPickup(index: number): Promise<void>;
     back(): Promise<void>;
     exportGpx(): Promise<Download>;
     reverse(): Promise<void>;
@@ -38,7 +40,12 @@ interface TrailDetail {
       startNearest: Locator;
       startWalk: Locator;
     };
+    /** When a walk started now gets back, against sunset. */
+    daylight: Locator;
     parking: Locator;
+    /** Caches close by, off the trail. */
+    pickups: Locator;
+    pickupSummary: Locator;
     rows: Locator;
     title: Locator;
   };
@@ -76,12 +83,20 @@ export function initTrailDetail(page: Page): TrailDetail {
       startNearest: root.getByTestId('start-nearest'),
       startWalk: root.getByTestId('start-walk'),
     },
+    daylight: root.getByTestId('trail-daylight'),
     parking: root.getByTestId('trail-parking'),
+    pickups: root.getByTestId('trail-pickup'),
+    pickupSummary: root.getByTestId('trail-pickups-summary'),
     rows: root.getByTestId('trail-cache'),
     title: root.getByTestId('trail-detail-title'),
   };
   const walkView = page.getByTestId('walk-view');
   const interactions = {
+    addPickup: async (index: number) => {
+      const add = locators.pickups.nth(index).getByTestId('trail-pickup-add');
+      await add.click();
+      await expect(add).toHaveAttribute('aria-pressed', 'true');
+    },
     back: async () => {
       await locators.buttons.back.click();
       await expect(root).toBeHidden();

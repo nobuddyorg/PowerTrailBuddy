@@ -204,6 +204,9 @@ grep -rn 'getByTestId\|getByRole\|locator(' web/e2e --include=*.spec.ts
   later fix to a watch whose first try failed), `moveDevice` walks it somewhere else, `denyLocation` refuses
   the permission for the fallback (both engines deny every permission an empty
   grant leaves out).
+- The clock: `setClock(page, isoMoment)` stops `Date.now()` at that moment
+  (timers keep running), for the daylight warnings; reload the page after it,
+  as the app reads the time once a minute.
 - Downloads (`Export GPX`, `Export field notes`) are read with
   `downloadedBytes(download)`; the specs assert the file name and content.
 - The share sheet cannot be driven; `share-target.spec.ts` submits a

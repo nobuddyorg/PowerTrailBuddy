@@ -6,6 +6,7 @@ import {
   formatDuration,
   formatRate,
 } from '../../lib/format/format';
+import { walkLight, walksInDark } from '../../lib/ui-logic/daylight';
 import {
   healthSummary,
   type TrailCard as Card,
@@ -41,16 +42,25 @@ function HealthLine({ card }: { card: Card }) {
   );
 }
 
-/** One ranked trail: how many caches, how far, how long, how fast, how far away. */
+/** One ranked trail: how many caches, how far, how long, how fast, how far away, and whether it ends in the dark if started `now`. */
 export function TrailCard({
   card,
+  now,
   onSelect,
 }: {
   card: Card;
+  now: number;
   onSelect: () => void;
 }) {
   const { t, tCount, locale } = useI18n();
   const { trail, rank, distanceMeters } = card;
+  const inDark = walksInDark(
+    walkLight({
+      startMs: now,
+      minutes: trail.durationMinutes,
+      place: trail.center,
+    }),
+  );
   return (
     <button
       type="button"
@@ -102,6 +112,15 @@ export function TrailCard({
               {t('trails.away', {
                 distance: formatDistance(distanceMeters, locale),
               })}
+            </span>
+          )}
+          {inDark && (
+            <span
+              data-testid="trail-dark"
+              className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-medium"
+            >
+              <Icon name="moon" className="h-3 w-3" />
+              {t('trails.dark')}
             </span>
           )}
         </span>

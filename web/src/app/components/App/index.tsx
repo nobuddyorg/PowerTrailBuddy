@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
+import { maxWalkMinutes, type TimeBudget } from '../../lib/ui-logic/trailSort';
 import { useAppState, type AppState } from '../../useAppState';
 import { useGeolocation } from '../../useGeolocation';
 import { useInstallPrompt } from '../../useInstallPrompt';
@@ -43,6 +44,8 @@ function Shell() {
   const { location, start } = useGeolocation();
   const { canInstall, install } = useInstallPrompt();
   const [dialog, setDialog] = useState<OpenDialog>('none');
+  // For this visit only: the time the user has today says nothing about tomorrow's.
+  const [timeBudget, setTimeBudget] = useState<TimeBudget>('any');
   const close = () => setDialog('none');
   // Ignored caches leave the trails the same way found ones do.
   const excluded = useMemo(
@@ -57,6 +60,7 @@ function Shell() {
     caches: app.caches,
     settings: app.settings,
     locallyFound: excluded,
+    maxWalkMinutes: maxWalkMinutes(timeBudget),
     enabled: app.preferences.walkingRoutes,
   });
   const { trails, pending } = useTrails({
@@ -64,6 +68,7 @@ function Shell() {
     settings: app.settings,
     locallyFound: excluded,
     walkingDistances,
+    maxWalkMinutes: maxWalkMinutes(timeBudget),
   });
   const walking = app.walk !== undefined;
 
@@ -126,6 +131,8 @@ function Shell() {
         trails={trails}
         pending={pending}
         routeCheck={check}
+        timeBudget={timeBudget}
+        onTimeBudgetChange={setTimeBudget}
         location={location}
         startLocation={start}
         onOpenSettings={() => setDialog('settings')}

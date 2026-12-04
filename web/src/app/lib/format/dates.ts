@@ -19,3 +19,14 @@ export function formatMoment(
     timeZone,
   }).format(new Date(isoMoment));
 }
+
+/** A time of day in the given time zone: "16:32", "4:32 pm". */
+export function formatClockTime(
+  atMs: number,
+  { locale, timeZone }: { locale: string; timeZone: string },
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    timeStyle: 'short',
+    timeZone,
+  }).format(atMs);
+}

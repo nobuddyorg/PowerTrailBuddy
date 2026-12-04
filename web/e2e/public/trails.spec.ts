@@ -8,6 +8,7 @@ import {
   downloadedBytes,
   failMapTiles,
   placeDevice,
+  setClock,
 } from '../helpers';
 import {
   DNF_STREAK_CACHE,
@@ -65,6 +66,49 @@ test.describe('the trail list', () => {
     await expect(trails.card(0).locators.distance).toHaveText('9.0 km away');
     await trails.do.toggleFilter('near');
     await expect(trails.locators.cards).toHaveCount(1);
+  });
+
+  test('cuts the trails to the time the user has', async ({ on, page }) => {
+    const trails = on(page).trails;
+    await expect(trails.locators.cards).toHaveCount(2);
+
+    // The long trail takes about 2 hours; in an hour and a half only 10 of its 14 caches fit.
+    await trails.do.chooseTime(90);
+    await expect(trails.locators.cards).toHaveCount(2);
+    await expect(trails.card(1).locators.summary).toContainText('10 caches');
+
+    // In an hour no walk of it holds the 10 caches a trail needs; the quick trail's 56 minutes still fit.
+    await trails.do.chooseTime(60);
+    await expect(trails.locators.cards).toHaveCount(1);
+    await expect(trails.card(0).locators.summary).toContainText('11 caches');
+
+    await trails.do.chooseTime('any');
+    await expect(trails.card(1).locators.summary).toContainText('14 caches');
+  });
+
+  test('warns when a walk started now ends after dark', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    // A December afternoon: the sun sets there at about 15:25 UTC.
+    await setClock(page, '2026-12-04T15:00:00Z');
+    await app.home.do.reload();
+    await expect(app.trails.card(0).locators.dark).toHaveText('After dark');
+    await app.trails.do.openTrail(0);
+    await expect(app.trail.locators.daylight).toContainText('after sunset at');
+  });
+
+  test('says when a walk started in daylight gets back', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await setClock(page, '2026-06-21T08:00:00Z');
+    await app.home.do.reload();
+    await expect(app.trails.card(0).locators.dark).toBeHidden();
+    await app.trails.do.openTrail(0);
+    await expect(app.trail.locators.daylight).toContainText('before sunset at');
   });
 
   test('finds a cache by its code', async ({ on, page }) => {

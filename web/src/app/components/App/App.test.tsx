@@ -291,6 +291,30 @@ describe('App', () => {
     expect(await screen.findByTestId('trail-card')).toBeInTheDocument();
   });
 
+  it('cuts the trails to the time the user has, and offers more time when none fits', async () => {
+    storeValue('caches', CACHES);
+    renderApp();
+    expect(await screen.findByTestId('trail-card')).toHaveTextContent(
+      '12 caches',
+    );
+    const time = () => screen.getByRole('combobox', { name: 'Time' });
+
+    // Ten caches 150 m apart take about 83 minutes there and back; the other two are too few for a trail.
+    fireEvent.change(time(), { target: { value: '90' } });
+    await waitFor(() =>
+      expect(screen.getByTestId('trail-card')).toHaveTextContent('10 caches'),
+    );
+
+    fireEvent.change(time(), { target: { value: '60' } });
+    expect(
+      await screen.findByText(/No power trail fits into this time/),
+    ).toBeInTheDocument();
+    fireEvent.change(time(), { target: { value: 'any' } });
+    await waitFor(() =>
+      expect(screen.getByTestId('trail-card')).toHaveTextContent('12 caches'),
+    );
+  });
+
   it('starts a walk from a trail', async () => {
     storeValue('caches', CACHES);
     renderApp();

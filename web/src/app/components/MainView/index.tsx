@@ -4,11 +4,12 @@ import { useMemo, useState } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import type { Geocache } from '../../lib/geocache/types';
+import type { PickupInput } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
 import { pickHeading } from '../../lib/ui-logic/heading';
 import { SNAP_FRACTION, type SheetSnap } from '../../lib/ui-logic/sheet';
 import { arrangeTrails } from '../../lib/ui-logic/trailCards';
-import type { TrailFilter } from '../../lib/ui-logic/trailSort';
+import type { TimeBudget, TrailFilter } from '../../lib/ui-logic/trailSort';
 import type { AppState } from '../../useAppState';
 import { useMediaQuery } from '../../useBrowserState';
 import { useFollow } from '../../useFollow';
@@ -28,6 +29,8 @@ interface MainViewProps {
   trails: readonly Trail[];
   pending: boolean;
   routeCheck: RouteCheck;
+  timeBudget: TimeBudget;
+  onTimeBudgetChange: (budget: TimeBudget) => void;
   location: GeolocationState;
   startLocation: () => void;
   onOpenSettings: () => void;
@@ -47,6 +50,8 @@ export function MainView({
   trails,
   pending,
   routeCheck,
+  timeBudget,
+  onTimeBudgetChange,
   location,
   startLocation,
   onOpenSettings,
@@ -106,6 +111,19 @@ export function MainView({
     ],
   );
 
+  const pickupInput = useMemo<PickupInput>(
+    () => ({
+      caches: app.caches,
+      onTrails: new Set(
+        trails.flatMap((trail) => trail.caches.map((cache) => cache.code)),
+      ),
+      settings: app.settings,
+      // Ignored caches leave the trails the same way found ones do.
+      locallyFound: new Set([...app.locallyFound, ...app.ignored]),
+    }),
+    [app.caches, trails, app.settings, app.locallyFound, app.ignored],
+  );
+
   const cards = useMemo(
     () =>
       arrangeTrails(trails, { sort: app.preferences.sort, filters, position }),
@@ -161,6 +179,9 @@ export function MainView({
       cards={cards}
       pending={pending}
       routeCheck={routeCheck}
+      timeBudget={timeBudget}
+      onTimeBudgetChange={onTimeBudgetChange}
+      pickupInput={pickupInput}
       filters={filters}
       onFiltersChange={setFilters}
       position={position}

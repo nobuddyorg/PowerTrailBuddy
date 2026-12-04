@@ -84,12 +84,14 @@
     "updating": "Updating…",
     "none": "No power trails with the current settings. Allow a larger gap, fewer caches per trail or more cache types.",
     "noneFiltered": "No trail matches these filters.",
+    "noneInTime": "No power trail fits into this time. Choose more time, or any.",
     "openSettings": "Open settings",
     "name": "Trail #{rank}",
     "caches": "{count} caches",
     "caches_one": "{count} cache",
     "perHour": "{rate} caches/h",
     "away": "{distance} away",
+    "dark": "After dark",
     "shape": {
       "line": "Line",
       "area": "Area"
@@ -101,10 +103,13 @@
       "nearest": "Nearest to me",
       "shortest": "Shortest"
     },
+    "time": {
+      "label": "Time",
+      "any": "Any"
+    },
     "filter": {
       "label": "Filter trails",
       "short": "≤ 5 km",
-      "quick": "≤ 2 h",
       "near": "Near me"
     },
     "health": {
@@ -143,7 +148,25 @@
     "reverse": "Reverse",
     "exportGpx": "Export GPX",
     "cacheList": "Caches in walking order",
-    "openCache": "Show on map"
+    "openCache": "Show on map",
+    "light": {
+      "daylight": "Start now and you are back around {back}, before sunset at {sunset}.",
+      "endsAfterSunset": "Start now and you are back around {back}, after sunset at {sunset}. Take a torch.",
+      "afterSunset": "The sun set at {sunset}: this walk is in the dark.",
+      "beforeSunrise": "It is dark until sunrise at {sunrise}.",
+      "midnightSun": "Start now and you are back around {back}. The sun does not set here today.",
+      "polarNight": "The sun does not rise here today: this walk is in the dark."
+    },
+    "pickups": {
+      "title": "Close by, off the trail",
+      "help": "Caches within {distance} of the trail that your settings leave out or that fit in no walk. Add one and the walk takes you there and back from the nearest trail cache.",
+      "detour": "+{distance}, +{duration}",
+      "add": "Add {name} to the walk",
+      "addShort": "Add",
+      "added": "Added",
+      "summary": "{count} added: +{distance}, +{duration}",
+      "summary_one": "{count} added: +{distance}, +{duration}"
+    }
   },
   "cache": {
     "page": "Cache page",

@@ -5,9 +5,10 @@ import { useEffect, useRef } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import type { Coordinates } from '../../lib/geocache/types';
 import { exclusionReasons } from '../../lib/trails/filterCaches';
+import type { PickupInput } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
 import type { TrailCard } from '../../lib/ui-logic/trailCards';
-import type { TrailFilter } from '../../lib/ui-logic/trailSort';
+import type { TimeBudget, TrailFilter } from '../../lib/ui-logic/trailSort';
 import type { AppState } from '../../useAppState';
 import type { RouteCheck } from '../../useWalkingDistances';
 import { CacheDetails } from '../CacheDetails';
@@ -32,6 +33,10 @@ interface PanelContentProps {
   cards: readonly TrailCard[];
   pending: boolean;
   routeCheck: RouteCheck;
+  timeBudget: TimeBudget;
+  onTimeBudgetChange: (budget: TimeBudget) => void;
+  /** What a trail needs to find the caches close to it. */
+  pickupInput: PickupInput;
   filters: readonly TrailFilter[];
   onFiltersChange: (filters: TrailFilter[]) => void;
   position?: Coordinates;
@@ -73,6 +78,7 @@ function CurrentView(props: PanelContentProps) {
         trail={trails[rank - 1]}
         rank={rank}
         position={position}
+        pickupInput={props.pickupInput}
         onBack={onBack}
         onStartWalk={(start) => app.startWalk(trails[rank - 1], start)}
         onOpenCache={onSelectCache}
@@ -133,6 +139,8 @@ function CurrentView(props: PanelContentProps) {
         trailCount={trails.length}
         pending={props.pending}
         sort={app.preferences.sort}
+        timeBudget={props.timeBudget}
+        onTimeBudgetChange={props.onTimeBudgetChange}
         filters={props.filters}
         located={position !== undefined}
         onSortChange={(sort) => app.setPreferences({ sort })}

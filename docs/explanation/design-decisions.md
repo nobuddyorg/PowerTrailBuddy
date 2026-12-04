@@ -186,6 +186,48 @@ round trips still fit `maxWalkKilometers`; the setting adds a limit on the
 way back, and walks that cannot meet it are dropped. It is off by default so
 the open walks people know, starting at one end of a chain, stay as they are.
 
+## Why the time you have re-cuts the trails instead of filtering them
+
+"How much can I do in the 90 minutes I have?" is the question at the
+trailhead. A filter that hides every trail longer than that answers it badly:
+a long chain, the best one around, disappears instead of offering a piece of
+itself. So the time is a second limit on the greedy split, beside
+`maxWalkKilometers`: each walk, its way back included, must also fit the
+time, by the same estimate the trail shows. It is a choice in the trail list,
+not a trail setting, because it changes with every outing: it is kept for the
+visit only and not stored. A walk already started does not depend on it.
+It replaces the earlier fixed "≤ 2 h" filter, which it covers.
+
+## Why caches close by are only some types, out and back
+
+A trail is linked from the caches the settings allow, so a Traditional of
+terrain 3 thirty metres off it, or a few caches left over from the split, are
+invisible though they are on the way. Offering them is cheap: they are the
+caches on no trail within the largest gap of one of the trail's caches,
+found through the same grid as the linking. Only types found at their listed
+coordinates are offered: a Mystery's or a Wherigo's listed point is not the
+cache, a Multi's final is somewhere else, an Event has a date. The detour is
+counted out and back from the nearest trail cache, the simplest walk that
+never reorders the trail, and the walk keeps ending on the trail so starting
+at the nearest end still works.
+
+## Why sunset is worked out on the device
+
+Whether a walk ends in the dark only needs the date and the trail's position:
+the sunrise equation gives sunrise and sunset to within a few minutes, which
+is all a "back around" estimate deserves. A sun-times service would send the
+trail's position away for no gain, and a library would be a dependency for
+fifty lines. The time now is read in the component, never in `lib/`, so the
+calculation stays deterministic.
+
+## Why there is no map download for offline use
+
+OpenStreetMap's tile usage policy names "download for offline" and "save
+area" features as prohibited: only tiles the user is looking at may be
+fetched, so the app keeps just those (see why the service worker is
+hand-written). Offline maps would need a provider that allows prefetching, or
+self-hosted tiles: a change of what the app talks to, not a feature on top.
+
 ## Why trails are sorted by caches per hour
 
 The point of a power trail is a high find rate for the time spent. Caches per

@@ -57,13 +57,15 @@ A preference, not a trail setting: `walkingRoutes` in IndexedDB under
 
 ## Fixed thresholds in the UI
 
-| Constant             | Where                        | Value    | Effect                                                             |
-| -------------------- | ---------------------------- | -------- | ------------------------------------------------------------------ |
-| `SHORT_WALK_METERS`  | `lib/ui-logic/trailCards.ts` | 5,000 m  | The "≤ 5 km" filter                                                |
-| `QUICK_WALK_MINUTES` | same                         | 120 min  | The "≤ 2 h" filter                                                 |
-| `NEAR_METERS`        | same                         | 10,000 m | The "Near me" filter: a trail's nearest cache within this          |
-| `CLOSE_METERS`       | `lib/ui-logic/walkStats.ts`  | 30 m     | On a walk, closer than this shows "You're close" and vibrates once |
-| `MAX_RECENT_LOGS`    | `lib/geocache/recentLogs.ts` | 5        | Logs kept per cache                                                |
+| Constant            | Where                        | Value                                               | Effect                                                                              |
+| ------------------- | ---------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `SHORT_WALK_METERS` | `lib/ui-logic/trailCards.ts` | 5,000 m                                             | The "≤ 5 km" filter                                                                 |
+| `NEAR_METERS`       | same                         | 10,000 m                                            | The "Near me" filter: a trail's nearest cache within this                           |
+| `CLOSE_METERS`      | `lib/ui-logic/walkStats.ts`  | 30 m                                                | On a walk, closer than this shows "You're close" and vibrates once                  |
+| `MAX_RECENT_LOGS`   | `lib/geocache/recentLogs.ts` | 5                                                   | Logs kept per cache                                                                 |
+| `TIME_BUDGETS`      | `lib/ui-logic/trailSort.ts`  | Any, 60, 90, 120, 180, 240 min                      | The trail list's **Time**: walks are split to fit it (`maxWalkMinutes`); not stored |
+| `PICKUP_TYPES`      | `lib/trails/pickups.ts`      | Traditional, Letterbox, EarthCache, Virtual, Webcam | Types offered as caches close by; closer than `maxGapMeters` to the trail           |
+| `HORIZON_DEGREES`   | `lib/ui-logic/daylight.ts`   | −0.833°                                             | The sun's centre this far below the horizon is sunrise and sunset                   |
 
 ## Import limits
 

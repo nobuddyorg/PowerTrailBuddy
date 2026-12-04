@@ -102,11 +102,17 @@ card shows its number of caches, walking distance and time, caches per hour,
 whether it is a **line** (a chain along a path) or an **area** (a cluster to
 criss-cross), how far away it is once the app knows your position, and a
 warning when some of its caches look doubtful (recent DNFs, needing
-maintenance, disabled).
+maintenance, disabled). **After dark** on a card means a walk started now
+would end after sunset, or starts in the dark.
 
+- **Time**: how long you have, from 1 to 4 hours. Longer chains are then cut
+  into walks that fit, the walk back included, so a long trail still offers
+  a piece you can do; a walk with fewer caches than the
+  [fewest caches per trail](#change-the-trail-settings) is left out, and the
+  list says when none fits. **Any** shows the trails as the settings make
+  them. The choice lasts until the app is closed.
 - **Sort** by best rate, most caches, nearest to you or shortest.
-- **Filter** to walks of at most 5 km, at most 2 hours, or within 10 km of
-  you.
+- **Filter** to walks of at most 5 km, or within 10 km of you.
 - **Find a cache** by code or name with the search box.
 - On the map, tap a trail's numbered badge or line to open it; the layers
   button shows or hides the caches that are on no trail, the target button
@@ -116,7 +122,7 @@ On a phone the list sits in a panel over the map: drag or tap its handle to
 make it small, half or full height.
 
 Long chains are split into several walks no longer than the
-[maximum walk length](#change-the-trail-settings).
+[maximum walk length](#change-the-trail-settings), or the time you chose.
 
 ## Look at a trail
 
@@ -128,6 +134,24 @@ walking order. **Reverse** walks it the
 other way round. **Export GPX** saves `powertrail-<number>.gpx` with the caches
 in order, the parking and a route, for a navigation app such as OsmAnd or
 Locus. Open a cache in the list for its links and marks.
+
+Below the numbers, the trail says when you are back if you start now, and
+when the sun sets there; it warns when the walk runs past sunset or starts in
+the dark. The times are worked out on your phone from the date and the
+trail's position, to within a few minutes, and nothing is sent anywhere for
+them.
+
+**Close by, off the trail** lists caches within the
+[largest gap](#change-the-trail-settings) of the trail that are on no trail:
+ones your settings leave out (another type, a higher difficulty or terrain)
+and ones too few to make a trail of their own. Only Traditionals,
+Letterboxes, EarthCaches, Virtuals and Webcams are offered, which are found at
+their listed coordinates; caches disabled, archived, found or marked in the
+app never are. Each shows the detour: there and back from the nearest trail
+cache, and the time at the cache. **Add** puts it on the walk, after that
+trail cache (before it at the trail's last cache, so the walk still ends on
+the trail), and adds its time to the time back. Additions are forgotten when
+you leave the trail.
 
 ## Look at a cache
 
@@ -165,6 +189,9 @@ from its last cache back to its first). The walk shows the next cache, its dista
 compass arrow (allow location access, and on iPhone tap **Use the compass**),
 and how accurate your position is. Within 30 m it says you are close and the
 phone vibrates once.
+
+Caches you added from **Close by, off the trail** come in the walk like any
+other, and count in its progress and field notes.
 
 - **Found**, **Not found** (a DNF) or **Skip** moves on to the next cache;
   **Undo** takes the last one back.

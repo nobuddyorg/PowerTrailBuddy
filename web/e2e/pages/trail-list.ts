@@ -3,11 +3,14 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { panelOf } from './panel';
 
 type TrailSort = 'rate' | 'caches' | 'nearest' | 'shortest';
-type TrailFilter = 'short' | 'quick' | 'near';
+type TrailFilter = 'short' | 'near';
+type TimeBudget = 'any' | 60 | 90 | 120 | 180 | 240;
 
 interface TrailCard {
   (): Locator;
   locators: {
+    /** "After dark": the walk, started now, ends after sunset. */
+    dark: Locator;
     distance: Locator;
     health: Locator;
     name: Locator;
@@ -18,6 +21,7 @@ interface TrailCard {
 interface TrailList {
   (): Locator;
   do: {
+    chooseTime(budget: TimeBudget): Promise<void>;
     openSearchResult(index?: number): Promise<void>;
     openSettings(): Promise<void>;
     openTrail(index?: number): Promise<void>;
@@ -33,12 +37,15 @@ interface TrailList {
     cacheCount: Locator;
     cards: Locator;
     count: Locator;
+    /** Why the list is empty, when it is. */
+    empty: Locator;
     /** How far the walking-route check has got; absent while it is off. */
     routeStatus: Locator;
     routeAttribution: Locator;
     inputs: {
       search: Locator;
       sort: Locator;
+      time: Locator;
     };
     searchResults: Locator;
   };
@@ -48,6 +55,7 @@ interface TrailList {
 
 function initCard(root: Locator): TrailCard {
   const locators = {
+    dark: root.getByTestId('trail-dark'),
     distance: root.getByTestId('trail-distance'),
     health: root.getByTestId('trail-health'),
     name: root.getByTestId('trail-card-name'),
@@ -69,15 +77,21 @@ export function initTrailList(page: Page): TrailList {
     cacheCount: panel.getByTestId('cache-count'),
     cards: root.getByTestId('trail-card'),
     count: root.getByTestId('trail-count'),
+    empty: root.getByTestId('trails-empty'),
     routeStatus: panel.getByTestId('route-status-text'),
     routeAttribution: panel.getByTestId('route-status'),
     inputs: {
       search: panel.getByRole('searchbox'),
       sort: root.getByTestId('trail-sort'),
+      time: root.getByTestId('trail-time'),
     },
     searchResults: panel.getByTestId('search-result'),
   };
   const interactions = {
+    chooseTime: async (budget: TimeBudget) => {
+      await locators.inputs.time.selectOption(String(budget));
+      await expect(locators.inputs.time).toHaveValue(String(budget));
+    },
     openSearchResult: async (index = 0) => {
       await locators.searchResults.nth(index).click();
       await expect(panel.getByTestId('cache-details')).toBeVisible();
