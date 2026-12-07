@@ -670,3 +670,13 @@ keys, and on a key nothing references.
 `gate` (the commit is main's tip and CI passed on it) → `build` → `deploy`
 (GitHub Pages) → `smoke_test` (the same Playwright suite against the live
 URL, `retries: 2`). No secrets beyond the Pages deployment token.
+
+`.github/workflows/auto-merge.yml` has two jobs. `auto-merge` runs on a
+Dependabot pull request and merges it once the required checks pass, only if
+it is a patch or minor npm bump of direct devDependencies and every
+`package-lock.json` entry it adds or changes is `dev: true`, which the deploy
+build never runs
+([why](../explanation/design-decisions.md#why-dependabot-auto-merges-only-dev-only-lockfile-changes));
+it does not approve, and everything else waits for review. `catch-up-ci` runs
+hourly (`17 * * * *`): that merge starts no push run, so it dispatches
+`ci.yml` on `main`'s tip when no push or dispatch run exists for it.

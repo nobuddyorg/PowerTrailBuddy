@@ -336,6 +336,40 @@ thousand ([TEST_STRATEGY.md](../../TEST_STRATEGY.md) §11). The service worker
 is mutated too, from a list of its own: its tests evaluate the script's text,
 so V8 coverage cannot see it and mutation is its only gate.
 
+## Why Dependabot auto-merges only dev-only lockfile changes
+
+`auto-merge.yml` merges a Dependabot patch or minor bump without review, so
+whatever it merges must never reach the shipped bundle. `package.json`'s
+`devDependencies` does not guarantee that by itself; three things together do:
+
+- **Everything `next build` runs is in `dependencies`**: `next`, `typescript`,
+  `tailwindcss` and `@tailwindcss/postcss`, so the lockfile marks neither them
+  nor what they pull in `dev: true`. A package the build loads (a PostCSS
+  plugin, a Next plugin, a loader) goes there too.
+- **`setup-web` installs with `--ignore-scripts`**, in CI and in the deploy
+  build alike, so no package's lifecycle script can rewrite `node_modules`
+  before the build.
+- **The gate reads the lockfile, not the manifest.** A dev bump can also move
+  a transitive package the build shares, such as `postcss`, so the workflow
+  merges only when every entry the pull request adds or changes in
+  `package-lock.json` is `dev: true`; anything else waits for review.
+
+A major, a runtime dependency, a GitHub Action and a pre-commit hook never
+merge this way. The groups in `.github/dependabot.yml` follow the rule: a
+grouped pull request reports its highest update type, and `direct:production`
+as soon as one member is a runtime dependency, so dev and runtime bumps are
+grouped apart, and packages that only work together (`vitest`, `next`,
+`react`, `tailwindcss`, Stryker) each form a group. The seven-day cooldown and
+the required checks apply on top; neither would catch a release that only
+injects code into the bundle.
+
+The merge runs with `GITHUB_TOKEN`, and a push made with it starts no
+workflow, so the hourly `catch-up-ci` job dispatches CI on `main`'s tip when
+no push or dispatch run exists for it. A run dispatched that way starts no
+`workflow_run`, so the deploy does not follow it; such a bump leaves the
+bundle unchanged, and `main`'s tip goes live with the next merge or a manual
+run of Deploy Pages.
+
 ## npm audit: what's accepted
 
 `web/package-lock.json` was seeded from CollectionBuddy's lockfile so both

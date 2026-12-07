@@ -288,9 +288,16 @@ shows. Then commit them.
 
 `pages-deploy.yml` deploys `main`'s tip once CI has passed on it: `gate` →
 `build` (with `PAGES_BASE_URL` from the Pages settings) → `deploy` →
-`smoke_test` (the e2e suite against the live URL). It also runs hourly to pick
-up a green tip a dispatch-triggered CI run produced, and on
-`workflow_dispatch`.
+`smoke_test` (the e2e suite against the live URL). It also runs on
+`workflow_dispatch`, and deploys `main`'s tip only if CI passed on it.
+
+An auto-merged Dependabot bump is merged with `GITHUB_TOKEN`, and a push made
+with it starts no workflow. `auto-merge.yml`'s hourly `catch-up-ci` job
+therefore dispatches CI on `main`'s tip when no push or dispatch run exists
+for it, so the bump is tested on `main` within the hour. That run starts no
+`workflow_run` either, so no deploy follows it: such a bump changes nothing
+the build runs, and `main`'s tip goes live with the next merge. To deploy it
+sooner: Actions → _Deploy Pages_ → _Run workflow_ from `main`.
 
 For a fork: enable **Settings → Pages → Source: GitHub Actions**, and protect
 `main` with the CI jobs as required checks. Nothing else needs configuring:
@@ -307,9 +314,13 @@ previous build wrote.
 
 ## Review a dependency bump
 
-Dependabot opens the bumps; CI runs every check on them. A few dependencies
-carry an assumption the suite cannot re-check by itself, so a bump of one of
-them gets a look:
+Dependabot opens the bumps monthly, grouped, a week after a release at the
+earliest; security updates follow neither the schedule nor the cooldown. CI
+runs every check on them. A patch or minor bump of devDependencies that
+changes only dev-only lockfile entries merges itself (`auto-merge.yml`,
+[why](../explanation/design-decisions.md#why-dependabot-auto-merges-only-dev-only-lockfile-changes));
+every other bump waits for review. A few dependencies carry an assumption the
+suite cannot re-check by itself, so a bump of one of them gets a look:
 
 - **`jszip`**: `lib/geocache/importFiles.ts` enforces the size limits through
   `internalStream()` and `_data.uncompressedSize`, which JSZip's typings leave
@@ -322,7 +333,8 @@ them gets a look:
   before the worker sees it, and Firefox routes none of a worker's own
   requests (so the Firefox project also resolves the tile host to the machine
   itself). Read the release notes for Firefox service-worker support; once it
-  lands, drop the condition and run the three cases in Firefox.
+  lands, drop the condition and run the three cases in Firefox. A patch or
+  minor bump of it merges itself, so that look comes after the merge.
 - **`next`**: read `node_modules/next/dist/docs/` for the changed version
   (`web/AGENTS.md`), and check that the precache adapter (`adapterPath` in
   `next.config.ts`) still runs: the build prints `precache-manifest.json: <n>
@@ -331,7 +343,7 @@ assets`, and `scripts/serve-export.mjs` refuses an export without it.
 ## Bump a pinned CI tool
 
 Actions are pinned by commit SHA with the tag in a comment; Dependabot bumps
-them weekly. The gitleaks binary in `ci.yml`'s `prek` job is pinned by
+them monthly. The gitleaks binary in `ci.yml`'s `prek` job is pinned by
 version and checksum: take the new release's
 `gitleaks_<version>_checksums.txt` entry for `linux_x64` and update both
 values, and the hook's `rev` in `.pre-commit-config.yaml` to the same
