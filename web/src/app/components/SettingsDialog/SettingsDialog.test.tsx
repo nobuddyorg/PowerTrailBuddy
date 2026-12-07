@@ -171,9 +171,7 @@ describe('SettingsDialog', () => {
       name: 'Check trails on real footpaths',
     });
     expect(toggle).not.toBeChecked();
-    expect(toggle).toHaveAccessibleDescription(
-      expect.stringContaining('routing.openstreetmap.de'),
-    );
+    expect(toggle).toHaveAccessibleDescription(/routing\.openstreetmap\.de/);
     fireEvent.click(toggle);
     expect(onWalkingRoutesChange).toHaveBeenCalledWith(true);
     expect(onApply).not.toHaveBeenCalled();
