@@ -3,6 +3,7 @@ import { devices } from '@playwright/test';
 import { expect, test } from '../fixture';
 
 import {
+  collectTileLevels,
   collectTileResponses,
   denyLocation,
   downloadedBytes,
@@ -389,6 +390,20 @@ test.describe('the header', () => {
 });
 
 test.describe('the map', () => {
+  // OpenStreetMap's servers are volunteer-run: a start view loaded and dropped at once is a screenful nobody sees.
+  test('opens on the trails, asking for no tile of another view', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    const levels = collectTileLevels(page);
+
+    await app.home.do.reload();
+    await expect(app.map.locators.loadedTiles.first()).toBeVisible();
+
+    expect(new Set(levels).size).toBe(1);
+  });
+
   test("a trail's badge opens that trail", async ({ on, page }) => {
     const app = on(page);
     await expect(app.map.locators.badges).toHaveCount(2);

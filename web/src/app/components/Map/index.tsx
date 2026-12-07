@@ -7,6 +7,7 @@ import type {
   LatLngExpression,
   LayerGroup,
   Map as LeafletMap,
+  TileLayer,
 } from 'leaflet';
 
 import type { Coordinates } from '../../lib/geocache/types';
@@ -27,6 +28,7 @@ type Leaflet = typeof import('leaflet');
 interface LoadedMap {
   L: Leaflet;
   map: LeafletMap;
+  tiles: TileLayer;
   renderer: Canvas;
   lineLayer: LayerGroup;
   markerLayer: LayerGroup;
@@ -87,14 +89,17 @@ export default function MapView({
           zoomOutTitle: zoomOut,
         })
         .addTo(map);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        // A pinch would otherwise fetch a screenful at every zoom level it passes on OpenStreetMap's volunteer-run servers.
-        updateWhenZooming: false,
-        // A CORS tile is a readable response public/sw.js can keep for offline; an opaque one is not.
-        crossOrigin: true,
-        attribution: `&copy; <a href="https://www.openstreetmap.org/copyright">${attribution}</a>`,
-      }).addTo(map);
+      const tiles = L.tileLayer(
+        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+          maxZoom: 19,
+          // A pinch would otherwise fetch a screenful at every zoom level it passes on OpenStreetMap's volunteer-run servers.
+          updateWhenZooming: false,
+          // A CORS tile is a readable response public/sw.js can keep for offline; an opaque one is not.
+          crossOrigin: true,
+          attribution: `&copy; <a href="https://www.openstreetmap.org/copyright">${attribution}</a>`,
+        },
+      );
       stopWatching = watchUserMoves(map, zoomControl, () =>
         callbacks.current.onUserPan?.(),
       );
@@ -103,6 +108,7 @@ export default function MapView({
       setLoaded({
         L,
         map,
+        tiles,
         // A generous tolerance, so a fingertip hits a thin trail line.
         renderer: L.canvas({ padding: 0.5, tolerance: 8 }),
         lineLayer: L.layerGroup().addTo(map),
@@ -258,6 +264,11 @@ export default function MapView({
     const point = map.project(toLatLng(follow[0]), zoom).add([0, covered / 2]);
     map.setView(map.unproject(point, zoom), zoom);
   }, [loaded, follow]);
+
+  // After the fits above: added with the map, the tiles of its start view are fetched from OpenStreetMap only to be dropped.
+  useEffect(() => {
+    loaded?.tiles.addTo(loaded.map);
+  }, [loaded]);
 
   // Leaflet caches the container size, so a resize leaves grey tiles until it re-measures.
   useEffect(() => {

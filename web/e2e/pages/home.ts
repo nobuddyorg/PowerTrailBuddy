@@ -45,6 +45,22 @@ export function initHome(page: Page): Home {
     offline: root.getByTestId('offline'),
     title: root.getByTestId('home-title'),
   };
+  // A reload aborts what the map still loads (Leaflet, then its tiles), and Firefox logs each answer the worker lost; networkidle, reached at the first load, no longer waits.
+  const mapAtRest = async () => {
+    if ((await map.count()) === 0) return;
+    await expect(
+      map.locator('.leaflet-tile-pane .leaflet-layer'),
+    ).toBeAttached();
+    await expect
+      .poll(() =>
+        map
+          .locator('img.leaflet-tile')
+          .evaluateAll((tiles) =>
+            tiles.every((tile) => (tile as HTMLImageElement).complete),
+          ),
+      )
+      .toBe(true);
+  };
   const interactions = {
     // Done once stored data has loaded and one of the three screens has replaced the loading status.
     open: async (path = '') => {
@@ -52,15 +68,12 @@ export function initHome(page: Page): Home {
       await screens.first().waitFor();
     },
     reload: async () => {
-      // A reload aborts the lazily loaded Leaflet still in flight, and Firefox logs the worker's lost answer; networkidle, reached at the first load, no longer waits.
-      if ((await map.count()) > 0)
-        await expect(map).toHaveClass(/leaflet-container/);
+      await mapAtRest();
       await page.reload({ waitUntil: 'networkidle' });
       await screens.first().waitFor();
     },
     reloadFromTitle: async () => {
-      if ((await map.count()) > 0)
-        await expect(map).toHaveClass(/leaflet-container/);
+      await mapAtRest();
       await Promise.all([page.waitForEvent('load'), locators.homeLink.click()]);
       await screens.first().waitFor();
     },
