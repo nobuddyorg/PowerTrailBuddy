@@ -545,8 +545,9 @@ not taken control yet.
 6. **No secrets needed** beyond the platform's own deploy token; a job that
    asks for one is a design change.
 
-**Scheduled jobs:** dependency updates — auto-merge patch-level bumps at most,
-and only of packages the build that produces the deployed artifact never runs.
+**Scheduled jobs:** dependency updates — auto-merge bumps below a major
+version at most, and only of packages the build that produces the deployed
+artifact never runs.
 Keep build tools out of the dev section, install without lifecycle scripts,
 and gate auto-merge on the resolved lockfile.
 
