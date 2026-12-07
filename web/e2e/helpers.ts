@@ -172,6 +172,16 @@ export function collectTileResponses(page: Page): { fromNetwork: boolean }[] {
   return tiles;
 }
 
+/** The zoom level of every tile the context asked for, in order; a tile's URL is `{z}/{x}/{y}.png`. */
+export function collectTileLevels(page: Page): number[] {
+  const levels: number[] = [];
+  page.context().on('request', (request) => {
+    if (!TILE_HOST.test(request.url())) return;
+    levels.push(Number(new URL(request.url()).pathname.split('/')[1]));
+  });
+  return levels;
+}
+
 type Position = { latitude: number; longitude: number };
 
 /** Puts the device at `position`, a few metres accurate, then grants the location permission. */
