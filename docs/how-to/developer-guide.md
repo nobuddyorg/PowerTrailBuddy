@@ -289,15 +289,17 @@ shows. Then commit them.
 `pages-deploy.yml` deploys `main`'s tip once CI has passed on it: `gate` →
 `build` (with `PAGES_BASE_URL` from the Pages settings) → `deploy` →
 `smoke_test` (the e2e suite against the live URL). It also runs on
-`workflow_dispatch`, and deploys `main`'s tip only if CI passed on it.
+`workflow_dispatch` and hourly on a schedule, and deploys `main`'s tip only if
+CI passed on it.
 
 An auto-merged Dependabot bump is merged with `GITHUB_TOKEN`, and a push made
 with it starts no workflow. `auto-merge.yml`'s hourly `catch-up-ci` job
 therefore dispatches CI on `main`'s tip when no push or dispatch run exists
-for it, so the bump is tested on `main` within the hour. That run starts no
-`workflow_run` either, so no deploy follows it: such a bump changes nothing
-the build runs, and `main`'s tip goes live with the next merge. To deploy it
-sooner: Actions → _Deploy Pages_ → _Run workflow_ from `main`.
+for it, so the bump is tested on `main`. That run starts no `workflow_run`
+either, so no deploy follows it; the hourly sweep of `pages-deploy.yml`
+deploys the tip once CI has passed on it and no run has tried to deploy it.
+GitHub starts hourly schedules late, often hours late. To deploy sooner:
+Actions → _Deploy Pages_ → _Run workflow_ from `main`.
 
 For a fork: enable **Settings → Pages → Source: GitHub Actions**, and protect
 `main` with the CI jobs as required checks. Nothing else needs configuring:

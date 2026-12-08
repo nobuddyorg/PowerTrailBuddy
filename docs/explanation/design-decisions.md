@@ -366,9 +366,13 @@ injects code into the bundle.
 The merge runs with `GITHUB_TOKEN`, and a push made with it starts no
 workflow, so the hourly `catch-up-ci` job dispatches CI on `main`'s tip when
 no push or dispatch run exists for it. A run dispatched that way starts no
-`workflow_run`, so the deploy does not follow it; such a bump leaves the
-bundle unchanged, and `main`'s tip goes live with the next merge or a manual
-run of Deploy Pages.
+`workflow_run`, so the deploy does not follow it. The bump itself leaves the
+bundle unchanged, but the tip can carry more than the bump: CI takes about two
+hours, and a bot merge that lands while it still runs on an earlier merge
+moves the tip, so that merge's deploy is skipped as superseded. That left a
+map fix off the live site for a day (#92 behind #90). `pages-deploy.yml`
+therefore sweeps hourly too and deploys a tip that CI has passed on and that
+no run has tried to deploy; a failed deploy is not retried by the sweep.
 
 ## npm audit: what's accepted
 
