@@ -669,7 +669,9 @@ keys, and on a key nothing references.
 `.github/workflows/pages-deploy.yml` runs once CI has passed on `main`'s tip:
 `gate` (the commit is main's tip and CI passed on it) → `build` → `deploy`
 (GitHub Pages) → `smoke_test` (the same Playwright suite against the live
-URL, `retries: 2`). No secrets beyond the Pages deployment token.
+URL, `retries: 2`). It also sweeps hourly (`41 * * * *`) for a tip that CI
+passed on and no run has tried to deploy, because a CI run that `catch-up-ci`
+dispatched starts no deploy. No secrets beyond the Pages deployment token.
 
 `.github/workflows/auto-merge.yml` has two jobs. `auto-merge` runs on a
 Dependabot pull request and merges it once the required checks pass, only if
