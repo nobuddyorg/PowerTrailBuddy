@@ -142,6 +142,7 @@
     "doubtful": "{count} caches look doubtful (recent DNFs, maintenance or disabled). Check them before you go.",
     "doubtful_one": "{count} cache looks doubtful (recent DNFs, maintenance or disabled). Check it before you go.",
     "parking": "Nearest parking",
+    "parkingDistance": "{distance} from the first cache",
     "parkingLabel": "Parking, trail #{rank}",
     "startWalk": "Start walk",
     "startNearest": "Start at the nearest end ({distance} away)",

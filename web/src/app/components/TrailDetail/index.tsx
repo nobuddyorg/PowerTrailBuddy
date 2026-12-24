@@ -12,6 +12,7 @@ import {
 } from '../../lib/format/format';
 import type { Coordinates } from '../../lib/geocache/types';
 import { appleMapsUrl, geoUri } from '../../lib/navigation/links';
+import { distanceMeters } from '../../lib/trails/geo';
 import { nearestStart } from '../../lib/trails/nearby';
 import {
   pickupsFor,
@@ -226,6 +227,13 @@ export function TrailDetail({
           <span className="flex-1 text-sm">
             <span className="block font-semibold">{t('detail.parking')}</span>
             <span className="block text-xs text-muted-foreground">
+              {t('detail.parkingDistance', {
+                distance: formatDistance(
+                  distanceMeters(parking, caches[0]),
+                  locale,
+                ),
+              })}
+              {' · '}
               {formatCoordinates(parking)}
             </span>
           </span>

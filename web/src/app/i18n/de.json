@@ -142,6 +142,7 @@
     "doubtful": "{count} Caches wirken fraglich (DNF-Serie, Wartung oder deaktiviert). Prüfe sie vor dem Losgehen.",
     "doubtful_one": "{count} Cache wirkt fraglich (DNF-Serie, Wartung oder deaktiviert). Prüfe ihn vor dem Losgehen.",
     "parking": "Nächster Parkplatz",
+    "parkingDistance": "{distance} vom ersten Cache",
     "parkingLabel": "Parkplatz, Trail #{rank}",
     "startWalk": "Tour starten",
     "startNearest": "Am nächsten Ende starten ({distance} entfernt)",

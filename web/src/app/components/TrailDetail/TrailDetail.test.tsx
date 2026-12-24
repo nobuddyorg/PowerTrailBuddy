@@ -221,6 +221,21 @@ describe('TrailDetail', () => {
     );
   });
 
+  it('says how far the parking is from the first cache, which Reverse changes', () => {
+    renderDetail({
+      trail: {
+        ...TRAIL,
+        caches: caches.map((cache, index) =>
+          index === 0 ? cache : { ...cache, parking: undefined },
+        ),
+      },
+    });
+    const parking = screen.getByTestId('trail-parking');
+    expect(parking).toHaveTextContent(/110\s+m from the first cache · N 47°/);
+    fireEvent.click(screen.getByRole('button', { name: 'Reverse' }));
+    expect(parking).toHaveTextContent(/460\s+m from the first cache · N 47°/);
+  });
+
   it('points to the parking with Apple Maps on an iPhone', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',

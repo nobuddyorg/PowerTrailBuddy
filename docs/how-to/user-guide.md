@@ -131,9 +131,12 @@ Long chains are split into several walks no longer than the
 
 <img src="../images/phone-trail.png" alt="A trail on a phone: its numbers, the nearest parking, Start walk and the caches in walking order" width="280">
 
-A trail shows its numbers, the nearest parking with a link that opens your
-navigation app (Apple Maps on an iPhone, iPad or Mac), and its caches in
-walking order. **Reverse** walks it the other way round. **Export GPX** saves
+A trail shows its numbers, the parking nearest to the first cache with a link
+that opens your navigation app (Apple Maps on an iPhone, iPad or Mac), and its
+caches in walking order. **Reverse** walks it the other way round. Often the
+owner lists parking for one cache of a series only: the straight line from the
+first cache, shown beside the coordinates, says whether you would start at the
+wrong end. **Export GPX** saves
 the caches in order, those you added from **Close by** included, the parking
 and a route, for a navigation app such as OsmAnd or Locus. The file is named
 after the trail's lowest cache code and its number of caches, as in

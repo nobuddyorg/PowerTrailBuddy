@@ -28,6 +28,24 @@ test.describe('planning a walk on a trail', () => {
     await expect(app.trail.locators.series).toHaveText('E2E GCE2B stop');
   });
 
+  test('says how far the parking is from where the walk starts', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trails.do.openTrail(0);
+    // Only the first cache's owner lists one, 50 m from it; the other end is 600 m on.
+    await expect(app.trail.locators.parking).toContainText(
+      '50 m from the first cache',
+    );
+
+    await app.trail.do.reverse();
+
+    await expect(app.trail.locators.parking).toContainText(
+      '640 m from the first cache',
+    );
+  });
+
   test('exports the caches added from close by, where the walk fetches them', async ({
     on,
     page,
