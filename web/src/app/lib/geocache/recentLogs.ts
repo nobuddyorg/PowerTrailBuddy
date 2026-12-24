@@ -1,3 +1,4 @@
+import { compareCodes } from '../trails/compareCodes';
 import type { RecentLog, RecentLogType } from './types';
 
 export const MAX_RECENT_LOGS = 5;
@@ -44,6 +45,6 @@ export function recentLogsOf(entries: readonly LogEntry[]): RecentLog[] {
     }
   }
   // Stable: logs of the same day keep the file's order, which exporters write newest first.
-  logs.sort((a, b) => b.date.localeCompare(a.date));
+  logs.sort((a, b) => compareCodes(b.date, a.date));
   return logs.slice(0, MAX_RECENT_LOGS);
 }

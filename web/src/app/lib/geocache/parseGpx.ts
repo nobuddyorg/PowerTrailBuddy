@@ -46,12 +46,23 @@ const NEEDS_MAINTENANCE_ATTRIBUTE = '42';
 const DECIMAL = /^[+-]?\d+(?:\.\d+)?$/;
 
 function childrenNamed(parent: Element, localName: string): Element[] {
-  return [...parent.children].filter((child) => child.localName === localName);
+  const named: Element[] = [];
+  // Sibling by sibling: `children` is a live collection, which costs as much as parsing the document.
+  let child = parent.firstElementChild;
+  while (child) {
+    if (child.localName === localName) named.push(child);
+    child = child.nextElementSibling;
+  }
+  return named;
 }
 
 /** The trimmed text of the first child element with this local name, in any namespace; '' when absent. */
 function childText(parent: Element, localName: string): string {
-  return childrenNamed(parent, localName)[0]?.textContent.trim() ?? '';
+  let child = parent.firstElementChild;
+  while (child && child.localName !== localName) {
+    child = child.nextElementSibling;
+  }
+  return child?.textContent.trim() ?? '';
 }
 
 function logEntriesOf(cache: Element): LogEntry[] {
@@ -174,7 +185,7 @@ function gpxRootOf(xml: string): Element {
     'application/xml',
   );
   // Firefox and jsdom replace the root with <parsererror>; Chromium inserts one inside it.
-  if (document.getElementsByTagName('parsererror').length > 0) {
+  if (document.querySelector('parsererror') !== null) {
     throw new GpxParseError('not-xml');
   }
   const root = document.documentElement;
@@ -188,8 +199,7 @@ export function parseGpx(xml: string): ParsedGpx {
   const caches: Geocache[] = [];
   const parkingAreas: ParkingArea[] = [];
   let skippedWaypoints = 0;
-  for (const waypoint of root.children) {
-    if (waypoint.localName !== 'wpt') continue;
+  for (const waypoint of childrenNamed(root, 'wpt')) {
     const cacheElement = cacheElementOf(waypoint);
     const cache = cacheElement && cacheOf(waypoint, cacheElement);
     if (cache) caches.push(cache);
