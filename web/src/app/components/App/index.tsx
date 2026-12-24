@@ -157,7 +157,7 @@ function Shell() {
         <ImportStatus
           // The first screen's own button says that an import runs.
           showProgress={app.importing && (walking || app.caches.length > 0)}
-          summary={app.importing ? undefined : app.lastImport}
+          summary={app.lastImport}
           onDismiss={app.dismissImport}
         />
         <main

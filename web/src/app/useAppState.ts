@@ -133,6 +133,8 @@ export function useAppState() {
     async (files: readonly File[]) => {
       if (files.length === 0) return;
       setImporting(true);
+      // Gone for good: an import that fails must not end under the summary of the one before.
+      setLastImport(undefined);
       try {
         const result = await importFiles(files);
         // Merged into what is stored, not this window's copy, which another open window may have outdated.

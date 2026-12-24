@@ -243,9 +243,9 @@ caches, a refused file and a query's removal leave them alone.
 nothing. `sourcesOf(...lists)` (also used by the importer) is every query
 named in the lists, once each, in code-unit order (`compareCodes`). Merging
 `{ caches: [], sources: [query] }` removes one query, as Your data's
-**Imported queries** do (`removeQuery` in `useAppState.ts`). The marks of a dropped cache (`locally-found`, `ignored`) stay: they
-are codes, harmless without their cache, and apply again if a query brings
-it back.
+**Imported queries** do (`removeQuery` in `useAppState.ts`). The marks of a
+dropped cache (`locally-found`, `ignored`) stay: they are codes, harmless
+without their cache, and apply again if a query brings it back.
 
 ### `lib/geocache/storedQueries.ts`
 

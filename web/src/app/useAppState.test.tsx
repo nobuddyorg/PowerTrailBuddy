@@ -164,6 +164,17 @@ describe('importing', () => {
     expect(result.current.error).toBeUndefined();
   });
 
+  it('does not bring back the summary of the import before one that fails', async () => {
+    const { result } = await renderReady();
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+    expect(result.current.lastImport).toBeDefined();
+    importer.fail = true;
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+    expect(result.current.error).toBe('import-failed');
+    expect(result.current.lastImport).toBeUndefined();
+    expect(result.current.caches).toHaveLength(3);
+  });
+
   it('reports a save the browser refuses', async () => {
     const { result } = await renderReady();
     memoryIdb.refuseWrites = true;
