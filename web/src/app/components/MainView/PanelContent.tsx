@@ -40,6 +40,7 @@ interface PanelContentProps {
   filters: readonly TrailFilter[];
   onFiltersChange: (filters: TrailFilter[]) => void;
   position?: Coordinates;
+  onSearchFocus: () => void;
   onSelectTrail: (trailId: string) => void;
   onSelectCache: (code: string) => void;
   onOpenSettings: () => void;
@@ -133,7 +134,11 @@ function CurrentView(props: PanelContentProps) {
       <p data-testid="cache-count" className="text-sm text-muted-foreground">
         {tCount('main.cacheCount', { count: app.caches.length })}
       </p>
-      <CacheSearch caches={app.caches} onSelect={onSelectCache} />
+      <CacheSearch
+        caches={app.caches}
+        onFocus={props.onSearchFocus}
+        onSelect={onSelectCache}
+      />
       <TrailList
         cards={props.cards}
         trailCount={trails.length}

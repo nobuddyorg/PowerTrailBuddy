@@ -326,24 +326,38 @@ describe('MainView', () => {
     expect(mapStub.props?.guideLine).toEqual([]);
   });
 
-  it('raises the sheet from its peek to show what was picked', () => {
+  it.each(['Home', 'End'])(
+    'brings the sheet from either end (%s) to half height, to show what was picked',
+    (key) => {
+      renderMain();
+      const sheet = screen.getByTestId('bottom-sheet');
+      fireEvent.keyDown(screen.getByTestId('sheet-handle'), { key });
+      expect(sheet).not.toHaveAttribute('data-snap', 'half');
+      tap('map trail first');
+      expect(sheet).toHaveAttribute('data-snap', 'half');
+    },
+  );
+
+  it('gives the search the full sheet, until a result is picked', () => {
     renderMain();
-    const handle = screen.getByTestId('sheet-handle');
-    fireEvent.keyDown(handle, { key: 'Home' });
-    expect(screen.getByTestId('bottom-sheet')).toHaveAttribute(
-      'data-snap',
-      'peek',
-    );
-    tap('map trail first');
+    const sheet = screen.getByTestId('bottom-sheet');
+    const search = screen.getByRole('searchbox', { name: 'Find a cache' });
+    fireEvent.focus(search);
+    expect(sheet).toHaveAttribute('data-snap', 'full');
+    fireEvent.change(search, { target: { value: 'lonely' } });
+    fireEvent.click(screen.getByTestId('search-result'));
+    expect(sheet).toHaveAttribute('data-snap', 'half');
+  });
+
+  it('keeps the sheet as it is when the search is used in the side panel', () => {
+    setWide(true);
+    const { rerenderWith } = renderMain();
+    fireEvent.focus(screen.getByRole('searchbox', { name: 'Find a cache' }));
+    setWide(false);
+    rerenderWith({});
     expect(screen.getByTestId('bottom-sheet')).toHaveAttribute(
       'data-snap',
       'half',
-    );
-    fireEvent.keyDown(handle, { key: 'End' });
-    tap('map trail second');
-    expect(screen.getByTestId('bottom-sheet')).toHaveAttribute(
-      'data-snap',
-      'full',
     );
   });
 

@@ -11,9 +11,12 @@ import { cacheTypeLabel } from '../labels';
 /** Finds an imported cache by code or name and opens it. */
 export function CacheSearch({
   caches,
+  onFocus,
   onSelect,
 }: {
   caches: readonly Geocache[];
+  /** The user is about to type, with a keyboard coming up on a phone. */
+  onFocus: () => void;
   onSelect: (code: string) => void;
 }) {
   const { t } = useI18n();
@@ -41,6 +44,7 @@ export function CacheSearch({
           id={inputId}
           type="search"
           value={query}
+          onFocus={onFocus}
           onChange={(event) => setQuery(event.currentTarget.value)}
           placeholder={t('search.placeholder')}
           autoComplete="off"

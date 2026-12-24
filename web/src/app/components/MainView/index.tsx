@@ -166,7 +166,7 @@ export function MainView({
   const showAndFrame = (points: Geocache[]) => {
     stopFollowing();
     setFrame((current) => ({ id: current.id + 1, points }));
-    if (!wide && snap === 'peek') setSnap('half');
+    if (!wide) setSnap('half');
   };
 
   const selectTrail = (trailId: string) => {
@@ -181,6 +181,11 @@ export function MainView({
     if (!cache) return;
     panel.open({ kind: 'cache', code });
     showAndFrame([cache]);
+  };
+
+  // A phone's keyboard covers the lower half of the screen, where a half sheet would show the results.
+  const showRoomToSearch = () => {
+    if (!wide) setSnap('full');
   };
 
   const panelContent = (
@@ -200,6 +205,7 @@ export function MainView({
       filters={filters}
       onFiltersChange={setFilters}
       position={position}
+      onSearchFocus={showRoomToSearch}
       onSelectTrail={selectTrail}
       onSelectCache={selectCache}
       onOpenSettings={onOpenSettings}

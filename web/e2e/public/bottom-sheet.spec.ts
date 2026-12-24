@@ -42,6 +42,20 @@ test.describe('the panel over the map on a phone', () => {
     await expect(sheet()).toHaveAttribute('data-snap', 'full');
   });
 
+  test('makes room for the search, and shows the cache picked on the map again', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+
+    await app.trails.locators.inputs.search.focus();
+    await expect(app.bottomSheet()).toHaveAttribute('data-snap', 'full');
+    await app.trails.do.search('GCE2B05');
+    await app.trails.do.openSearchResult();
+
+    await expect(app.bottomSheet()).toHaveAttribute('data-snap', 'half');
+  });
+
   test('frames a trail chosen at full height as it does at half height', async ({
     on,
     page,

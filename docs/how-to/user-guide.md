@@ -113,7 +113,8 @@ would end after sunset, or starts in the dark.
   them. The choice lasts until the app is closed.
 - **Sort** by best rate, most caches, nearest to you or shortest.
 - **Filter** to walks of at most 5 km, or within 10 km of you.
-- **Find a cache** by code or name with the search box.
+- **Find a cache** by code or name with the search box; on a phone the panel
+  then takes the full height, so the keyboard leaves the results in sight.
 - On the map, tap a trail's numbered badge or line to open it; the layers
   button shows or hides the caches that are on no trail (small grey dots, the
   ones you found larger and darker), the target button shows and follows your
@@ -121,7 +122,8 @@ would end after sunset, or starts in the dark.
   together, a tap opens the one nearest to your finger.
 
 On a phone the list sits in a panel over the map: drag or tap its handle to
-make it small, half or full height.
+make it small, half or full height. Choosing a trail or a cache brings it to
+half height, with your choice on the map above.
 
 Long chains are split into several walks no longer than the
 [maximum walk length](#change-the-trail-settings), or the time you chose.
