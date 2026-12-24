@@ -58,9 +58,9 @@ describe('findTrails at the largest import accepted', () => {
   );
 
   it.each([
-    // Measured 0.9 s in Node, 4 s under coverage; the bounds catch all-pairs work returning, not jitter.
+    // Measured 0.8 s in Node, 4 s under coverage; the bounds catch all-pairs work returning, not jitter.
     { trails: 'open walks', loopsOnly: false },
-    // Measured 1.9 s in Node, 7 s under coverage: every walk is improved once more as a round trip.
+    // Measured 1.5 s in Node, 7 s under coverage: every walk is improved once more as a round trip.
     { trails: 'round trips', loopsOnly: true },
   ])(
     `handles ${MAX_IMPORT_CACHES.toLocaleString('en')} caches in one dense group within the start-up budget, as $trails`,

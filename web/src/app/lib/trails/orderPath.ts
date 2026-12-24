@@ -42,18 +42,18 @@ function legsBetween<T>(
   points: readonly T[],
   legMeters: (from: T, to: T) => number,
 ): MetersBetween {
-  // By the earlier position, then the later: a leg is the same either way round.
-  const measured = points.map(() => new Map<number, number>());
+  // By the later position, then the earlier: a leg is the same either way round.
+  const measured = points.map((): (number | undefined)[] => []);
   return (from, to) => {
-    const legsFrom = measured[Math.min(from, to)];
-    const later = Math.max(from, to);
-    const known = legsFrom.get(later);
+    const legsBack = measured[Math.max(from, to)];
+    const earlier = Math.min(from, to);
+    const known = legsBack[earlier];
     if (known !== undefined) return known;
     const meters = Math.min(
       UNWALKABLE_METERS,
       legMeters(points[from], points[to]),
     );
-    legsFrom.set(later, meters);
+    legsBack[earlier] = meters;
     return meters;
   };
 }
