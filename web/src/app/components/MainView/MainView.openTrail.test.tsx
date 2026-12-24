@@ -163,7 +163,7 @@ describe('what was chosen for a trail', () => {
     press(button('Start walk'));
     expect(props.app.startWalk).toHaveBeenCalledWith(OPENED, {
       reversed: true,
-      pickups: [expect.objectContaining({ cache: HARD_ONE })],
+      caches: expect.arrayContaining([HARD_ONE]) as unknown,
     });
   });
 

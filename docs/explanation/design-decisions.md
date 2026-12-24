@@ -198,7 +198,7 @@ not a trail setting, because it changes with every outing: it is kept for the
 visit only and not stored. A walk already started does not depend on it.
 It replaces the earlier fixed "≤ 2 h" filter, which it covers.
 
-## Why caches close by are only some types, out and back
+## Why caches close by are only some types, beside their nearest trail cache
 
 A trail is linked from the caches the settings allow, so a Traditional of
 terrain 3 thirty metres off it, or a few caches left over from the split, are
@@ -206,10 +206,17 @@ invisible though they are on the way. Offering them is cheap: they are the
 caches on no trail within the largest gap of one of the trail's caches,
 found through the same grid as the linking. Only types found at their listed
 coordinates are offered: a Mystery's or a Wherigo's listed point is not the
-cache, a Multi's final is somewhere else, an Event has a date. The detour is
-counted out and back from the nearest trail cache, the simplest walk that
-never reorders the trail, and the walk keeps ending on the trail so starting
-at the nearest end still works.
+cache, a Multi's final is somewhere else, an Event has a date. Each is
+fetched in the gap before or after its nearest trail cache, wherever it adds
+least. That never reorders the trail, and the walk keeps starting and ending
+on the trail, so starting at the nearest end still works. Always going there
+and back from the nearest trail cache was simpler, but the walk then passed a
+cache lying before it, came back for it and showed a detour it did not walk.
+Over 80 generated walks with six or seven caches within 60 m of the path, it
+showed 1032 m a walk and walked 604 m; the slots beside the nearest trail
+cache walk 321 m, as few as trying every gap of the trail. The detour shown
+for one cache is what the walk grows by with it alone; the sum below the list
+is the walk with all of them, often less.
 
 A cache the walking routes put across a river or a motorway is not offered,
 from any trail cache beyond the barrier: those routes split it off the trail

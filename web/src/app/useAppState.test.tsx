@@ -401,15 +401,11 @@ describe('walking', () => {
     expect(storedValue('walk')).toEqual(result.current.walk);
   });
 
-  it('fetches the chosen pickups on the way, each from its nearest trail cache', async () => {
+  it("starts on the caches given, in place of the trail's own", async () => {
     const { result } = await renderReady();
-    const pickup = {
-      cache: makeCache({ code: 'GCOFF1' }),
-      nearCode: 'GCAPP1',
-      detourMeters: 100,
-      detourMinutes: 4,
-    };
-    act(() => result.current.startWalk(TRAIL, { pickups: [pickup] }));
+    const [first, ...others] = TRAIL.caches;
+    const caches = [first, makeCache({ code: 'GCOFF1' }), ...others];
+    act(() => result.current.startWalk(TRAIL, { caches }));
     expect(codes(result.current.walk)).toEqual([
       'GCAPP1',
       'GCOFF1',

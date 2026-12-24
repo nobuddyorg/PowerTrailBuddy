@@ -9,7 +9,7 @@ import {
   makeTrail,
   renderWithProviders,
 } from '../fixtures.test-support';
-import { pickupsFor, type PickupInput } from '../../lib/trails/pickups';
+import type { PickupInput } from '../../lib/trails/pickups';
 import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
 import { NO_WALKING_DISTANCES } from '../../lib/trails/walkingDistances';
 import { sunDay } from '../../lib/ui-logic/daylight';
@@ -53,6 +53,7 @@ const HARD_ONE = makeCache({
   latitude: 47.5003,
   longitude: 9.5,
 });
+const WITH_HARD_ONE = [caches[0], HARD_ONE, ...caches.slice(1)];
 const WITH_PICKUP: PickupInput = {
   ...NO_PICKUPS,
   caches: [...caches, HARD_ONE],
@@ -139,7 +140,7 @@ describe('TrailDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start walk' }));
     expect(props.onStartWalk).toHaveBeenLastCalledWith({
       reversed: false,
-      pickups: [],
+      caches,
     });
     fireEvent.click(screen.getByRole('button', { name: 'Reverse' }));
     expect(screen.getByRole('button', { name: 'Reverse' })).toHaveAttribute(
@@ -150,7 +151,7 @@ describe('TrailDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start walk' }));
     expect(props.onStartWalk).toHaveBeenLastCalledWith({
       reversed: true,
-      pickups: [],
+      caches,
     });
   });
 
@@ -169,7 +170,7 @@ describe('TrailDetail', () => {
     );
     expect(props.onStartWalk).toHaveBeenCalledWith({
       fromCode: 'GCSUT4',
-      pickups: [],
+      caches,
     });
   });
 
@@ -254,13 +255,12 @@ describe('TrailDetail', () => {
 
   it('offers the caches close by, and takes the ones added on the walk', () => {
     const { props } = renderDetail({ pickupInput: WITH_PICKUP });
-    const [pickup] = pickupsFor(TRAIL, WITH_PICKUP);
     const section = screen.getByTestId('trail-pickups');
     expect(
       within(section).getByRole('heading', { name: 'Close by, off the trail' }),
     ).toBeInTheDocument();
     expect(within(section).getByTestId('trail-pickup-facts')).toHaveTextContent(
-      /^GCSUH · Traditional · D 4 \/ T 2 · \+87\s+m, \+4\s+min$/,
+      /^GCSUH · Traditional · D 4 \/ T 2 · \+48\s+m, \+4\s+min$/,
     );
     expect(
       screen.queryByTestId('trail-pickups-summary'),
@@ -273,12 +273,12 @@ describe('TrailDetail', () => {
     expect(add).toHaveAttribute('aria-pressed', 'true');
     expect(add).toHaveTextContent('Added');
     expect(screen.getByTestId('trail-pickups-summary')).toHaveTextContent(
-      /^1 added: \+87\s+m, \+4\s+min$/,
+      /^1 added: \+48\s+m, \+4\s+min$/,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Start walk' }));
     expect(props.onStartWalk).toHaveBeenLastCalledWith({
       reversed: false,
-      pickups: [pickup],
+      caches: WITH_HARD_ONE,
     });
 
     fireEvent.click(add);
@@ -286,7 +286,7 @@ describe('TrailDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start walk' }));
     expect(props.onStartWalk).toHaveBeenLastCalledWith({
       reversed: false,
-      pickups: [],
+      caches,
     });
   });
 
@@ -303,7 +303,7 @@ describe('TrailDetail', () => {
     );
     expect(props.onStartWalk).toHaveBeenCalledWith({
       fromCode: 'GCSUT4',
-      pickups: pickupsFor(TRAIL, WITH_PICKUP),
+      caches: WITH_HARD_ONE,
     });
     fireEvent.click(screen.getByTestId('trail-pickup-open'));
     expect(props.onOpenCache).toHaveBeenCalledWith('GCSUH');

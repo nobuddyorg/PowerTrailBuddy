@@ -13,7 +13,11 @@ import {
 import type { Coordinates } from '../../lib/geocache/types';
 import { appleMapsUrl, geoUri } from '../../lib/navigation/links';
 import { nearestEnd } from '../../lib/trails/nearby';
-import { pickupsFor, type PickupInput } from '../../lib/trails/pickups';
+import {
+  pickupsFor,
+  withPickups,
+  type PickupInput,
+} from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
 import { nearestParking } from '../../lib/ui-logic/parking';
 import { healthSummary } from '../../lib/ui-logic/trailCards';
@@ -75,7 +79,15 @@ export function TrailDetail({
     () => pickupsFor(trail, pickupInput),
     [trail, pickupInput],
   );
-  const chosen = pickups.filter((pickup) => added.has(pickup.cache.code));
+  const walk = useMemo(
+    () =>
+      withPickups(
+        trail,
+        pickups.filter((pickup) => added.has(pickup.cache.code)),
+        pickupInput,
+      ),
+    [trail, pickups, added, pickupInput],
+  );
   const toggle = (code: string) => {
     const next = new Set(added);
     if (!next.delete(code)) next.add(code);
@@ -175,10 +187,7 @@ export function TrailDetail({
 
       <Daylight
         place={trail.center}
-        minutes={chosen.reduce(
-          (total, pickup) => total + pickup.detourMinutes,
-          trail.durationMinutes,
-        )}
+        minutes={trail.durationMinutes + walk.detourMinutes}
       />
 
       {parking && (
@@ -206,7 +215,7 @@ export function TrailDetail({
       <div className="space-y-2">
         <button
           type="button"
-          onClick={() => onStartWalk({ reversed, pickups: chosen })}
+          onClick={() => onStartWalk({ reversed, caches: walk.caches })}
           data-testid="start-walk"
           className={buttonClasses('primary', 'w-full text-base')}
         >
@@ -216,7 +225,9 @@ export function TrailDetail({
         {end && (
           <button
             type="button"
-            onClick={() => onStartWalk({ fromCode: end.code, pickups: chosen })}
+            onClick={() =>
+              onStartWalk({ fromCode: end.code, caches: walk.caches })
+            }
             data-testid="start-nearest"
             className={buttonClasses('soft', 'w-full')}
           >
@@ -252,6 +263,7 @@ export function TrailDetail({
       <Pickups
         pickups={pickups}
         added={added}
+        detour={walk}
         maxGapMeters={pickupInput.settings.maxGapMeters}
         onToggle={toggle}
         onOpenCache={onOpenCache}

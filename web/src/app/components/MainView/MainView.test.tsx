@@ -162,7 +162,7 @@ describe('MainView', () => {
     tap('Start walk');
     expect(props.app.startWalk).toHaveBeenCalledWith(FIRST, {
       reversed: false,
-      pickups: [],
+      caches: FIRST.caches,
     });
   });
 

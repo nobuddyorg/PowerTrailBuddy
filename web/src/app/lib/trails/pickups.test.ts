@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Geocache } from '../geocache/types';
 import { distanceMeters } from './geo';
-import { pickupsFor, withPickups, type Pickup } from './pickups';
+import { pickupsFor, type Pickup } from './pickups';
 import { scoreTrail } from './scoreTrail';
 import {
   DEGREES_PER_METER,
@@ -90,7 +90,7 @@ describe('pickupsFor', () => {
     ]);
   });
 
-  it('takes the nearest trail cache and walks there and back with the detour factor', () => {
+  it('takes the nearest trail cache and costs what the walk grows by, with the detour factor', () => {
     const pickups = pickupsFor(trail, input);
     expect(pickups.map((pickup) => pickup.nearCode)).toEqual([
       'GCP01',
@@ -99,7 +99,11 @@ describe('pickupsFor', () => {
       'GCP05',
     ]);
     const [, toHard] = pickups;
-    const meters = 2 * distanceMeters(hard, trailCaches[1]) * 1.3;
+    const meters =
+      (distanceMeters(trailCaches[1], hard) +
+        distanceMeters(hard, trailCaches[2]) -
+        distanceMeters(trailCaches[1], trailCaches[2])) *
+      1.3;
     expect(toHard.detourMeters).toBeCloseTo(meters, 9);
     // At 4 km/h, plus 3 minutes at the cache.
     expect(toHard.detourMinutes).toBeCloseTo((meters / 4000) * 60 + 3, 9);
@@ -215,9 +219,7 @@ describe('pickupsFor', () => {
     const barrierMeters = BARRIER_FACTOR * 100 * settings.detourFactor;
 
     it('goes to the trail cache with the shortest walk, not the shortest line', () => {
-      const [pickup] = offered(180, 70);
-      expect(pickup.nearCode).toBe('GCP03');
-      expect(pickup.detourMeters).toBe(140);
+      expect(offered(180, 70)[0].nearCode).toBe('GCP03');
     });
 
     it('takes the first of two as near in the trail', () => {
@@ -230,6 +232,8 @@ describe('pickupsFor', () => {
           [pairKey(halfway, trailCaches[1]), 80],
           [pairKey(halfway, trailCaches[2]), 80],
         ]),
+        // Each trail cache in a grid cell of its own, west before east.
+        settings: { ...settings, maxGapMeters: 60 },
       });
       expect(pickup.nearCode).toBe('GCP03');
     });
@@ -241,43 +245,20 @@ describe('pickupsFor', () => {
       );
     });
 
+    it('offers none with no path on to the trail, though its nearest cache is not routed yet', () => {
+      expect(
+        pickupsFor(trail, {
+          ...input,
+          caches: [earthcache],
+          walkingDistances: new Map([
+            [pairKey(earthcache, trailCaches[1]), Infinity],
+          ]),
+        }),
+      ).toEqual([]);
+    });
+
     it('offers no cache across a barrier from the whole trail', () => {
       expect(offered(barrierMeters + 1, Infinity)).toEqual([]);
     });
-  });
-});
-
-describe('withPickups', () => {
-  const [a, b, c] = trailCaches;
-  const pickup = (code: string, nearCode: string): Pickup => ({
-    cache: makeCache({ code }),
-    nearCode,
-    detourMeters: 0,
-    detourMinutes: 0,
-  });
-
-  it('puts each pickup after its trail cache, and before the last one so the walk ends on the trail', () => {
-    const result = withPickups(
-      [a, b, c],
-      [
-        pickup('GCQ1', a.code),
-        pickup('GCQ3', b.code),
-        pickup('GCQ4', b.code),
-        pickup('GCQ2', c.code),
-      ],
-    );
-    expect(result.map((cache) => cache.code)).toEqual([
-      'GCP01',
-      'GCQ1',
-      'GCP02',
-      'GCQ3',
-      'GCQ4',
-      'GCQ2',
-      'GCP03',
-    ]);
-  });
-
-  it('leaves the trail as it is without pickups', () => {
-    expect(withPickups([a, b, c], [])).toEqual([a, b, c]);
   });
 });

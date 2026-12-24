@@ -159,7 +159,7 @@
     },
     "pickups": {
       "title": "In der Nähe, abseits des Trails",
-      "help": "Caches bis {distance} neben dem Trail, die deine Einstellungen auslassen oder die in keine Tour passen. Fügst du einen hinzu, führt dich die Tour vom nächsten Trail-Cache hin und zurück.",
+      "help": "Caches bis {distance} neben dem Trail, die deine Einstellungen auslassen oder die in keine Tour passen. Fügst du einen hinzu, holt ihn die Tour direkt vor oder nach dem nächstgelegenen Trail-Cache, je nachdem, was kürzer ist.",
       "detour": "+{distance}, +{duration}",
       "add": "{name} zur Tour hinzufügen",
       "addShort": "Hinzufügen",

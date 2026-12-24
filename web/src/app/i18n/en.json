@@ -159,7 +159,7 @@
     },
     "pickups": {
       "title": "Close by, off the trail",
-      "help": "Caches within {distance} of the trail that your settings leave out or that fit in no walk. Add one and the walk takes you there and back from the nearest trail cache.",
+      "help": "Caches within {distance} of the trail that your settings leave out or that fit in no walk. Add one and the walk fetches it right before or after the nearest trail cache, whichever is shorter.",
       "detour": "+{distance}, +{duration}",
       "add": "Add {name} to the walk",
       "addShort": "Add",
