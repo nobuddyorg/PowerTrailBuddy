@@ -110,6 +110,43 @@ describe('parseGpx: recent logs', () => {
   });
 });
 
+describe('parseGpx: the maintenance flag of a listing', () => {
+  const MAINTENANCE = { id: '42', inc: '1' };
+  const cases: [
+    string,
+    NonNullable<WaypointSpec['cache']>,
+    true | undefined,
+  ][] = [
+    ['the attribute', { attributes: [MAINTENANCE] }, true],
+    ['it behind another', { attributes: [{ id: '8' }, MAINTENANCE] }, true],
+    ['a padded id', { attributes: [{ id: ' 42 ', inc: ' 1 ' }] }, true],
+    ['no inc', { attributes: [{ id: '42' }] }, true],
+    ['inc 0', { attributes: [{ id: '42', inc: ' 0 ' }] }, undefined],
+    ['another id', { attributes: [{ id: '142', inc: '1' }] }, undefined],
+    ['no id', { attributes: [{ inc: '1' }] }, undefined],
+    ['no attributes', { attributes: [] }, undefined],
+  ];
+  for (const [label, cache, expected] of cases) {
+    it(`reads a listing with ${label} as ${expected ? 'flagged' : 'not flagged'}`, () => {
+      expect(onlyCache(bench(cache))?.needsMaintenance).toBe(expected);
+    });
+  }
+
+  it('leaves the field out of a listing without the flag', () => {
+    expect(onlyCache(bench())).not.toHaveProperty('needsMaintenance');
+  });
+
+  it('reads only attributes inside the attributes element of the cache', () => {
+    const attribute = '<groundspeak:attribute id="42" inc="1"/>';
+    const xml = buildGpx([bench()]).replace(
+      '</groundspeak:cache>',
+      `${attribute}<groundspeak:logs>${attribute}</groundspeak:logs>` +
+        '<groundspeak:attributes><groundspeak:name id="42" inc="1"/></groundspeak:attributes></groundspeak:cache>',
+    );
+    expect(parseGpx(xml).caches[0]).not.toHaveProperty('needsMaintenance');
+  });
+});
+
 describe('parseGpx: parking areas', () => {
   const flavours: GpxFlavour[] = [
     'pocket-query',

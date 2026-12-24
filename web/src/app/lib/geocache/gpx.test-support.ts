@@ -8,6 +8,12 @@ interface LogSpec {
   date?: string;
 }
 
+/** One `<groundspeak:attribute>`; 42 is 'Needs maintenance'. */
+interface AttributeSpec {
+  id?: string;
+  inc?: string;
+}
+
 /** The `<groundspeak:cache>` of a waypoint; a field left out is left out of the document. */
 interface CacheSpec {
   name?: string;
@@ -18,6 +24,7 @@ interface CacheSpec {
   terrain?: string | number;
   hint?: string;
   logs?: LogSpec[];
+  attributes?: AttributeSpec[];
   available?: string;
   archived?: string;
 }
@@ -98,12 +105,22 @@ function logsElement(logs: readonly LogSpec[] | undefined): string {
     : `<groundspeak:logs>${logs.map(logElement).join('')}</groundspeak:logs>`;
 }
 
+function attributesElement(attributes?: readonly AttributeSpec[]): string {
+  if (attributes === undefined) return '';
+  const elements = attributes.map(
+    ({ id, inc }) =>
+      `<groundspeak:attribute${attribute('id', id)}${attribute('inc', inc)}>Synthetic attribute</groundspeak:attribute>`,
+  );
+  return `<groundspeak:attributes>${elements.join('')}</groundspeak:attributes>`;
+}
+
 function cacheFields(cache: CacheSpec, reversed: boolean): string {
   const fields = [
     element('groundspeak:name', cache.name),
     element('groundspeak:placed_by', cache.placedBy),
     element('groundspeak:type', cache.type),
     element('groundspeak:container', cache.container),
+    attributesElement(cache.attributes),
     element('groundspeak:difficulty', cache.difficulty),
     element('groundspeak:terrain', cache.terrain),
     element('groundspeak:country', 'Nowhere'),
@@ -214,6 +231,7 @@ function waypointOf(cache: Geocache): WaypointSpec {
         type: LOG_TEXT[log.type],
         date: `${log.date}T19:00:00Z`,
       })),
+      attributes: cache.needsMaintenance ? [{ id: '42', inc: '1' }] : undefined,
       available: cache.available ? 'True' : 'False',
       archived: cache.archived ? 'True' : 'False',
     },

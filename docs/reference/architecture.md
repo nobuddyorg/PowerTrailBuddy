@@ -94,6 +94,7 @@ export interface Geocache extends Coordinates {
   hint: string; // groundspeak:encoded_hints, '' when none
   recentLogs: RecentLog[]; // { type: 'found' | 'dnf' | 'note' | 'maintenance' | 'disabled' | 'other'; date: 'YYYY-MM-DD' }, newest first, at most 5
   sources: string[]; // the queries that delivered it (sourceName of each GPX file), sorted; [] from parseGpx and for a cache stored before sources were kept
+  needsMaintenance?: boolean; // the listing carries the 'Needs maintenance' attribute; absent when it does not
   parking?: Coordinates; // the nearest 'Parking Area' additional waypoint of this cache in the same import
 }
 ```
@@ -126,6 +127,10 @@ one in one log's free text no longer makes the whole query `not-xml`.
   case-insensitively, `’` read as `'`) as in the table below. A log without a
   readable date, or with one no calendar has (`0000-00-00`, 30 February), is
   dropped; logs of one day keep the file's order.
+- `needsMaintenance` is the listing's own flag, the Groundspeak attribute
+  `id="42"` in `<groundspeak:attributes>` unless its `inc` is `0`; the field
+  is left out otherwise. Only the owner's maintenance clears it, so it holds
+  whatever was logged since.
 - `groundspeak:type` maps to `CacheType`: `Traditional Cache` → traditional,
   `Multi-cache` → multi, `Unknown Cache` / `Mystery Cache` → mystery,
   `Letterbox Hybrid` → letterbox, `Wherigo Cache` → wherigo, `Earthcache` →
@@ -140,7 +145,7 @@ one in one log's free text no longer makes the whole query `not-xml`.
 | `Found it`, `Attended`, `Webcam Photo Taken`                                                                                       | found            | none                                                                 |
 | `Didn't find it`                                                                                                                   | dnf              | two in a row: `dnf-streak`                                           |
 | `Write note`                                                                                                                       | note             | none                                                                 |
-| `Needs Maintenance`, `Needs Archived`                                                                                              | maintenance      | `needs-maintenance`                                                  |
+| `Needs Maintenance`, `Needs Archived`                                                                                              | maintenance      | `needs-maintenance`, below a newer DNF too                           |
 | `Temporarily Disable Listing`                                                                                                      | disabled         | none (`available` decides `disabled`)                                |
 | `Owner Maintenance`, `Enable Listing`, `Update Coordinates`, `Post Reviewer Note`                                                  | other            | none: the owner or a reviewer acted, which clears an earlier warning |
 | `Publish Listing`, `Retract Listing`, `Archive`, `Permanently Archived`, `Unarchive`, `Will Attend`, `Announcement`, anything else | other            | none (`archived` keeps an archived cache out of every trail)         |
@@ -446,8 +451,9 @@ and a later import that brings the cache back puts it back in the walk.
 
 `cacheHealth(cache)` → `'ok' | 'disabled' | 'dnf-streak' |
 'needs-maintenance'`: disabled when not available, a streak when the two
-newest logs are both DNFs, needing maintenance when the newest log asks for
-it.
+newest logs are both DNFs, needing maintenance when the listing says so
+(`needsMaintenance`), when the newest log asks for it, or when only a DNF is
+newer than such a log (one of the same day may be listed first).
 
 ### `data/store.ts`
 

@@ -11,6 +11,8 @@ export interface E2eCache {
   difficulty?: number;
   found?: boolean;
   hint?: string;
+  /** The listing's own 'Needs maintenance' attribute. */
+  needsMaintenance?: boolean;
   /** Newest first, as geocaching.com writes them; one find when not given. */
   logs?: readonly { type: string; date: string }[];
 }
@@ -124,6 +126,12 @@ function logEntry(log: { type: string; date: string }, index: number) {
         </groundspeak:log>`;
 }
 
+function attributes(cache: E2eCache) {
+  return cache.needsMaintenance
+    ? '<groundspeak:attribute id="42" inc="1">Needs maintenance</groundspeak:attribute>'
+    : '';
+}
+
 function cacheWaypoint(cache: E2eCache) {
   const type = cache.type ?? 'Traditional Cache';
   return `  <wpt lat="${cache.latitude.toFixed(6)}" lon="${cache.longitude.toFixed(6)}">
@@ -136,6 +144,7 @@ function cacheWaypoint(cache: E2eCache) {
       <groundspeak:placed_by>E2E Owner</groundspeak:placed_by>
       <groundspeak:type>${type}</groundspeak:type>
       <groundspeak:container>Micro</groundspeak:container>
+      <groundspeak:attributes>${attributes(cache)}</groundspeak:attributes>
       <groundspeak:difficulty>${cache.difficulty ?? 1.5}</groundspeak:difficulty>
       <groundspeak:terrain>1.5</groundspeak:terrain>
       <groundspeak:encoded_hints>${escapeXml(cache.hint ?? '')}</groundspeak:encoded_hints>

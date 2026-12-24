@@ -130,6 +130,22 @@ test.describe('importing a Pocket Query', () => {
     await expect(app.cache.locators.recentLogs).toContainText('Found it');
   });
 
+  test('warns about a cache its listing flags for maintenance, whatever its newest log says', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    const flagged = { ...QUICK_TRAIL[0], needsMaintenance: true };
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([gpxFile('9876543.gpx', [flagged])]);
+
+    await app.trails.do.search(flagged.code);
+    await app.trails.do.openSearchResult();
+
+    await expect(app.cache.locators.health).toHaveText('Needs maintenance');
+    await expect(app.cache.locators.recentLogs).toContainText('Found it');
+  });
+
   test('tries the app out on the bundled sample data', async ({ on, page }) => {
     const app = on(page);
     await app.home.do.open();

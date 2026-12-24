@@ -40,6 +40,9 @@ const CACHE_TYPES: ReadonlyMap<string, CacheType> = new Map([
   ['webcam cache', 'webcam'],
 ]);
 
+/** Geocaching.com's number for it; `inc="0"` would say the opposite. */
+const NEEDS_MAINTENANCE_ATTRIBUTE = '42';
+
 const DECIMAL = /^[+-]?\d+(?:\.\d+)?$/;
 
 function childrenNamed(parent: Element, localName: string): Element[] {
@@ -58,6 +61,17 @@ function logEntriesOf(cache: Element): LogEntry[] {
       type: childText(log, 'type'),
       date: childText(log, 'date'),
     }));
+}
+
+/** True when the listing carries the attribute 'Needs maintenance', which only the owner's maintenance clears. */
+function isFlaggedForMaintenance(cache: Element): boolean {
+  return childrenNamed(cache, 'attributes')
+    .flatMap((attributes) => childrenNamed(attributes, 'attribute'))
+    .some(
+      (attribute) =>
+        attribute.getAttribute('id')?.trim() === NEEDS_MAINTENANCE_ATTRIBUTE &&
+        attribute.getAttribute('inc')?.trim() !== '0',
+    );
 }
 
 function decimalOrNaN(text: string | null): number {
@@ -126,6 +140,7 @@ function cacheOf(waypoint: Element, cache: Element): Geocache | undefined {
     placedBy: childText(cache, 'placed_by'),
     hint: childText(cache, 'encoded_hints'),
     recentLogs: recentLogsOf(logEntriesOf(cache)),
+    ...(isFlaggedForMaintenance(cache) && { needsMaintenance: true }),
     // The document knows no file name; importFiles names the query.
     sources: [],
     latitude,

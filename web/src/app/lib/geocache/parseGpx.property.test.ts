@@ -57,6 +57,7 @@ const cacheArbitrary: fc.Arbitrary<Geocache> = fc.record(
     recentLogs: recentLogsArbitrary,
     // parseGpx knows no file name; importFiles fills these in.
     sources: fc.constant([]),
+    needsMaintenance: fc.constant(true),
     parking: fc.record({
       latitude: latitudeArbitrary,
       longitude: longitudeArbitrary,
