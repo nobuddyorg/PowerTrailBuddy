@@ -28,11 +28,11 @@ import {
   markQueryRemoved,
   mergeIntoStoredCaches,
   saveImportInfo,
-  savePreferences,
   saveSettings,
   saveWalk,
   updateIgnored,
   updateLocallyFound,
+  updatePreferences,
   updateWalk,
 } from './store';
 
@@ -341,7 +341,7 @@ describe('clearAllData', () => {
     await updateLocallyFound((codes) => codes.add('GC0A'));
     await saveWalk(WALK);
     await updateIgnored((codes) => codes.add('GC0B'));
-    await savePreferences({
+    await updatePreferences({
       sort: 'nearest',
       showOtherCaches: false,
       walkingRoutes: true,
@@ -410,10 +410,22 @@ describe('preferences', () => {
       showOtherCaches: false,
       walkingRoutes: true,
     } as const;
-    await savePreferences(saved);
+    await updatePreferences(saved);
 
     expect(await loadPreferences()).toEqual(saved);
     expect(storedValue('preferences')).toEqual(saved);
+  });
+
+  it('changes only what it is given, keeping what another window chose', async () => {
+    storeValue('preferences', { sort: 'caches', showOtherCaches: 'no' });
+
+    await updatePreferences({ walkingRoutes: true });
+
+    expect(storedValue('preferences')).toEqual({
+      sort: 'caches',
+      showOtherCaches: true,
+      walkingRoutes: true,
+    });
   });
 
   it('defaults each value it cannot read on its own', async () => {
@@ -497,7 +509,7 @@ describe('when storage refuses a write', () => {
     ['saveWalk', () => saveWalk(WALK)],
     ['saveWalk(undefined)', () => saveWalk(undefined)],
     ['updateIgnored', () => updateIgnored((codes) => codes)],
-    ['savePreferences', () => savePreferences(DEFAULT_PREFERENCES)],
+    ['updatePreferences', () => updatePreferences(DEFAULT_PREFERENCES)],
     ['addWalkingDistances', () => addWalkingDistances([])],
     [
       'saveImportInfo',

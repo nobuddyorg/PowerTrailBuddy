@@ -214,9 +214,8 @@ export async function updateWalk(
   return changed;
 }
 
-/** The stored list preferences, each one that is missing or unreadable at its default. */
-export async function loadPreferences(): Promise<UiPreferences> {
-  const stored: unknown = await get(KEYS.preferences, store);
+/** Each preference that is missing or unreadable at its default. */
+function preferencesOf(stored: unknown): UiPreferences {
   const value = isRecord(stored) ? stored : {};
   return {
     sort: (TRAIL_SORTS as readonly unknown[]).includes(value.sort)
@@ -233,8 +232,19 @@ export async function loadPreferences(): Promise<UiPreferences> {
   };
 }
 
-export function savePreferences(preferences: UiPreferences): Promise<void> {
-  return set(KEYS.preferences, preferences, store);
+export async function loadPreferences(): Promise<UiPreferences> {
+  return preferencesOf(await get(KEYS.preferences, store));
+}
+
+/** Stores only what changed, so an outdated window never turns walking routes back on. */
+export function updatePreferences(
+  change: Partial<UiPreferences>,
+): Promise<void> {
+  return update(
+    KEYS.preferences,
+    (stored: unknown) => ({ ...preferencesOf(stored), ...change }),
+    store,
+  );
 }
 
 export async function loadImportInfo(): Promise<ImportInfo | undefined> {

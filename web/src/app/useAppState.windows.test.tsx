@@ -294,6 +294,23 @@ describe('a window that is looked at again', () => {
     expect(second.current.caches).toBe(caches);
   });
 
+  it('stops asking for walking routes the user turned off in the other window', async () => {
+    const first = await openWindow();
+    act(() => first.current.setPreferences({ walkingRoutes: true }));
+    const second = await openWindow();
+    act(() => second.current.setPreferences({ sort: 'shortest' }));
+    act(() => first.current.setPreferences({ walkingRoutes: false }));
+
+    await show();
+
+    expect(second.current.preferences).toEqual({
+      sort: 'shortest',
+      showOtherCaches: true,
+      walkingRoutes: false,
+    });
+    expect(first.current.preferences.sort).toBe('rate');
+  });
+
   it('keeps an outcome recorded while it reads', async () => {
     const { first, second } = await openTwoOnAWalk();
     await act(async () => first.current.recordOutcome('GCAPP1', 'found'));
@@ -485,6 +502,20 @@ describe('two open windows', () => {
     expect(storedValue('last-import')).toBeUndefined();
     await show();
     expect(second.current.importInfo).toBeUndefined();
+  });
+
+  it('never turns walking routes back on by sorting in an outdated one', async () => {
+    const first = await openWindow();
+    act(() => first.current.setPreferences({ walkingRoutes: true }));
+    const second = await openWindow();
+    act(() => first.current.setPreferences({ walkingRoutes: false }));
+
+    act(() => second.current.setPreferences({ sort: 'shortest' }));
+
+    expect(storedValue('preferences')).toMatchObject({
+      sort: 'shortest',
+      walkingRoutes: false,
+    });
   });
 
   it('keeps the found and ignored marks of both', async () => {

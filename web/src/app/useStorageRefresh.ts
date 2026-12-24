@@ -6,6 +6,7 @@ import {
   loadIgnored,
   loadImportInfo,
   loadLocallyFound,
+  loadPreferences,
   loadWalk,
 } from './data/store';
 import type { DataCore, StoredData } from './dataCore';
@@ -24,12 +25,20 @@ async function loadChanges(
     importInfo?.removedAt !== shown.importInfo?.removedAt
   )
     return loadAll();
-  const [walk, locallyFound, ignored] = await Promise.all([
+  const [walk, locallyFound, ignored, { walkingRoutes }] = await Promise.all([
     loadWalk(),
     loadLocallyFound(),
     loadIgnored(),
+    loadPreferences(),
   ]);
-  return changedProgress(shown, { walk, locallyFound, ignored });
+  const { preferences } = shown;
+  return {
+    ...changedProgress(shown, { walk, locallyFound, ignored }),
+    // An opt-out counts in every window; the sort and the dots stay each window's own.
+    ...(walkingRoutes !== preferences.walkingRoutes && {
+      preferences: { ...preferences, walkingRoutes },
+    }),
+  };
 }
 
 /** Shows what another open window stored once this one is visible again, so no tap goes to an outdated walk; `loadAll` and `onFailure` must be stable. */

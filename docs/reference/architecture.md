@@ -634,7 +634,8 @@ ones defaulted, numbers clamped and rounded), `saveSettings(settings)`,
 `loadLocallyFound()`, `updateLocallyFound(change)`, `loadIgnored()`,
 `updateIgnored(change)`, `loadWalk()`, `saveWalk(state | undefined)`,
 `updateWalk(change)` (→ the walk stored then),
-`loadPreferences()` (over `DEFAULT_PREFERENCES`), `savePreferences(p)`,
+`loadPreferences()` (over `DEFAULT_PREFERENCES`),
+`updatePreferences(change)` (the others stay as stored),
 `loadImportInfo()`, `saveImportInfo(info)`, `markQueryRemoved(removedAt)`
 (on the stored record, if there is one), `loadWalkingDistances()` (only
 string keys with non-negative or infinite metres), `addWalkingDistances(entries)`,
@@ -741,18 +742,20 @@ walk begun at another moment (`startedAt`), or none, is left as it is, so an
 instance never brings back a walk the other one ended; it then shows what is
 stored. A query's removal is merged into the stored caches like an import, and
 noted on the stored `last-import`, if there is one, not on this instance's
-copy (`markQueryRemoved`). The other keys hold one value the user set as a
-whole (`settings`, `preferences`, `last-import`) and are written whole, as is
-a walk when it starts or ends: the later write wins.
+copy (`markQueryRemoved`). A preference is stored on its own, the others left
+as stored (`updatePreferences`), so sorting in one instance never turns the
+walking routes back on that the other one turned off. The other keys hold one
+value the user set as a whole (`settings`, `last-import`) and are written
+whole, as is a walk when it starts or ends: the later write wins.
 Each routing answer is stored under a key of its own (`addWalkingDistances`),
 so both instances' answers stay, and storing one never rewrites the others,
 which come to several MB after a few visits. After an import
 (`mergeIntoStoredCaches`) the pairs of caches no longer stored, or no longer
 where they were, are dropped; one that comes back is asked for again.
 
-An instance reads the walk and the marks again when it becomes visible
-(`visibilitychange`, `useStorageRefresh.ts`) and shows what the other one
-changed; it reads everything again when `last-import` differs, as after an
+An instance reads the walk, the marks and whether walking routes are on again
+when it becomes visible (`visibilitychange`, `useStorageRefresh.ts`) and shows
+what the other one changed; the sort and the grey dots stay its own; it reads everything again when `last-import` differs, as after an
 import, a query's removal (`removedAt`) or Clear all data there. One that
 could not read its data at the start, or had a write refused, may show more
 than storage holds, so it does not read again until it is reloaded. If the refused write was the walk's, only this

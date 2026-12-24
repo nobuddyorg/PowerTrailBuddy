@@ -17,8 +17,8 @@ import {
   markQueryRemoved,
   mergeIntoStoredCaches,
   saveImportInfo,
-  savePreferences,
   saveSettings,
+  updatePreferences,
   type ImportInfo,
   type UiPreferences,
 } from './data/store';
@@ -274,7 +274,7 @@ export function useAppState() {
     (change: Partial<UiPreferences>) => {
       const preferences = { ...dataRef.current.preferences, ...change };
       update({ preferences });
-      persist(savePreferences(preferences));
+      persist(updatePreferences(change));
     },
     [persist, update],
   );
