@@ -17,7 +17,10 @@ import {
 } from '../lib/geocache/mergeCaches';
 import type { Geocache } from '../lib/geocache/types';
 import type { TrailSettings } from '../lib/trails/types';
-import type { WalkingDistances } from '../lib/trails/walkingDistances';
+import {
+  isPairAmong,
+  type WalkingDistances,
+} from '../lib/trails/walkingDistances';
 import { TRAIL_SORTS, type TrailSort } from '../lib/ui-logic/trailSort';
 import type { WalkState } from '../lib/walk/walk';
 import { sanitizeSettings } from './sanitizeSettings';
@@ -127,7 +130,7 @@ export async function loadCaches(): Promise<Geocache[]> {
   return cachesOf(await get(KEYS.caches, store));
 }
 
-/** Merges an import into the stored caches in one transaction, so an import from another open window is kept too. */
+/** Merges an import into the stored caches in one transaction, so an import from another open window is kept too; the routed distances of caches gone or moved go after it. */
 export async function mergeIntoStoredCaches(
   incoming: IncomingCaches,
 ): Promise<MergedCaches> {
@@ -141,6 +144,8 @@ export async function mergeIntoStoredCaches(
     },
     store,
   );
+  // Left over, they only take space, so a refusal needs no notice: the next import tries again.
+  pruneWalkingDistances(merged.caches).catch(() => {});
   return merged;
 }
 
@@ -267,6 +272,23 @@ export function addWalkingDistances(
     new Map(entries),
     store,
   );
+}
+
+/** Forgets the routed distances of caches no longer stored, or no longer where they were. */
+async function pruneWalkingDistances(
+  caches: readonly Geocache[],
+): Promise<void> {
+  const isKept = isPairAmong(caches);
+  const keptOf = (stored: unknown) =>
+    new Map([...walkingDistancesFrom(stored)].filter(([pair]) => isKept(pair)));
+  const names = await answerKeys();
+  const answers = await getMany<unknown>(names, store);
+  const stale = names.filter(
+    (_name, index) =>
+      keptOf(answers[index]).size < walkingDistancesFrom(answers[index]).size,
+  );
+  // Read again in the transaction that writes, so a clear in between brings nothing back.
+  await Promise.all(stale.map((name) => update(name, keptOf, store)));
 }
 
 /** Everything this app stored, which is all this object store holds. */

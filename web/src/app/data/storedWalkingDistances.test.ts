@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeCache } from '../lib/trails/trails.test-support';
+import { pairKey } from '../lib/trails/walkingDistances';
 import {
   memoryIdb,
   storedKeys,
@@ -10,6 +12,7 @@ import {
   addWalkingDistances,
   dropRetiredData,
   loadWalkingDistances,
+  mergeIntoStoredCaches,
 } from './store';
 
 vi.mock('idb-keyval', () => import('../memoryIdb.test-support'));
@@ -80,6 +83,60 @@ describe('walking distances', () => {
     storeValue('walking-distances', new Map([['a|b', 100]]));
 
     expect(await loadWalkingDistances()).toEqual(new Map());
+  });
+});
+
+describe('an import', () => {
+  const inQuery = (code: string, latitude: number, longitude = 8) => ({
+    ...makeCache({ code, latitude, longitude }),
+    sources: ['weekly'],
+  });
+  const stays = inQuery('GCSTAYS', 47);
+  const staysToo = inQuery('GCSTAYS2', 47.001);
+  const goes = inQuery('GCGOES', 47.002);
+  const moves = inQuery('GCMOVES', 47.003);
+  const moved = { ...moves, latitude: 47.0031 };
+
+  it('forgets the distances of caches it took away or moved, and touches no other answer', async () => {
+    await mergeIntoStoredCaches({
+      caches: [stays, staysToo, goes, moves],
+      sources: ['weekly'],
+    });
+    const whole = new Map([[pairKey(stays, staysToo), 111]]);
+    storeValue(`${KEY}/whole`, whole);
+    storeValue(
+      `${KEY}/partly`,
+      new Map([
+        [pairKey(staysToo, stays), 112],
+        [pairKey(stays, goes), 222],
+        [pairKey(staysToo, moves), 333],
+      ]),
+    );
+    storeValue(`${KEY}/unreadable`, 'text');
+
+    await mergeIntoStoredCaches({
+      caches: [stays, staysToo, moved],
+      sources: ['weekly'],
+    });
+
+    await vi.waitFor(() =>
+      expect(storedValue(`${KEY}/partly`)).toEqual(
+        new Map([[pairKey(stays, staysToo), 112]]),
+      ),
+    );
+    expect(storedValue(`${KEY}/whole`)).toBe(whole);
+    expect(storedValue(`${KEY}/unreadable`)).toBe('text');
+  });
+
+  it('succeeds though the distances left over cannot be read', async () => {
+    const importing = mergeIntoStoredCaches({
+      caches: [stays],
+      sources: ['weekly'],
+    });
+    memoryIdb.refuseReads = true;
+
+    expect((await importing).caches).toHaveLength(1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 });
 

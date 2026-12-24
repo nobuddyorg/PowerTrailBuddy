@@ -4,6 +4,7 @@ import { distanceMeters } from './geo';
 import { makeCache } from './trails.test-support';
 import {
   BARRIER_FACTOR,
+  isPairAmong,
   isWalkableGap,
   legMetersFor,
   NO_WALKING_DISTANCES,
@@ -43,6 +44,27 @@ describe('pairKey', () => {
     pairKey(here, read);
     pairKey(read, there);
     expect(latitude).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('isPairAmong', () => {
+  const elsewhere = makeCache({ code: 'GCAAA3', latitude: 49, longitude: 11 });
+
+  it('takes a pair of the caches, either way round', () => {
+    const isKept = isPairAmong([elsewhere, there, here]);
+    expect(isKept(pairKey(here, there))).toBe(true);
+    expect(isKept(pairKey(elsewhere, here))).toBe(true);
+  });
+
+  it('leaves out a pair with one cache or both missing', () => {
+    expect(isPairAmong([here, elsewhere])(pairKey(here, there))).toBe(false);
+    expect(isPairAmong([there, elsewhere])(pairKey(here, there))).toBe(false);
+    expect(isPairAmong([elsewhere])(pairKey(here, there))).toBe(false);
+  });
+
+  it('leaves out a pair from where a cache lay before it moved', () => {
+    const moved = { ...there, latitude: 48.0011 };
+    expect(isPairAmong([here, moved])(pairKey(here, there))).toBe(false);
   });
 });
 

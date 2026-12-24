@@ -335,7 +335,8 @@ speed or gap.
 `pairKey(a, b)` (both caches as `code@lat,lon` to six decimals, sorted, so the
 same either way round and new for a moved cache; each cache's part is kept by
 object, so a `Geocache` is never changed in place), `Infinity` where no path
-joins them. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
+joins them. `isPairAmong(caches)` tells which keys still join two of the
+caches. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
 { maxGapMeters, detourFactor })`, `BARRIER_FACTOR` = 2,
 `NO_WALKING_DISTANCES`.
 
@@ -554,7 +555,9 @@ keys hold one value the user set as a whole (`settings`, `preferences`, the
 `walk`, `last-import`) and are written whole: the later write wins.
 Each routing answer is stored under a key of its own (`addWalkingDistances`),
 so both instances' answers stay, and storing one never rewrites the others,
-which come to several MB after a few visits.
+which come to several MB after a few visits. After an import
+(`mergeIntoStoredCaches`) the pairs of caches no longer stored, or no longer
+where they were, are dropped; one that comes back is asked for again.
 
 ## Service worker
 

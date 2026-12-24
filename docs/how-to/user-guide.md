@@ -255,8 +255,9 @@ second at most. With the answers:
   instead of zig-zagging across.
 
 A line below the trail list shows the progress ("Checking walking routes …"),
-then "Distances follow real footpaths." The answers are kept in this browser,
-so nothing already known is asked for on its own again. If the server can't be reached, the
+then "Distances follow real footpaths." The answers are kept in this browser
+as long as their caches are, so nothing already known is asked for on its own
+again. If the server can't be reached, the
 line says so and the straight-line estimates stay. A very large import is
 checked in part per visit, the trails with the most caches per hour first;
 reload to check more. Untick the box to go back to

@@ -31,6 +31,14 @@ export function pairKey(a: Geocache, b: Geocache): string {
   return `${first}|${second}`;
 }
 
+/** Whether a pair key joins two of these caches where they lie now: a cache that moved is another end. */
+export function isPairAmong(
+  caches: readonly Geocache[],
+): (pair: string) => boolean {
+  const ends = new Set(caches.map(endpoint));
+  return (pair) => pair.split('|').every((end) => ends.has(end));
+}
+
 /** The straight line times the detour factor: a leg's walk until it is routed. */
 export function estimatedLegMeters(detourFactor: number): LegMeters {
   return (from, to) => distanceMeters(from, to) * detourFactor;
