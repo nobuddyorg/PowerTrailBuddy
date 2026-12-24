@@ -291,6 +291,22 @@ describe('App', () => {
     expect(await screen.findByTestId('trail-card')).toBeInTheDocument();
   });
 
+  it('guides the next walk another window began, though the one before was finished here', async () => {
+    const trail = makeTrail({ caches: CACHES });
+    storeValue('caches', CACHES);
+    storeValue('walk', startWalk(trail, '2026-06-01T10:00:00Z'));
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+    expect(button('Back to trails')).toBeInTheDocument();
+
+    storeValue('walk', startWalk(trail, '2026-06-01T12:00:00Z'));
+    fireEvent(document, new Event('visibilitychange'));
+
+    expect(
+      await screen.findByRole('button', { name: 'Finish' }),
+    ).toBeInTheDocument();
+  });
+
   it('cuts the trails to the time the user has, and offers more time when none fits', async () => {
     storeValue('caches', CACHES);
     renderApp();
