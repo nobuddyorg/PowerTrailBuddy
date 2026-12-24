@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   cacheTypeLabel,
+  containerLabel,
   directionName,
   healthLabel,
   logTypeLabel,
@@ -57,5 +58,23 @@ describe('labels', () => {
     ['other', 'cacheType.other'],
   ] as const)('names cache type %s', (type, key) => {
     expect(cacheTypeLabel(t, type)).toBe(key);
+  });
+
+  it.each([
+    ['Micro', 'container.micro'],
+    ['Small', 'container.small'],
+    ['Regular', 'container.regular'],
+    ['Large', 'container.large'],
+    ['Other', 'container.other'],
+    ['Virtual', 'container.virtual'],
+    ['Not chosen', 'container.unknown'],
+    ['NOT CHOSEN', 'container.unknown'],
+    ['', 'container.unknown'],
+  ])('names container "%s"', (container, key) => {
+    expect(containerLabel(t, container)).toBe(key);
+  });
+
+  it('leaves a container it does not know as the file names it', () => {
+    expect(containerLabel(t, 'Nano Tube')).toBe('Nano Tube');
   });
 });

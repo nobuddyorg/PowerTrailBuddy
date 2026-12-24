@@ -32,6 +32,29 @@ export function cacheTypeLabel(t: Translate, type: CacheType): string {
   }
 }
 
+/** A container size as the Pocket Query names it, in English; one the app does not know stays as given. */
+export function containerLabel(t: Translate, container: string): string {
+  switch (container.toLowerCase()) {
+    case 'micro':
+      return t('container.micro');
+    case 'small':
+      return t('container.small');
+    case 'regular':
+      return t('container.regular');
+    case 'large':
+      return t('container.large');
+    case 'other':
+      return t('container.other');
+    case 'virtual':
+      return t('container.virtual');
+    case 'not chosen':
+    case '':
+      return t('container.unknown');
+    default:
+      return container;
+  }
+}
+
 /** What a doubtful health means for the walker. */
 export function healthLabel(
   t: Translate,

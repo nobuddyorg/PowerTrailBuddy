@@ -297,6 +297,15 @@
     "event": "Event",
     "other": "Other"
   },
+  "container": {
+    "micro": "Micro",
+    "small": "Small",
+    "regular": "Regular",
+    "large": "Large",
+    "other": "Other",
+    "virtual": "Virtual",
+    "unknown": "Not specified"
+  },
   "data": {
     "title": "Your data",
     "caches": "Imported caches",
