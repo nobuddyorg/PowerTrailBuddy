@@ -235,12 +235,21 @@ describe('the size of the tile cache', () => {
     for (const url of kept) await cache.put(url, tileResponse(url));
     vi.spyOn(cache, 'put').mockRejectedValue(new DOMException('', errorName));
     vi.spyOn(caches, 'open').mockResolvedValue(cache);
-    return kept;
+    return { cache, kept };
   }
 
   // The tiles share one quota with the caches and the walk; a whole screenful is refused at once.
   it('gives up the older half of the tiles, once, when the storage is full', async () => {
-    const kept = await fullCache(11, 'QuotaExceededError');
+    const { cache, kept } = await fullCache(11, 'QuotaExceededError');
+    // The first listing answers before the others, which would then halve what the first one left.
+    const listTiles = cache.keys.bind(cache);
+    let listings = 0;
+    vi.spyOn(cache, 'keys').mockImplementation(async () => {
+      listings += 1;
+      const isLate = listings > 1 && listings <= 24;
+      if (isLate) await new Promise((resolve) => setTimeout(resolve, 5));
+      return listTiles();
+    });
     const { worker } = loadWorker();
     serveTiles(() => tileResponse('new'));
 
@@ -258,7 +267,7 @@ describe('the size of the tile cache', () => {
   });
 
   it('gives up no tile for one it cannot keep for another reason', async () => {
-    const kept = await fullCache(4, 'AbortError');
+    const { kept } = await fullCache(4, 'AbortError');
     serveTiles(() => tileResponse('new'));
 
     const { response, settled } = await viewTile();
