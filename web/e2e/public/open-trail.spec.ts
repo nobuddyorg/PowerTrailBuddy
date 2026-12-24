@@ -1,6 +1,6 @@
 import { expect, test } from '../fixture';
 
-import { pocketQueryZip } from '../pocketQuery';
+import { pocketQueryZip, QUICK_TRAIL } from '../pocketQuery';
 
 test.use({ locale: 'en-GB' });
 
@@ -63,5 +63,23 @@ test.describe('an open trail', () => {
     );
     await app.trail.do.startWalk();
     await expect(app.walk.locators.progress).toHaveText('0/12');
+  });
+
+  test('gives its direction and the caches added to a walk started at one of its caches', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trail.do.addPickup(0);
+    await app.trail.do.reverse();
+    await app.trail.row(4).do.expand();
+    await app.trail.row(4).do.showOnMap();
+
+    await app.cache.do.startWalkHere();
+
+    await expect(app.walk.locators.targetCode).toHaveText(QUICK_TRAIL[6].code);
+    await expect(app.walk.locators.progress).toHaveText('0/12');
+    await app.walk.do.found();
+    await expect(app.walk.locators.targetCode).toHaveText(QUICK_TRAIL[5].code);
   });
 });

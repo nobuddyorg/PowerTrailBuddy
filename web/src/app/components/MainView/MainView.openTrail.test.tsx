@@ -167,6 +167,30 @@ describe('what was chosen for a trail', () => {
     });
   });
 
+  it('is on the walk started from one of its caches', () => {
+    const { props } = renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    choose();
+    press(button('map cache GCONE3'));
+    press(button('Start the walk here'));
+    expect(props.app.startWalk).toHaveBeenLastCalledWith(OPENED, {
+      reversed: true,
+      fromCode: 'GCONE3',
+      caches: [
+        ...OPENED.caches.slice(0, 2),
+        HARD_ONE,
+        ...OPENED.caches.slice(2),
+      ],
+    });
+
+    // Another trail's walk has nothing to do with it.
+    press(button('map cache GCTWO2'));
+    press(button('Start the walk here'));
+    expect(props.app.startWalk).toHaveBeenLastCalledWith(OTHER, {
+      fromCode: 'GCTWO2',
+    });
+  });
+
   it('is still chosen when a cache left the trail', () => {
     const { rerenderWith } = renderMain();
     press(screen.getAllByTestId('trail-card')[0]);

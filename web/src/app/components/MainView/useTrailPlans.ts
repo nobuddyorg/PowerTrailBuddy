@@ -2,8 +2,6 @@
 
 import { useState } from 'react';
 
-import type { PanelView } from './usePanel';
-
 /** What the user has chosen for the walk of an open trail. */
 export interface TrailPlan {
   /** The other way round. */
@@ -15,11 +13,10 @@ export interface TrailPlan {
 const UNPLANNED: TrailPlan = { reversed: false, added: new Set() };
 const NO_PLANS: ReadonlyMap<string, TrailPlan> = new Map();
 
-/** The plan of the trail in view, kept by the id it was opened under while caches or other trails are looked at, and forgotten at the list. */
-export function useTrailPlans(view: PanelView) {
+/** The plan of the trail opened, by the id it was opened under: kept while caches or other trails are looked at, forgotten at the list, where the id is ''. */
+export function useTrailPlans(trailId: string) {
   const [plans, setPlans] = useState(NO_PLANS);
-  if (view.kind === 'list' && plans !== NO_PLANS) setPlans(NO_PLANS);
-  const trailId = view.kind === 'trail' ? view.trailId : '';
+  if (trailId === '' && plans !== NO_PLANS) setPlans(NO_PLANS);
   return {
     plan: plans.get(trailId) ?? UNPLANNED,
     changePlan: (plan: TrailPlan) =>

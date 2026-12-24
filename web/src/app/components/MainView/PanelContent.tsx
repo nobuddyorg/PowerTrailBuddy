@@ -5,13 +5,18 @@ import { useEffect, useRef } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import type { Coordinates } from '../../lib/geocache/types';
 import { exclusionReasons } from '../../lib/trails/filterCaches';
-import type { PickupInput } from '../../lib/trails/pickups';
+import {
+  pickupsFor,
+  withPickups,
+  type PickupInput,
+} from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
 import type { FollowedTrail } from '../../lib/ui-logic/followTrail';
 import type { TrailCard } from '../../lib/ui-logic/trailCards';
 import type { TimeBudget, TrailFilter } from '../../lib/ui-logic/trailSort';
 import type { AppState } from '../../useAppState';
 import type { RouteCheck } from '../../useWalkingDistances';
+import type { WalkStart } from '../../useWalkActions';
 import { CacheDetails } from '../CacheDetails';
 import type { Membership } from '../CacheDetails/TrailMembership';
 import { Icon } from '../Icon';
@@ -27,7 +32,7 @@ import type { TrailPlan } from './useTrailPlans';
 interface PanelContentProps {
   app: AppState;
   view: PanelView;
-  /** For a trail view, the trail it shows now. */
+  /** The trail in view or under the cache in view, as it is now. */
   opened: FollowedTrail;
   /** Its direction and the caches added to it. */
   plan: TrailPlan;
@@ -67,6 +72,21 @@ function Gone({ onBack }: { onBack: () => void }) {
       </button>
     </div>
   );
+}
+
+/** The direction and the caches added, for a walk started from a cache of the trail they were chosen for. */
+function plannedStart(
+  { opened, plan, pickupInput }: PanelContentProps,
+  trail: Trail,
+): WalkStart {
+  if (opened.kind === 'gone' || opened.trail !== trail) return {};
+  const pickups = pickupsFor(trail, pickupInput).filter(({ cache }) =>
+    plan.added.has(cache.code),
+  );
+  return {
+    reversed: plan.reversed,
+    caches: withPickups(trail, { ...pickupInput, pickups }).caches,
+  };
 }
 
 /** The panel's current view: the trail list with search, one trail, or one cache. */
@@ -129,7 +149,10 @@ function CurrentView(props: PanelContentProps) {
           membership={membership}
           onOpenTrail={onSelectTrail}
           onStartWalkHere={(onTrail) =>
-            app.startWalk(onTrail, { fromCode: cache.code })
+            app.startWalk(onTrail, {
+              ...plannedStart(props, onTrail),
+              fromCode: cache.code,
+            })
           }
           onOpenSettings={props.onOpenSettings}
         />

@@ -207,9 +207,11 @@ caches close by for a trail.
 **Start walk** begins at the first cache of the order shown; once the app
 knows where you are, **Start at the nearest end** begins at whichever end is
 closer, or, when the walk closes into a circle, **Start at the nearest cache**
-at the closest of them all; **Start the walk here** on a cache begins at that
-cache, going on in the trail's order (on a trail that is not a round trip, the
-walk then crosses from its last cache back to its first). The walk shows the next cache, its distance and direction with a
+at the closest of them all, going on in the order shown; **Start the walk
+here** on a cache begins at that cache, going on in the trail's order (on a
+trail that is not a round trip, the walk then crosses from its last cache back
+to its first). On a cache opened from its trail, that walk takes along what you
+added to the trail and **Reverse**, too. The walk shows the next cache, its distance and direction with a
 compass arrow (allow location access, and on iPhone tap **Use the compass**),
 and how accurate your position is. Within 30 m it says you are close and the
 phone vibrates once.

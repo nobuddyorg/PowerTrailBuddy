@@ -398,6 +398,14 @@ describe('walking', () => {
     expect(codes(result.current.walk)).toEqual(['GCAPP3', 'GCAPP2', 'GCAPP1']);
     act(() => result.current.startWalk(TRAIL, { fromCode: 'GCAPP3' }));
     expect(codes(result.current.walk)?.[0]).toBe('GCAPP3');
+    act(() =>
+      result.current.startWalk(TRAIL, { reversed: true, fromCode: 'GCAPP3' }),
+    );
+    expect(codes(result.current.walk)).toEqual(['GCAPP3', 'GCAPP2', 'GCAPP1']);
+    act(() =>
+      result.current.startWalk(TRAIL, { reversed: true, fromCode: 'GCAPP2' }),
+    );
+    expect(codes(result.current.walk)).toEqual(['GCAPP2', 'GCAPP1', 'GCAPP3']);
     expect(storedValue('walk')).toEqual(result.current.walk);
   });
 

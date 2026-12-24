@@ -97,7 +97,7 @@ export function MainView({
     key: view.kind === 'list' ? '' : viewKey(view),
     onClose: panel.back,
   });
-  const { plan, changePlan } = useTrailPlans(view);
+  const { plan, changePlan } = useTrailPlans(openedTrail.trailId);
   const opened = useMemo(
     () => followTrail(trails, openedTrail),
     [trails, openedTrail],

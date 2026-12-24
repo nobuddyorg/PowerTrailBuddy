@@ -183,6 +183,7 @@ describe('TrailDetail', () => {
       }),
     );
     expect(props.onStartWalk).toHaveBeenCalledWith({
+      reversed: false,
       fromCode: 'GCSUT4',
       caches,
     });
@@ -203,6 +204,16 @@ describe('TrailDetail', () => {
       }),
     );
     expect(props.onStartWalk).toHaveBeenCalledWith({
+      reversed: false,
+      fromCode: 'GCSUT2',
+      caches,
+    });
+
+    // The way round is the user's choice, as the walk is as long either way.
+    fireEvent.click(screen.getByRole('button', { name: 'Reverse' }));
+    fireEvent.click(screen.getByTestId('start-nearest'));
+    expect(props.onStartWalk).toHaveBeenLastCalledWith({
+      reversed: true,
       fromCode: 'GCSUT2',
       caches,
     });
@@ -379,6 +390,7 @@ describe('TrailDetail', () => {
       screen.getByRole('button', { name: /^Start at the nearest end/ }),
     );
     expect(props.onStartWalk).toHaveBeenCalledWith({
+      reversed: false,
       fromCode: 'GCSUT4',
       caches: WITH_HARD_ONE,
     });

@@ -393,7 +393,8 @@ that trail's own. `MainView` resolves it once for the map's selection and the
 panel. Opening the same trail again, by its line on the map or from one of its
 caches, keeps the id and codes it was opened with. The direction and the
 pickups chosen (`useTrailPlans`) belong to that id: they survive those changes
-and a look at a cache, and are forgotten back at the list.
+and a look at a cache, go into a walk started from one of the trail's caches
+("Start the walk here"), and are forgotten back at the list.
 
 ### `lib/ui-logic/seriesName.ts`
 

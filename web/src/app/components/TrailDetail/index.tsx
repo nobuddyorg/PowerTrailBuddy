@@ -255,7 +255,11 @@ export function TrailDetail({
           <button
             type="button"
             onClick={() =>
-              onStartWalk({ fromCode: nearest.code, caches: walk.caches })
+              onStartWalk({
+                reversed,
+                fromCode: nearest.code,
+                caches: walk.caches,
+              })
             }
             data-testid="start-nearest"
             className={buttonClasses('soft', 'w-full')}
