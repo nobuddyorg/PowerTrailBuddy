@@ -276,7 +276,8 @@ skipped again, the last one first, for the way back.
 **Back to the start** says how far it is to the walk's first cache and in which
 direction, and opens it in your navigation app; where the Pocket Query lists
 parking within 400 m of that cache, it leads there instead. It is not shown
-once you are there.
+once you are there. The map shows the whole walk; the target button shows and
+follows you.
 Type a **log text** first if you want one: the same text goes on every log
 (line breaks become spaces, `"` becomes `'`), and it is not kept after the
 summary closes. **Export field notes** saves `geocache_visits.txt`; upload it on

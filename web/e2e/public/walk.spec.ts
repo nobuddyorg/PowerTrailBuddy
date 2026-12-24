@@ -317,6 +317,30 @@ test.describe('walking a trail', () => {
     expect(await app.map.settledZoom()).toBeGreaterThanOrEqual(17);
   });
 
+  test('shows the walker on the map at the end once asked to, wherever they are', async ({
+    on,
+    page,
+    context,
+  }) => {
+    const app = on(page);
+    await app.trail.do.startWalk();
+    await app.walk.do.found();
+    await app.walk.do.finish();
+    await moveDevice(context, offset(0, -3000));
+    await expect(app.walk.summary.locators.wayBack).toContainText('3.0 km');
+    // At rest: a fit still under way would take the map back to the whole walk.
+    await app.map.settledZoom();
+    await expect(app.map.locators.position).not.toBeInViewport();
+
+    await app.map.do.locate();
+
+    await expect(app.map.locators.position).toBeInViewport();
+    await expect(app.map.locators.locate).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   test.describe('on a phone held sideways', () => {
     test.use({ viewport: { width: 860, height: 360 } });
 
