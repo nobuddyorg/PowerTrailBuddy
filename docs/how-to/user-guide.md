@@ -299,7 +299,9 @@ The map keeps the tiles you viewed while online (the latest 5,000 or so, about
 An area you have not viewed stays blank offline: OpenStreetMap's rules forbid
 downloading areas in advance. A kept tile more than a week old is still shown
 at once, and fetched again in the background when there is a connection, so
-you see the new one the next time you look at that area.
+you see the new one the next time you look at that area. If your browser runs out of
+space, the app gives up the older half of the tiles rather than your caches or
+your walk.
 
 ## Language
 

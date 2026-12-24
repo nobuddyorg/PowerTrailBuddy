@@ -228,6 +228,46 @@ describe('the size of the tile cache', () => {
     expect(listed).toHaveBeenCalledTimes(2);
   });
 
+  /** `count` kept tiles in a cache that from then on refuses every write with `errorName`. */
+  async function fullCache(count: number, errorName: string) {
+    const cache = await caches.open(TILE_CACHE);
+    const kept = Array.from({ length: count }, (_, index) => tileUrl(index));
+    for (const url of kept) await cache.put(url, tileResponse(url));
+    vi.spyOn(cache, 'put').mockRejectedValue(new DOMException('', errorName));
+    vi.spyOn(caches, 'open').mockResolvedValue(cache);
+    return kept;
+  }
+
+  // The tiles share one quota with the caches and the walk; a whole screenful is refused at once.
+  it('gives up the older half of the tiles, once, when the storage is full', async () => {
+    const kept = await fullCache(11, 'QuotaExceededError');
+    const { worker } = loadWorker();
+    serveTiles(() => tileResponse('new'));
+
+    const views = await Promise.all(
+      Array.from({ length: 24 }, (_, index) =>
+        viewTile({ url: tileUrl(1000 + index), worker }),
+      ),
+    );
+    await Promise.all(views.map(({ settled }) => settled()));
+
+    expect(await views[23].response.text()).toBe('new');
+    expect(fake.urls(TILE_CACHE)).toEqual(kept.slice(6));
+    await (await viewTile({ worker })).settled();
+    expect(fake.urls(TILE_CACHE)).toEqual(kept.slice(6));
+  });
+
+  it('gives up no tile for one it cannot keep for another reason', async () => {
+    const kept = await fullCache(4, 'AbortError');
+    serveTiles(() => tileResponse('new'));
+
+    const { response, settled } = await viewTile();
+    await settled();
+
+    expect(await response.text()).toBe('new');
+    expect(fake.urls(TILE_CACHE)).toEqual(kept);
+  });
+
   it('counts a tile fetched again as new, so it is the last to go', async () => {
     await viewAndKeep(tileUrl(0), 'a');
     await viewAndKeep(tileUrl(1), 'b');

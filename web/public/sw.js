@@ -236,13 +236,29 @@ async function evictOldTiles(cache, maxTiles) {
 
 // Counted per worker, which the browser stops when idle, so the first tile each one keeps has to trim.
 let tilesKept = 0;
+// Once per worker: a screenful of refused tiles, each halving what is left, would empty the offline map.
+let olderTilesGivenUp = false;
+
+// Tiles share the origin's quota with the imports, the marks and the walk, which matter more than old pictures.
+async function giveUpOlderTiles(cache) {
+  if (olderTilesGivenUp) return;
+  olderTilesGivenUp = true;
+  const kept = await cache.keys();
+  await evictOldTiles(cache, Math.floor(kept.length / 2));
+}
 
 async function keepTile(cache, request, response, now) {
   const headers = {
     'content-type': response.headers.get('content-type') ?? 'image/png',
     [KEPT_AT_HEADER]: String(now),
   };
-  await cache.put(request, new Response(await response.blob(), { headers }));
+  try {
+    await cache.put(request, new Response(await response.blob(), { headers }));
+  } catch (error) {
+    // Any other failure, such as a tile the map dropped half-way, only means that this one is not kept.
+    if (error.name === 'QuotaExceededError') await giveUpOlderTiles(cache);
+    return;
+  }
   tilesKept += 1;
   if (tilesKept % TILES_PER_TRIM === 1) await evictOldTiles(cache, MAX_TILES);
 }

@@ -587,7 +587,12 @@ so `next dev` never pins its changing chunks.
   trimmed to `MAX_TILES` (5,000) entries, oldest first (putting a tile
   again moves it to the end), on the first tile a worker keeps and every
   `TILES_PER_TRIM`th (100) after, so it can briefly hold about a hundred
-  more: listing 5,000 entries per tile cost far more than keeping it. Offline with nothing kept, the answer is a
+  more: listing 5,000 entries per tile cost far more than keeping it. When
+  the browser refuses a tile because the storage is full
+  (`QuotaExceededError`), the older half of the kept tiles is deleted, at
+  most once in a worker's lifetime: they share one quota with IndexedDB, and
+  the imports, marks and walk matter more. Any other failure to keep a tile
+  only leaves that tile unkept. Offline with nothing kept, the answer is a
   `504`, never a rejected fetch. Only tiles the map asked for are kept;
   nothing is fetched in advance (the OpenStreetMap tile usage policy forbids
   bulk downloads). Every other cross-origin request, the routing server
