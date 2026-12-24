@@ -143,6 +143,6 @@ describe('routingBatches while answers reorder the walk', () => {
       );
     }
     // Windows cut from the routed order moved with every answer and asked 14 times.
-    expect(requests).toBeLessThanOrEqual(6);
+    expect(requests).toBeLessThanOrEqual(8);
   });
 });

@@ -29,7 +29,7 @@ All paths relative to `web/src/app/`.
 | Directory         | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | May import                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
 | `lib/geocache/`   | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx), the merge                                                                                                                                                                                                                                                                | `jszip`, other `lib/`         |
-| `lib/trails/`     | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`)                                                                                       | other `lib/`                  |
+| `lib/trails/`     | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour` and `improveTour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`)                                                                     | other `lib/`                  |
 | `lib/routing/`    | Which caches still need walking distances (`planRouting.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`)                                                                                                                                                                                                                                                                              | other `lib/`                  |
 | `lib/walk/`       | Walk state: start, orient, reverse, record, undo, next cache, progress, pace, leaving out caches a re-import dropped                                                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
 | `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                            | other `lib/`                  |
@@ -269,10 +269,16 @@ routing planner.
    and does not link (`linkComponentsWhere`).
 3. **Order** each component as an open path (`orderPath.ts`, on an
    equirectangular projection): start at the cache farthest from the
-   component's centre, then nearest neighbour, then 2-opt with free
-   endpoints. A move must save more than a relative 1e-9; the work cap is
-   20,000,000 move evaluations (a count, never a time limit). Ties, at the
-   start and in nearest neighbour, go to the earliest cache in code order.
+   component's centre, then nearest neighbour, then `improvePath`
+   (`improveTour.ts`): 2-opt with free endpoints over the moves that join a
+   cache to one of its 8 plane-nearest (`NEAR_COUNT`), then two tries from
+   each cache (`SWAPS_PER_POINT`) to exchange two neighbouring stretches of up
+   to 15 caches (`LONGEST_STRETCH`), each settled by 2-opt around it and taken
+   back unless the path got shorter. A move must save more than 1 mm; the work
+   cap is 20,000,000 steps (moves measured and pairs of caches turned round: a
+   count, never a time limit). The path keeps the direction it started with.
+   Ties, at the start and in nearest neighbour, go to the earliest cache in
+   code order.
    Nearest neighbour (`nearestNeighbour.ts`) is a sweep west to east, never
    all pairs: from each cache it measures outwards until a cache is farther
    east or west than the nearest found, which gives exactly the all-pairs
@@ -280,25 +286,24 @@ routing planner.
    after which each step goes on to the next cache east, else west.
    Once any leg is routed (`walkingDistances` not empty), the order follows
    the legs (`legMeters`) too: each nearest-neighbour step goes on to the
-   shortest leg among the 8 plane-nearest unvisited caches, 2-opt starts from
-   the shorter by legs of that order and the plane order, and measures by
-   legs only the moves that join a cache to one of its 8 plane-nearest
-   (`NEAR_COUNT`). 2-opt never lengthens a walk, so the order is never longer
-   by its legs than the plane order; a move that leaves out an unroutable
-   (Infinity) leg is always taken. Both caps apply as before.
+   shortest leg among the 8 plane-nearest unvisited caches, and the shorter by
+   legs of that order and the plane order is improved the same way, by legs,
+   each measured once. Improving never lengthens a walk, so the order is never
+   longer by its legs than the plane order; an unroutable (Infinity) leg counts
+   as 1,000,000 km, so it is left out wherever that is possible. Both caps
+   apply as before.
 4. **Split** the ordered path greedily into walks whose legs plus way back
    stay at or below `maxWalkKilometers` and whose time (`walkMinutes` in
    `scoreTrail.ts`, the same as `durationMinutes`) stays at or below
    `maxWalkMinutes` (`splitWalks(ordered, { fits, legMeters })`, `fits`
-   given the walk's metres and cache count); walks with fewer than `minCaches` caches are
-   dropped. This also drops the components smaller than `minCaches`: a small
-   group can only split into small walks.
+   given the walk's metres and cache count); walks with fewer than `minCaches`
+   caches are dropped. This also drops the components smaller than `minCaches`:
+   a small group can only split into small walks.
    With `loopsOnly` (`roundTrips.ts`), each walk is then closed into a round
-   trip: 2-opt over the closed tour from the walk's order (`shortenLoop` in
-   `orderPath.ts`; the first cache stays put, the same work cap, by legs
-   once any leg is routed, as in step 3), kept only
-   if it walks shorter than the order it started from, then started after its
-   shortest leg, the earliest on a tie, so that leg is the way back. Walks
+   trip: the closed tour improved from the walk's order (`shortenLoop` in
+   `orderPath.ts`, as in step 3; the first cache stays put, the same work cap,
+   by legs once any leg is routed), kept only if it walks shorter than the
+   order it started from, then started after its shortest leg, the earliest on a tie, so that leg is the way back. Walks
    whose way back is longer than `maxReturnMeters` are dropped. A round trip
    is never longer than its walk, so it stays within `maxWalkKilometers`.
 5. **Score** each walk (`scoreTrail.ts`, the `Trail` fields above). The id is

@@ -314,7 +314,16 @@ describe('routingBatches', () => {
       routingBatches(caches, {
         settings: loops,
         locallyFound: nothingFound,
-      }).flatMap((batch) => [...routedAll(batch)]),
+      }).flatMap((batch) =>
+        batch.flatMap((cache, index) =>
+          batch
+            .slice(index + 1)
+            .map((other): [string, number] => [
+              pairKey(cache, other),
+              distanceMeters(cache, other) * 1.2,
+            ]),
+        ),
+      ),
     );
     const batches = routingBatches(caches, {
       settings: loops,

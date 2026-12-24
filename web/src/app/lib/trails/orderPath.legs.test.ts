@@ -166,7 +166,7 @@ describe('orderPath by walking legs', () => {
   });
 });
 
-describe('2-opt by walking legs', () => {
+describe('improving by walking legs', () => {
   /** Whole meters on a plane of [east, north] points, times a factor of 1 to 3 that each pair keeps either way round. */
   function unevenLegs(xy: readonly (readonly [number, number])[]) {
     return (from: Labelled, to: Labelled) => {
@@ -178,106 +178,63 @@ describe('2-opt by walking legs', () => {
     };
   }
 
-  // Found by search: here 2-opt over every move ends elsewhere than over moves joining near points only.
-  it('measures only the moves joining a point to one of its eight nearest in the plane, on a path', () => {
+  // The shortest of all orders, 376 m, found by exact search; 2-opt alone stops at 413 m.
+  it('finds the shortest path by uneven legs', () => {
     const xy = [
-      [6, 91],
-      [13, 74],
-      [45, 84],
-      [46, 56],
-      [43, 54],
-      [18, 46],
-      [68, 51],
-      [55, 99],
-      [19, 63],
-      [70, 25],
+      [34, 71],
+      [74, 49],
+      [62, 77],
+      [96, 54],
+      [55, 3],
+      [4, 43],
+      [97, 88],
+      [66, 84],
+      [44, 93],
+      [31, 68],
     ] as const;
-    const ordered = orderPath(onEquator(xy), { legMeters: unevenLegs(xy) });
-    expect(labelsOf(ordered)).toEqual([9, 6, 3, 4, 1, 7, 2, 5, 8, 0]);
+    const legMeters = unevenLegs(xy);
+    expect(lengthOf(orderPath(onEquator(xy), { legMeters }), legMeters)).toBe(
+      376,
+    );
   });
 
-  // Found by search as well: each turns on a move that only that rule lets through.
-  it.each([
-    {
-      rule: 'a point near the other, though not the other way round',
-      order: orderPath,
-      xy: [
-        [34, 71],
-        [74, 49],
-        [62, 77],
-        [96, 54],
-        [55, 3],
-        [4, 43],
-        [97, 88],
-        [66, 84],
-        [44, 93],
-        [31, 68],
-      ],
-      expected: [6, 3, 1, 4, 7, 2, 8, 0, 9, 5],
-    },
-    {
-      rule: 'the first point of a path',
-      order: orderPath,
-      xy: [
-        [3, 87],
-        [26, 78],
-        [63, 28],
-        [83, 49],
-        [51, 54],
-        [97, 0],
-        [29, 79],
-        [33, 90],
-        [99, 18],
-        [60, 41],
-      ],
-      expected: [2, 5, 8, 3, 9, 4, 7, 1, 6, 0],
-    },
-    {
-      rule: 'the way back to the first point of a round trip',
-      order: shortenLoop,
-      xy: [
-        [40, 79],
-        [26, 42],
-        [21, 95],
-        [51, 82],
-        [54, 83],
-        [52, 2],
-        [63, 78],
-        [10, 35],
-        [75, 1],
-        [29, 16],
-      ],
-      expected: [0, 2, 8, 5, 9, 7, 1, 4, 6, 3],
-    },
-  ] as const)('joins near points across $rule', ({ order, xy, expected }) => {
-    expect(
-      labelsOf(order(onEquator(xy), { legMeters: unevenLegs(xy) })),
-    ).toEqual(expected);
+  // The shortest of all round trips, 428 m, found by exact search.
+  it('finds the shortest round trip by uneven legs', () => {
+    const xy = [
+      [40, 79],
+      [26, 42],
+      [21, 95],
+      [51, 82],
+      [54, 83],
+      [52, 2],
+      [63, 78],
+      [10, 35],
+      [75, 1],
+      [29, 16],
+    ] as const;
+    const legMeters = unevenLegs(xy);
+    const loop = shortenLoop(onEquator(xy), { legMeters });
+    expect(lengthOf([...loop, loop[0]], legMeters)).toBe(428);
   });
 
-  it('measures only the moves joining a point to one of its eight nearest in the plane, on a round trip', () => {
-    const xy = [
-      [17, 23],
-      [39, 48],
-      [49, 42],
-      [40, 100],
-      [31, 86],
-      [37, 30],
-      [10, 47],
-      [78, 49],
-      [68, 30],
-      [12, 87],
-      [96, 10],
-    ] as const;
-    const straightLegs = (from: Labelled, to: Labelled) =>
-      Math.round(
-        Math.hypot(
-          xy[from.label][0] - xy[to.label][0],
-          xy[from.label][1] - xy[to.label][1],
-        ),
-      );
-    const loop = shortenLoop(onEquator(xy), { legMeters: straightLegs });
-    expect(labelsOf(loop)).toEqual([0, 5, 1, 2, 8, 10, 7, 3, 4, 9, 6]);
+  it('measures each leg once, and only few of all pairs', () => {
+    const points = onEquator(
+      Array.from(
+        { length: 400 },
+        (_, index) =>
+          [(index % 20) * 160, Math.floor(index / 20) * 160] as const,
+      ),
+    );
+    const measured: string[] = [];
+    orderPath(points, {
+      legMeters: (from, to) => {
+        measured.push([from.label, to.label].sort((a, b) => a - b).join());
+        return straight(from, to);
+      },
+    });
+    expect(new Set(measured).size).toBe(measured.length);
+    // All pairs would be 79,800.
+    expect(measured.length).toBeLessThan(20_000);
   });
 });
 

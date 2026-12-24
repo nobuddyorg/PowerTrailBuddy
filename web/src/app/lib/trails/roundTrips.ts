@@ -26,7 +26,7 @@ export interface LoopLegs {
   ordering?: OrderOptions<Geocache>;
 }
 
-/** A walk reordered to end next to its start: the shorter round trip of the walk as given and its 2-opt tour; non-empty input. */
+/** A walk reordered to end next to its start: the shorter round trip of the walk as given and its improved tour; non-empty input. */
 export function closeLoop(
   walk: readonly Geocache[],
   { legMeters, ordering = {} }: LoopLegs,

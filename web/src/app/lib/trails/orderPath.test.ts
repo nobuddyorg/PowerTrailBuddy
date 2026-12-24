@@ -63,12 +63,11 @@ describe('orderPath', () => {
       [70, 30],
       [20, 90],
     ]);
-    const improved = orderPath(points, { maxMoveEvaluations: 1 });
+    const improved = orderPath(points);
     expect(labelsOf(improved)).toEqual([3, 1, 0, 4, 2]);
     expect(pathMeters(improved)).toBeLessThan(
       pathMeters(orderPath(points, { maxMoveEvaluations: 0 })),
     );
-    expect(labelsOf(orderPath(points))).toEqual([3, 1, 0, 4, 2]);
   });
 
   it('reverses an inner segment to remove a detour', () => {
@@ -83,31 +82,6 @@ describe('orderPath', () => {
       2, 4, 1, 0, 3,
     ]);
     expect(labelsOf(orderPath(points))).toEqual([2, 0, 1, 4, 3]);
-  });
-
-  it('examines exactly maxMoveEvaluations candidate moves, applying each improvement as found', () => {
-    const points = onEquator([
-      [90, 10],
-      [90, 20],
-      [0, 10],
-      [80, 90],
-      [80, 40],
-    ]);
-    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 3 }))).toEqual([
-      2, 4, 1, 0, 3,
-    ]);
-    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 4 }))).toEqual([
-      2, 4, 0, 1, 3,
-    ]);
-    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 5 }))).toEqual([
-      2, 1, 0, 4, 3,
-    ]);
-    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 11 }))).toEqual([
-      2, 1, 0, 4, 3,
-    ]);
-    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 12 }))).toEqual([
-      2, 0, 1, 4, 3,
-    ]);
   });
 
   it('starts at the earlier of two points equally far from the center', () => {
@@ -148,7 +122,7 @@ describe('orderPath', () => {
     ]);
   });
 
-  it('keeps improving after the first improvement until no reversal helps', () => {
+  it('goes on improving while its counted steps last', () => {
     const points = onEquator([
       [20, 30],
       [50, 60],
@@ -161,7 +135,13 @@ describe('orderPath', () => {
     expect(labelsOf(orderPath(points, { maxMoveEvaluations: 0 }))).toEqual([
       0, 5, 4, 2, 6, 3, 1,
     ]);
-    expect(labelsOf(orderPath(points))).toEqual([0, 5, 4, 2, 1, 6, 3]);
+    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 1 }))).toEqual([
+      0, 5, 4, 2, 3, 6, 1,
+    ]);
+    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 6 }))).toEqual([
+      0, 5, 4, 2, 1, 6, 3,
+    ]);
+    expect(labelsOf(orderPath(points))).toEqual([4, 5, 0, 1, 2, 6, 3]);
   });
 
   it('orders a chain that crosses the antimeridian without a jump around the world', () => {
@@ -216,6 +196,6 @@ describe('shortenLoop', () => {
       [0, 10],
       [100, 10],
     ]);
-    expect(labelsOf(shortenLoop(zigzag))).toEqual([0, 2, 3, 1]);
+    expect(labelsOf(shortenLoop(zigzag))).toEqual([0, 1, 3, 2]);
   });
 });

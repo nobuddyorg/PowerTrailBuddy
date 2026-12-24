@@ -115,7 +115,7 @@ export function pointsNear({
 export function randomSequence(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
-    state = (state * 1103515245 + 12345) >>> 0;
+    state = (Math.imul(state, 1103515245) + 12345) >>> 0;
     return state / 2 ** 32;
   };
 }

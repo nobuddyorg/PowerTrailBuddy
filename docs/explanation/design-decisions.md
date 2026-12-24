@@ -146,21 +146,29 @@ where all-pairs would be 50 million distance computations.
 A trail is walked once, start to end, so each component is ordered as an
 **open path**: start at an extreme point (an end of the chain), extend by
 nearest neighbour, then improve with **2-opt with free endpoints** (reverse
-segments while that shortens the path). Nearest neighbour alone leaves
-crossings that 2-opt removes; anything heavier (Lin–Kernighan, exact TSP)
-buys little for chains of tens to hundreds of caches. The improvement loop has
-a fixed iteration cap — a count, never a time limit — so the result is
-deterministic and testable. Nearest neighbour compares a cache only with
-those a sweep from west to east meets before they are farther east or west
-than the nearest so far, which is the same answer as all pairs at a fraction
-of the work, under its own count cap. Long chains are then **split greedily** along the
-order into walks that fit `maxWalkKilometers` including the walk back to the
+segments while that shortens the path) and **swaps of neighbouring stretches**
+(exchange two, repair around them with 2-opt, keep it only if shorter). Nearest
+neighbour alone leaves crossings that 2-opt removes; 2-opt alone leaves side
+branches and corners of a grid for a long way back, on average 4–6 % over the
+best known order for 100 to 300 caches and over 20 % on trails with many side
+branches, where the swaps come within about 0.5 %. Anything heavier
+(Lin–Kernighan, exact TSP) buys little beyond that. 2-opt looks only at moves
+that join a cache to one of its nearest, so it finishes even on the largest
+group, where measuring every move ran out of its budget near the start. The
+swaps follow a fixed sequence, and all of it has a fixed cap — a count, never a
+time limit — so the result is deterministic and testable. Looking only at the
+nearest has a price: where more caches than that share one spot or a very
+tight cluster, an order can come out a little longer than it could be.
+Nearest neighbour compares a cache only with those a sweep from west to east
+meets before they are farther east or west than the nearest so far, which is
+the same answer as all pairs at a fraction of the work, under its own count
+cap. Long chains are then **split greedily** along the order into walks that fit `maxWalkKilometers` including the walk back to the
 start, which is how people actually walk long trails: one section per outing.
 
 ## Why a cap on caches per import, and no Web Worker
 
 Trail finding runs on the main thread, on every launch, over everything
-stored. The ordering is the costly part: 2-opt is capped per group, nearest
+stored. The ordering is the costly part: improving is capped per group, nearest
 neighbour is a sweep, but the whole still grows with the import. So an import
 holds at most 20,000 caches (twenty full Pocket Queries), which keeps a
 start-up trail search within the budget `findTrails.performance.test.ts`
@@ -178,9 +186,9 @@ bound on work.
 A walk is already scored with its way back, but in an open order that way
 back is a long walk past caches already found, and the car is at the start.
 **Round trips only** reorders each walk so it ends next to where it starts:
-2-opt over the closed tour, which minimises exactly the walk the score
-counts, then the start moves to just after the shortest leg. A chain along a
-road becomes out along it and back to the car, no longer than before. It
+2-opt and stretch swaps over the closed tour, which shorten exactly the walk
+the score counts, then the start moves to just after the shortest leg. A chain
+along a road becomes out along it and back to the car, no longer than before. It
 works on each walk after the greedy split, not on the whole group, so the
 round trips still fit `maxWalkKilometers`; the setting adds a limit on the
 way back, and walks that cannot meet it are dropped. It is off by default so
