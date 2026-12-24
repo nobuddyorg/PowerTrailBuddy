@@ -22,6 +22,7 @@ describe('fetchWalkingDistances', () => {
             [0, 150],
             [150, 0],
           ],
+          sources: [{ distance: 4 }, { distance: 6 }],
         }),
       ),
     );
@@ -29,7 +30,7 @@ describe('fetchWalkingDistances', () => {
     const signal = new AbortController().signal;
 
     expect(await fetchWalkingDistances([a, b], signal)).toEqual([
-      [pairKey(a, b), 150],
+      [pairKey(a, b), 160],
     ]);
     expect(fetch).toHaveBeenCalledWith(tableUrl([a, b]), { signal });
   });

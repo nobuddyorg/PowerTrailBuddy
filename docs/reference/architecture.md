@@ -363,10 +363,14 @@ joins them. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
   else the first batch, named by its `tableUrl`), and `checkOf` (`off`, then
   `failed`, then `done`, then `limited`, else `checking`).
 - `tableUrl(caches)` and `parseTable(caches, body)` (`osrmTable.ts`):
-  `https://routing.openstreetmap.de/routed-foot/table/v1/foot/<lon,lat;…>?annotations=distance`
+  `https://routing.openstreetmap.de/routed-foot/table/v1/foot/<lon,lat;…>?annotations=distance&generate_hints=false`
   (six decimals); every pair of the answer's metre matrix, the longer of
-  there and back, `Infinity` if either is `null`. Anything but `code: 'Ok'`
-  with a square table of the batch's size throws.
+  there and back, `Infinity` if either is `null`. OSRM measures between the
+  caches' nearest points on the path network, so the straight way from each
+  cache to its point (`sources[].distance`) is added, the two together at
+  most the straight line between the caches. Anything but `code: 'Ok'` with a
+  square table and one source per cache, all metres finite and not negative,
+  throws.
 
 ### `lib/trails/pickups.ts`
 
@@ -472,8 +476,8 @@ ones defaulted, numbers clamped and rounded), `saveSettings(settings)`,
 `updateIgnored(change)`, `loadWalk()`, `saveWalk(state | undefined)`,
 `loadPreferences()` (over `DEFAULT_PREFERENCES`), `savePreferences(p)`,
 `loadImportInfo()`, `saveImportInfo(info)`, `loadWalkingDistances()` (only
-string keys with non-negative or infinite metres), `saveWalkingDistances(map)`,
-`clearAllData()`. A stored walk,
+string keys with non-negative or infinite metres), `addWalkingDistances(entries)`,
+`clearAllData()`, `dropRetiredData()`. A stored walk,
 code list or preference in the wrong shape (an older build's included) is
 dropped rather than breaking the app; a refused write rejects, and the app
 shows a notice.
@@ -520,17 +524,20 @@ Everything the app keeps, all in the user's browser, all per origin.
 | same                                                       | `walk`                             | `WalkState` of the walk in progress                                                                                                                                    | `data/store.ts`                                  |
 | same                                                       | `preferences`                      | `{ sort, showOtherCaches, walkingRoutes }`: the trail list's sort, whether caches outside trails are drawn, whether walking routes are on                              | `data/store.ts`                                  |
 | same                                                       | `last-import`                      | `{ at, cacheCount, fileNames }` of the latest import                                                                                                                   | `data/store.ts`                                  |
-| same                                                       | `walking-distances`                | `Map<string, number>` of routed walking metres by cache pair (`Infinity` where no path)                                                                                | `data/store.ts`                                  |
+| same                                                       | `path-walking-distances`           | `Map<string, number>` of routed walking metres by cache pair, the way to the path included (`Infinity` where no path)                                                  | `data/store.ts`                                  |
 | Cache Storage                                              | `powertrailbuddy-shell-<build id>` | The app shell and hashed assets of one build; the current build's and the one it replaced are kept                                                                     | `public/sw.js`                                   |
 | Cache Storage                                              | `powertrailbuddy-shared-files`     | Files received by the share target until the page imports them                                                                                                         | `public/sw.js`, emptied by `data/sharedFiles.ts` |
 | Cache Storage                                              | `powertrailbuddy-tiles`            | Up to 5,000 OpenStreetMap tiles the map showed, each with the time it was kept                                                                                         | `public/sw.js`                                   |
 | `localStorage`                                             | `lang`                             | `de` or `en`                                                                                                                                                           | `i18n/I18nProvider.tsx`                          |
 
-`clearAllData()` removes the eight IndexedDB keys; the language choice and
-the caches of the service worker stay. The routed distances held in memory
+`clearAllData()` removes the eight IndexedDB keys and what older builds left;
+the language choice and the caches of the service worker stay. The routed distances held in memory
 are forgotten first and a routing request in flight is cancelled
-(`useWalkingDistances`' `clear`), so none is written back. A new stored value is added
-to this table in the same change.
+(`useWalkingDistances`' `clear`), so none is written back. `walking-distances`,
+where older builds kept routed distances without the way to the path, is
+never read: `useWalkingDistances` drops it at every start
+(`dropRetiredData()`), walking routes on or off, and the pairs are asked for
+again. A new stored value is added to this table in the same change.
 
 **Two open instances** (the installed app and a browser tab) share this
 storage, each with its own copy in memory. So `caches`, `locally-found` and
@@ -544,8 +551,8 @@ reopened. If the merge is refused, the import is merged into the copy in
 memory and the app shows the save notice. The other
 keys hold one value the user set as a whole (`settings`, `preferences`, the
 `walk`, `last-import`) and are written whole: the later write wins.
-`walking-distances` is written whole too; a pair one instance's write drops
-is only fetched again.
+`path-walking-distances` is added to in one transaction
+(`addWalkingDistances`), so both instances' answers stay.
 
 ## Service worker
 

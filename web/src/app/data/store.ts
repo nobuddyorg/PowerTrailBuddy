@@ -25,8 +25,11 @@ const KEYS = {
   ignored: 'ignored',
   preferences: 'preferences',
   lastImport: 'last-import',
-  walkingDistances: 'walking-distances',
+  walkingDistances: 'path-walking-distances',
 } as const;
+
+// Written by older builds: 'walking-distances' left out the way from each cache to the path.
+const RETIRED_KEYS = ['walking-distances'];
 
 export interface UiPreferences {
   sort: TrailSort;
@@ -246,7 +249,12 @@ export function addWalkingDistances(
   );
 }
 
-/** Everything this app stored: caches, settings, found and ignored marks, the walk, preferences, the import record, the routed distances. */
+/** Everything this app stored: caches, settings, found and ignored marks, the walk, preferences, the import record, the routed distances, and what older builds left. */
 export function clearAllData(): Promise<void> {
-  return delMany(Object.values(KEYS), store);
+  return delMany([...Object.values(KEYS), ...RETIRED_KEYS], store);
+}
+
+/** Drops what older builds stored and this one never reads. */
+export function dropRetiredData(): Promise<void> {
+  return delMany(RETIRED_KEYS, store);
 }

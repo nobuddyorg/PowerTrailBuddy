@@ -182,7 +182,8 @@ describe('App', () => {
       const distances = Array.from({ length: size }, (_, row) =>
         Array.from({ length: size }, (_, column) => (row === column ? 0 : 200)),
       );
-      return Promise.resolve(Response.json({ code: 'Ok', distances }));
+      const sources = distances.map(() => ({ distance: 0 }));
+      return Promise.resolve(Response.json({ code: 'Ok', distances, sources }));
     });
     vi.stubGlobal('fetch', router);
     storeValue('caches', CACHES);
@@ -219,13 +220,15 @@ describe('App', () => {
           const distances = Array.from({ length: size }, () =>
             Array.from({ length: size }, () => 200),
           );
-          answer = () => resolve(Response.json({ code: 'Ok', distances }));
+          const sources = distances.map(() => ({ distance: 0 }));
+          answer = () =>
+            resolve(Response.json({ code: 'Ok', distances, sources }));
         }),
     );
     vi.stubGlobal('fetch', router);
     storeValue('caches', CACHES);
     storeValue('preferences', { walkingRoutes: true });
-    storeValue('walking-distances', new Map([['GCOLD1|GCOLD2', 150]]));
+    storeValue('path-walking-distances', new Map([['GCOLD1|GCOLD2', 150]]));
     renderApp();
     await waitFor(() => expect(router).toHaveBeenCalledTimes(1));
 
@@ -240,7 +243,7 @@ describe('App', () => {
     );
     expect(await screen.findByTestId('empty-state')).toBeInTheDocument();
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    expect(storedValue('walking-distances')).toBeUndefined();
+    expect(storedValue('path-walking-distances')).toBeUndefined();
   });
 
   it('merges a further import from the data panel, and clears everything after asking', async () => {

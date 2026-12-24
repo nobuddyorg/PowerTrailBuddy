@@ -80,7 +80,7 @@ afterEach(() => {
 
 describe('useWalkingDistances', () => {
   it('asks nothing and routes nothing while off, even with distances stored', async () => {
-    storeValue('walking-distances', new Map(answerFor(CACHES)));
+    storeValue('path-walking-distances', new Map(answerFor(CACHES)));
     const { result } = renderRoutes(false);
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(router.fetch).not.toHaveBeenCalled();
@@ -101,7 +101,7 @@ describe('useWalkingDistances', () => {
       new Map(answerFor(router.fetch.mock.calls[0][0])),
     );
     await waitFor(() =>
-      expect(storedValue('walking-distances')).toEqual(
+      expect(storedValue('path-walking-distances')).toEqual(
         result.current.walkingDistances,
       ),
     );
@@ -115,7 +115,7 @@ describe('useWalkingDistances', () => {
   });
 
   it('asks nothing for pairs routed in an earlier session', async () => {
-    storeValue('walking-distances', new Map(answerFor(CACHES)));
+    storeValue('path-walking-distances', new Map(answerFor(CACHES)));
     const { result } = renderRoutes();
     await waitFor(() =>
       expect(result.current.check).toEqual({ status: 'done' }),
@@ -238,8 +238,27 @@ describe('useWalkingDistances', () => {
     expect(unwritten.result.current.walkingDistances.size).toBe(6);
   });
 
-  it('does nothing with storage that answers after it is gone', async () => {
+  it('drops the distances of an older build at the start, routes on or off', async () => {
     storeValue('walking-distances', new Map(answerFor(CACHES)));
+    const { result } = renderRoutes(false);
+    await waitFor(() =>
+      expect(storedValue('walking-distances')).toBeUndefined(),
+    );
+    expect(result.current.check).toEqual({ status: 'off' });
+  });
+
+  it('routes as usual where the distances of an older build cannot be dropped', async () => {
+    storeValue('path-walking-distances', new Map(answerFor(CACHES)));
+    memoryIdb.refuseWrites = true;
+    const { result } = renderRoutes();
+    await waitFor(() =>
+      expect(result.current.check).toEqual({ status: 'done' }),
+    );
+    expect(result.current.walkingDistances.size).toBe(6);
+  });
+
+  it('does nothing with storage that answers after it is gone', async () => {
+    storeValue('path-walking-distances', new Map(answerFor(CACHES)));
     renderRoutes().unmount();
     memoryIdb.refuseReads = true;
     renderRoutes().unmount();
@@ -289,12 +308,12 @@ describe('useWalkingDistances', () => {
     await act(async () => answer());
     expect(router.fetch.mock.calls[1][1].aborted).toBe(true);
     expect(result.current.walkingDistances.size).toBe(0);
-    expect(storedValue('walking-distances')).toBeUndefined();
+    expect(storedValue('path-walking-distances')).toBeUndefined();
 
     rerender({ enabled: true, caches: later });
     await elapse(1500);
     expect(result.current.check).toEqual({ status: 'done' });
-    expect(storedValue('walking-distances')).toEqual(
+    expect(storedValue('path-walking-distances')).toEqual(
       new Map(answerFor(router.fetch.mock.calls[2][0])),
     );
   });
@@ -317,7 +336,7 @@ describe('useWalkingDistances', () => {
   });
 
   it('drops stored pairs that a clear overtakes on their way in', async () => {
-    storeValue('walking-distances', new Map(answerFor(CACHES)));
+    storeValue('path-walking-distances', new Map(answerFor(CACHES)));
     const { result } = renderRoutes();
     act(() => result.current.clear());
     await waitFor(() =>

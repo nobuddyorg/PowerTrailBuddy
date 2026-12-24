@@ -10,6 +10,7 @@ import {
   addWalkingDistances,
   clearAllData,
   DEFAULT_PREFERENCES,
+  dropRetiredData,
   loadCaches,
   loadIgnored,
   loadImportInfo,
@@ -371,6 +372,8 @@ describe('clearAllData', () => {
       cacheCount: 1,
       fileNames: ['a.zip'],
     });
+    // From an older build, whose pairs name codes and coordinates too.
+    storeRaw('walking-distances', new Map([['a|b', 100]]));
     storeRaw('unrelated', 'kept');
 
     await clearAllData();
@@ -474,12 +477,12 @@ describe('walking distances', () => {
     await addWalkingDistances([...distances]);
 
     expect(await loadWalkingDistances()).toEqual(distances);
-    expect(stored('walking-distances')).toEqual(distances);
+    expect(stored('path-walking-distances')).toEqual(distances);
   });
 
   it('adds to what is kept, as another tab may have added it, a newer answer replacing an older one', async () => {
     storeRaw(
-      'walking-distances',
+      'path-walking-distances',
       new Map<unknown, unknown>([
         ['a|b', 120],
         ['a|c', 300],
@@ -491,7 +494,7 @@ describe('walking distances', () => {
       ['b|c', Infinity],
     ]);
 
-    expect(stored('walking-distances')).toEqual(
+    expect(stored('path-walking-distances')).toEqual(
       new Map([
         ['a|b', 120],
         ['a|c', 310],
@@ -502,7 +505,7 @@ describe('walking distances', () => {
 
   it('keeps only readable entries from a value in an unexpected shape', async () => {
     storeRaw(
-      'walking-distances',
+      'path-walking-distances',
       new Map<unknown, unknown>([
         ['a|b', 0],
         ['a|c', -1],
@@ -517,8 +520,22 @@ describe('walking distances', () => {
         ['a|e', Infinity],
       ]),
     );
-    storeRaw('walking-distances', [['a|b', 1]]);
+    storeRaw('path-walking-distances', [['a|b', 1]]);
     expect(await loadWalkingDistances()).toEqual(new Map());
+  });
+});
+
+describe('dropRetiredData', () => {
+  it('removes the distances of older builds, and nothing of this one', async () => {
+    storeRaw('walking-distances', new Map([['a|b', 100]]));
+    await addWalkingDistances([['a|b', 120]]);
+
+    expect(await loadWalkingDistances()).toEqual(new Map([['a|b', 120]]));
+    await dropRetiredData();
+
+    expect([...(idb.stores.get(APP_STORE)?.keys() ?? [])]).toEqual([
+      'path-walking-distances',
+    ]);
   });
 });
 
@@ -567,6 +584,7 @@ describe('when storage refuses a write', () => {
       () => saveImportInfo({ at: 'x', cacheCount: 0, fileNames: [] }),
     ],
     ['clearAllData', () => clearAllData()],
+    ['dropRetiredData', () => dropRetiredData()],
   ])('%s fails rather than pretending it saved', async (_name, write) => {
     idb.refuseWrites = true;
 

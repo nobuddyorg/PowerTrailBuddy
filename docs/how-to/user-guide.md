@@ -244,7 +244,8 @@ your candidate trails, nothing else, to the routing server of the FOSSGIS
 (`routing.openstreetmap.de`, using OpenStreetMap's paths), one request a
 second at most. With the answers:
 
-- Distances, times and caches per hour follow real footpaths.
+- Distances, times and caches per hour follow real footpaths, the way from
+  the path to each cache included.
 - Two caches with no path between them, or only a very long one, no longer
   link, so a trail splits at the barrier (and may disappear if neither part
   is big enough). Every pair of caches close enough to link is checked, also
@@ -257,7 +258,8 @@ A line below the trail list shows the progress ("Checking walking routes …"),
 then "Distances follow real footpaths." The answers are kept in this browser,
 so nothing already known is asked for on its own again. If the server can't be reached, the
 line says so and the straight-line estimates stay. A very large import is
-checked in part per visit; reload to check more. Untick the box to go back to
+checked in part per visit, the trails with the most caches per hour first;
+reload to check more. Untick the box to go back to
 straight lines; nothing is sent while it is off. A wrong route is usually a
 missing path on OpenStreetMap: the **Fix the map** link explains how to
 report or add it.

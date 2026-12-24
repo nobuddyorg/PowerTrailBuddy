@@ -116,6 +116,13 @@ sends the trail caches' coordinates to a third party:
   Ordered by legs, it goes along each bank and crosses on the bridges, and it
   is never a longer walk than the straight-line order. Until any leg is
   routed the order is the straight-line one, exactly as without routes.
+- **The way to the path counts.** OSRM measures from the point on the path
+  nearest to each cache, not from the cache. Caches lie off the path, so its
+  figure alone comes out shorter than the straight line, and caches that meet
+  the path at one spot would be 0 m apart. The straight way from both caches
+  to the path is added, together at most the straight line between them: where
+  the nearest mapped path is far off, the caches are not all cut apart for a
+  path the map lacks, while a real detour still counts as a barrier.
 - **Determinism.** `findTrails` takes the routed distances as an input, so
   the same distances give the same trails; only the hook that fetches them is
   asynchronous.

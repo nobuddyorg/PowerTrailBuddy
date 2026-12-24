@@ -9,7 +9,11 @@ import {
   useState,
 } from 'react';
 
-import { addWalkingDistances, loadWalkingDistances } from './data/store';
+import {
+  addWalkingDistances,
+  dropRetiredData,
+  loadWalkingDistances,
+} from './data/store';
 import { fetchWalkingDistances } from './data/walkingRoutes';
 import type { Geocache } from './lib/geocache/types';
 import { routingBatches } from './lib/routing/planRouting';
@@ -108,6 +112,11 @@ export function useWalkingDistances({
     );
     return () => controller.abort();
   }, [keep]);
+
+  useEffect(() => {
+    // Nothing reads it, so a refusal needs no notice: the next start tries again.
+    dropRetiredData().catch(() => {});
+  }, []);
 
   // A request already sent is answered even if the input moves on; only turning routes off or leaving drops it.
   useEffect(() => {

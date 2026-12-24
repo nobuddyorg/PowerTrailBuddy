@@ -110,7 +110,7 @@ function metersBetween(a: Point, b: Point): number {
   return Math.hypot(north, east);
 }
 
-/** Answers the routing server's table requests itself: 1.2 times the straight line, and no path across `barrierLongitude`. */
+/** Answers the routing server's table requests itself: 1.2 times the straight line, and no path across `barrierLongitude`, every cache right on a path. */
 export async function fakeRouter(
   page: Page,
   {
@@ -146,7 +146,11 @@ export async function fakeRouter(
       status: 200,
       contentType: 'application/json',
       headers: { 'access-control-allow-origin': '*' },
-      body: JSON.stringify({ code: 'Ok', distances }),
+      body: JSON.stringify({
+        code: 'Ok',
+        distances,
+        sources: points.map(() => ({ distance: 0 })),
+      }),
     });
   });
   return asked;
