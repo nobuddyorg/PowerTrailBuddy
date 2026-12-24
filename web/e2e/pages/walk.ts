@@ -10,7 +10,9 @@ import { initCacheLinks, type CacheLinks } from './cache-links';
 interface WalkSummary {
   (): Locator;
   do: {
+    askToLeave(): Promise<void>;
     backToTrails(): Promise<void>;
+    cancelLeaving(): Promise<void>;
     doubleTapUndo(): Promise<void>;
     exportFieldNotes(): Promise<Download>;
     fetchSkipped(): Promise<void>;
@@ -25,6 +27,8 @@ interface WalkSummary {
       resume: Locator;
       undo: Locator;
     };
+    /** Asks before a walk whose field notes were not exported ends. */
+    leaveDialog: Locator;
     logText: Locator;
     text: Locator;
     title: Locator;
@@ -79,14 +83,23 @@ function initSummary(page: Page, scope: Locator): WalkSummary {
       resume: root.getByTestId('walk-resume'),
       undo: root.getByTestId('summary-undo'),
     },
+    leaveDialog: root.getByTestId('confirm-dialog'),
     logText: root.getByTestId('field-notes-message'),
     text: root.getByTestId('walk-summary-text'),
     title: root.getByTestId('walk-summary-title'),
   };
   const interactions = {
+    askToLeave: async () => {
+      await locators.buttons.done.click();
+      await expect(locators.leaveDialog).toBeVisible();
+    },
     backToTrails: async () => {
       await locators.buttons.done.click();
       await expect(scope).toBeHidden();
+    },
+    cancelLeaving: async () => {
+      await page.keyboard.press('Escape');
+      await expect(locators.leaveDialog).toBeHidden();
     },
     exportFieldNotes: async () => {
       const download = page.waitForEvent('download');

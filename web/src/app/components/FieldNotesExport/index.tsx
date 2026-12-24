@@ -18,8 +18,10 @@ const MAX_LOG_LENGTH = 4000;
 /** The log text for every visit, and the button that saves them as `geocache_visits.txt`. */
 export function FieldNotesExport({
   entries,
+  onSaved,
 }: {
   entries: readonly FieldNoteEntry[];
+  onSaved?: () => void;
 }) {
   const { t } = useI18n();
   const toast = useToast();
@@ -34,6 +36,7 @@ export function FieldNotesExport({
       type: 'text/plain;charset=utf-16le',
     });
     toast.show(t('toast.notesSaved'));
+    onSaved?.();
   };
 
   return (

@@ -395,6 +395,11 @@
     "skipped": "Fetch the {count} skipped caches",
     "skipped_one": "Fetch the skipped cache",
     "done": "Back to trails",
+    "leave": {
+      "title": "End the walk without field notes?",
+      "message": "You have not exported this walk's field notes. The finds stay marked, but its times and not-found entries will be gone for good.",
+      "confirm": "End anyway"
+    },
     "shareTextShort": "Power trail walk with PowerTrailBuddy: {found} of {total} caches found in {duration}."
   },
   "direction": {

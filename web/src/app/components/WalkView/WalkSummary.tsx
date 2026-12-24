@@ -1,12 +1,13 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { formatDuration, formatRate } from '../../lib/format/format';
 import { DRAFTS_UPLOAD_URL } from '../../lib/navigation/links';
 import { paceKnown, visitEntries } from '../../lib/ui-logic/walkStats';
 import type { WalkPace, WalkProgress, WalkState } from '../../lib/walk/walk';
+import { ConfirmDialog } from '../ConfirmDialog';
 import { FieldNotesExport } from '../FieldNotesExport';
 import { Icon } from '../Icon';
 import { buttonClasses } from '../ui/classes';
@@ -48,6 +49,13 @@ export function WalkSummary({
   // The buttons come up where Found was: a double tap on the last cache must not share, undo or leave the walk.
   const { settling } = useSettling();
   const entries = visitEntries(walk);
+  const [notesSaved, setNotesSaved] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  // The times and DNFs exist only in the walk, and it goes when it ends.
+  const leave = () => {
+    if (entries.length === 0 || notesSaved) onDone();
+    else setConfirming(true);
+  };
   const counts = {
     found: progress.found,
     total: progress.total,
@@ -108,7 +116,10 @@ export function WalkSummary({
           inert={settling}
           className="space-y-2 rounded-2xl bg-card p-3 ring-1 ring-border/60"
         >
-          <FieldNotesExport entries={entries} />
+          <FieldNotesExport
+            entries={entries}
+            onSaved={() => setNotesSaved(true)}
+          />
           <p className="text-xs text-muted-foreground">
             {t('summary.notesHelp')}{' '}
             <a
@@ -168,7 +179,7 @@ export function WalkSummary({
         )}
         <button
           type="button"
-          onClick={onDone}
+          onClick={leave}
           data-testid="walk-done"
           className={buttonClasses('soft', 'flex-1')}
         >
@@ -176,6 +187,15 @@ export function WalkSummary({
           {t('summary.done')}
         </button>
       </div>
+      {confirming && (
+        <ConfirmDialog
+          title={t('summary.leave.title')}
+          message={t('summary.leave.message')}
+          confirmLabel={t('summary.leave.confirm')}
+          onConfirm={onDone}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
     </section>
   );
 }

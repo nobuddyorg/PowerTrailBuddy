@@ -104,7 +104,7 @@ describe('the end of the walk', () => {
     expect(lines.every((line) => line.endsWith(',"TFTC"'))).toBe(true);
   });
 
-  it('shares the summary where the device can, and ends the walk', () => {
+  it('shares the summary where the device can, and takes the last outcome back', () => {
     const share = vi.fn(() =>
       Promise.reject(new DOMException('dismissed', 'AbortError')),
     );
@@ -120,8 +120,6 @@ describe('the end of the walk', () => {
     });
     fireEvent.click(button('Undo'));
     expect(props.onUndo).toHaveBeenCalledTimes(1);
-    fireEvent.click(button('Back to trails'));
-    expect(props.onEnd).toHaveBeenCalledTimes(1);
   });
 
   it('offers no share without the share sheet, and no export with nothing to log', () => {
@@ -156,5 +154,59 @@ describe('the end of the walk', () => {
     expect(
       screen.getByRole('heading', { name: 'Row stop 2' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('leaving the summary', () => {
+  const FOUND = walkWith([['GCWALK1', 'found', '2026-06-01T10:10:00Z']]);
+  const SKIPPED = walkWith([['GCWALK1', 'skipped', '2026-06-01T10:10:00Z']]);
+  const leave = () => fireEvent.click(button('Back to trails'));
+  const confirmation = () => screen.queryByRole('alertdialog');
+
+  it('asks first while the field notes are not exported, and stays on Cancel', () => {
+    const { props } = renderWalk({ walk: FOUND });
+    fireEvent.click(button('Finish'));
+    leave();
+    expect(confirmation()).toHaveAccessibleName(
+      'End the walk without field notes?',
+    );
+    expect(props.onEnd).not.toHaveBeenCalled();
+    fireEvent.click(button('Cancel'));
+    expect(confirmation()).not.toBeInTheDocument();
+    expect(screen.getByTestId('walk-summary')).toBeInTheDocument();
+    expect(props.onEnd).not.toHaveBeenCalled();
+  });
+
+  it('ends the walk without them once that is confirmed', () => {
+    const { props } = renderWalk({ walk: FOUND });
+    fireEvent.click(button('Finish'));
+    leave();
+    fireEvent.click(button('End anyway'));
+    expect(props.onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the walk at once after the export, or with nothing to export', () => {
+    const exported = renderWalk({ walk: FOUND });
+    fireEvent.click(button('Finish'));
+    fireEvent.click(button('Export field notes'));
+    leave();
+    expect(exported.props.onEnd).toHaveBeenCalledTimes(1);
+    exported.unmount();
+
+    const { props } = renderWalk({ walk: SKIPPED });
+    fireEvent.click(button('Finish'));
+    leave();
+    expect(props.onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again once the walk went on after an export', () => {
+    const { props } = renderWalk({ walk: FOUND });
+    fireEvent.click(button('Finish'));
+    fireEvent.click(button('Export field notes'));
+    fireEvent.click(button('Resume walk'));
+    fireEvent.click(button('Finish'));
+    leave();
+    expect(confirmation()).toBeInTheDocument();
+    expect(props.onEnd).not.toHaveBeenCalled();
   });
 });

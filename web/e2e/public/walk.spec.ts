@@ -119,6 +119,23 @@ test.describe('walking a trail', () => {
     await expect(app.trails.locators.count).toHaveText('1 trail');
   });
 
+  test('asks before a walk ends without its field notes', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trail.do.startAtNearestEnd();
+    await app.walk.do.dnf();
+    await app.walk.do.finish();
+
+    await app.walk.summary.do.askToLeave();
+    await app.walk.summary.do.cancelLeaving();
+    await app.walk.summary.do.exportFieldNotes();
+    await app.walk.summary.do.backToTrails();
+
+    await expect(app.trails.locators.count).toHaveText('2 trails');
+  });
+
   test('takes the last find back from the summary', async ({ on, page }) => {
     const app = on(page);
     await app.trail.do.startAtNearestEnd();

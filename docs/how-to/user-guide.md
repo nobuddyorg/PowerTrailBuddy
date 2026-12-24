@@ -226,7 +226,9 @@ Type a **log text** first if you want one: the same text goes on every log
 summary closes. **Export field notes** saves `geocache_visits.txt`; upload it on
 geocaching.com under **Drafts** (the link is beside the button) to log every
 visit at once. **Share** sends a short summary through your phone's share
-sheet. **Back to trails** ends the walk.
+sheet. **Back to trails** ends the walk. With finds or DNFs you have not
+exported, it asks first: their times, and the DNFs, are gone once the walk
+ends.
 
 ## Change the trail settings
 
