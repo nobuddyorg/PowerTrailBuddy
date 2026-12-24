@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { distanceMeters } from './geo';
 import { makeCache } from './trails.test-support';
@@ -26,7 +26,23 @@ describe('pairKey', () => {
 
   it('changes when a cache moves, so a moved cache is routed again', () => {
     const moved = { ...there, latitude: 48.0011 };
-    expect(pairKey(here, moved)).not.toBe(pairKey(here, there));
+    expect(pairKey(here, moved)).toBe(
+      'GCAAA1@48.000000,11.000000|GCAAA2@48.001100,11.000000',
+    );
+  });
+
+  it('is the same for an equal copy of a cache', () => {
+    expect(pairKey(here, { ...there })).toBe(pairKey(here, there));
+  });
+
+  it('writes the coordinates of one cache out only once, however many pairs it is in', () => {
+    const latitude = vi.fn(() => 48.002);
+    const read = Object.defineProperty({ ...there }, 'latitude', {
+      get: latitude,
+    });
+    pairKey(here, read);
+    pairKey(read, there);
+    expect(latitude).toHaveBeenCalledTimes(1);
   });
 });
 

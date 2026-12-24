@@ -13,9 +13,16 @@ export type LegMeters = (from: Geocache, to: Geocache) => number;
 /** A gap whose walk is longer than this many times the largest gap's walk crosses a barrier: a motorway, a river, a fence. */
 export const BARRIER_FACTOR = 2;
 
+// Kept by object, as a Geocache is never changed in place: a cache moved by an import is a new one.
+const endpoints = new WeakMap<Geocache, string>();
+
 // Six decimals are about 0.1 m: a cache whose coordinates changed is routed again.
 function endpoint(cache: Geocache): string {
-  return `${cache.code}@${cache.latitude.toFixed(6)},${cache.longitude.toFixed(6)}`;
+  const known = endpoints.get(cache);
+  if (known !== undefined) return known;
+  const built = `${cache.code}@${cache.latitude.toFixed(6)},${cache.longitude.toFixed(6)}`;
+  endpoints.set(cache, built);
+  return built;
 }
 
 /** The same key either way round: walking routes are taken as symmetric. */
