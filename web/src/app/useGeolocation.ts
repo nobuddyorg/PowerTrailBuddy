@@ -15,6 +15,8 @@ export type GeolocationState =
       gpsHeading: number | null;
       /** Metres per second; null when unknown. */
       speed: number | null;
+      /** When the fix came, milliseconds; a lost signal keeps the fix and its time. */
+      fixedAt: number;
     }
   | { status: 'denied' }
   | { status: 'unavailable' };
@@ -90,6 +92,7 @@ export function useGeolocation(): {
           accuracyMeters: coords.accuracy,
           gpsHeading: coords.heading,
           speed: coords.speed,
+          fixedAt: Date.now(),
         }),
       // A timeout or a lost fix keeps the watch running and the last fix shown: standing still at a cache, no new fix may come.
       (error) =>

@@ -5,6 +5,7 @@ import {
   downloadedBytes,
   moveDevice,
   placeDevice,
+  setClock,
 } from '../helpers';
 import { offset, pocketQueryZip, QUICK_TRAIL } from '../pocketQuery';
 
@@ -132,6 +133,34 @@ test.describe('walking a trail', () => {
     await expect(app.walk.locators.progress).toHaveText('10/11');
   });
 
+  test('takes a second tap on Found for a bounce', async ({ on, page }) => {
+    const app = on(page);
+    await app.trail.do.startAtNearestEnd();
+
+    await app.walk.do.doubleTapFound();
+    // Undo takes back all there is: had the bounce logged a cache, one would be left.
+    await app.walk.do.undo();
+
+    await expect(app.walk.locators.progress).toHaveText('0/11');
+    await expect(app.walk.locators.targetCode).toHaveText(codes[0]);
+  });
+
+  test('says how old the position is once no new one comes', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trail.do.startAtNearestEnd();
+    await expect(app.walk.locators.fix).toHaveText('±5 m');
+
+    await setClock(page, new Date(Date.now() + 5 * 60_000).toISOString());
+
+    await expect(app.walk.locators.fix).toHaveText('Position 5 min old', {
+      timeout: 10_000,
+    });
+    await expect(app.walk.locators.distance).toHaveText('200 m');
+  });
+
   test('turns the rest of the walk around', async ({ on, page }) => {
     const app = on(page);
     await app.trail.do.startAtNearestEnd();
@@ -191,6 +220,41 @@ test.describe('walking a trail', () => {
     await expect(
       app.walk.locators.links.locators.links.cachePage,
     ).toBeVisible();
+  });
+});
+
+test.describe('walking with a small phone', () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+
+  test('keeps the logging buttons and the distance on screen, from cache to cache', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await placeDevice(context, offset(-10));
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([await pocketQueryZip()]);
+    await app.home.do.dismissImportSummary();
+    await app.trails.do.openTrail(0);
+    await app.trail.do.startAtNearestEnd();
+    const { buttons, close, distance, heading } = app.walk.locators;
+    const inView = [buttons.found, buttons.dnf, buttons.skip, buttons.undo];
+
+    for (const part of [close, distance, ...inView])
+      await expect(part).toBeInViewport({ ratio: 1 });
+    // On screen is not enough: nor may the pinned buttons lie over them.
+    const message = (await close.boundingBox())!;
+    const bar = (await buttons.found.boundingBox())!;
+    expect(message.y + message.height).toBeLessThan(bar.y);
+
+    await app.walk.do.showHint();
+    await app.walk.locators.links.locators.links.cachePage.scrollIntoViewIfNeeded();
+    await expect(heading).not.toBeInViewport();
+    await app.walk.do.found();
+
+    for (const part of [heading, distance, ...inView])
+      await expect(part).toBeInViewport({ ratio: 1 });
   });
 });
 

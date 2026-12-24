@@ -154,7 +154,7 @@ export function WalkView(props: WalkViewProps) {
       data-testid="walk-view"
       className="flex min-h-0 flex-1 flex-col lg:flex-row"
     >
-      <div className="relative h-[36dvh] shrink-0 lg:h-auto lg:flex-1">
+      <div className="relative h-[36dvh] shrink-0 max-lg:[@media(max-height:700px)]:h-[min(36dvh,13rem)] lg:h-auto lg:flex-1">
         <div className="absolute inset-0">
           <MapView
             content={content}
@@ -173,7 +173,7 @@ export function WalkView(props: WalkViewProps) {
           onToggleOtherCaches={props.onToggleOtherCaches}
         />
       </div>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 lg:w-[28rem] lg:flex-none lg:border-l lg:border-border">
+      <div className="min-h-0 flex-1 scroll-pb-36 space-y-4 overflow-y-auto px-4 py-4 lg:w-[28rem] lg:flex-none lg:border-l lg:border-border">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {t('walk.title')}
@@ -207,6 +207,7 @@ export function WalkView(props: WalkViewProps) {
             target={target}
             guide={guide}
             location={location}
+            now={now}
             canUndo={walk.history.length > 0}
             compassNeedsPermission={compass.needsPermission}
             onEnableCompass={compass.requestPermission}

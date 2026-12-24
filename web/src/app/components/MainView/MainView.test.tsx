@@ -40,6 +40,7 @@ const LOCATED: GeolocationState = {
   accuracyMeters: 8,
   gpsHeading: 45,
   speed: 1.5,
+  fixedAt: 0,
 };
 
 function setWide(wide: boolean) {

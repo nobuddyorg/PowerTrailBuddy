@@ -30,7 +30,7 @@ const TRAIL = makeTrail({ id: 'walk', caches: CACHES });
 
 const located = (
   longitude: number,
-  movement: { gpsHeading: number; speed: number } = {
+  movement: { gpsHeading: number; speed: number; fixedAt?: number } = {
     gpsHeading: 0,
     speed: 0,
   },
@@ -38,6 +38,7 @@ const located = (
   status: 'located',
   position: { latitude: 47.5, longitude },
   accuracyMeters: 6,
+  fixedAt: NOW.getTime(),
   ...movement,
 });
 // About a hundred metres west of the first cache, and fifteen.
@@ -77,6 +78,17 @@ function renderWalk(overrides: Partial<Parameters<typeof WalkView>[0]> = {}) {
   };
 }
 
+const SETTLE_MS = 600;
+const fakeTimers = () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  vi.setSystemTime(NOW);
+};
+const wait = (milliseconds: number) =>
+  act(() => {
+    vi.advanceTimersByTime(milliseconds);
+  });
+const settle = () => wait(SETTLE_MS);
+
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const figure = (label: string) => screen.getByText(label).nextElementSibling;
 
@@ -89,6 +101,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   Reflect.deleteProperty(navigator, 'vibrate');
   Reflect.deleteProperty(navigator, 'share');
   Reflect.deleteProperty(navigator, 'userActivation');
@@ -175,6 +188,33 @@ describe('guiding to the next cache', () => {
     expect(vibrate).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a live region for the close message, there before the message is', () => {
+    const { rerenderWith } = renderWalk();
+    const [region, ...others] = within(
+      screen.getByTestId('walk-target'),
+    ).getAllByRole('status');
+    expect(others).toEqual([]);
+    expect(region).toBeEmptyDOMElement();
+    rerenderWith({ location: NEAR });
+    expect(region).toContainElement(screen.getByTestId('walk-close'));
+  });
+
+  it('shows how old a lost fix is in place of its accuracy, and keeps the distance', () => {
+    const { rerenderWith } = renderWalk();
+    expect(screen.getByTestId('walk-fix')).toHaveTextContent(/^±6\s+m$/);
+    rerenderWith({
+      location: located(9.4987, {
+        gpsHeading: 0,
+        speed: 0,
+        fixedAt: NOW.getTime() - 5 * 60_000,
+      }),
+    });
+    expect(screen.getByTestId('walk-fix')).toHaveTextContent(
+      /^Position 5\s+min old$/,
+    );
+    expect(screen.getByTestId('walk-distance')).toHaveTextContent(/^98\s+m$/);
+  });
+
   it('offers the hint and the ways to the real cache', () => {
     renderWalk();
     fireEvent.click(button('Show hint'));
@@ -234,15 +274,46 @@ describe('guiding to the next cache', () => {
 
 describe('logging', () => {
   it('records found, not found and skip for the target', () => {
+    fakeTimers();
     const { props } = renderWalk();
     fireEvent.click(button('Found'));
+    settle();
     fireEvent.click(button('Not found'));
+    settle();
     fireEvent.click(button('Skip'));
     expect(vi.mocked(props.onRecord).mock.calls).toEqual([
       ['GCWALK1', 'found'],
       ['GCWALK1', 'dnf'],
       ['GCWALK1', 'skipped'],
     ]);
+  });
+
+  it('takes a second tap right after the first for a bounce, not for the next cache', () => {
+    fakeTimers();
+    const { props } = renderWalk();
+    for (const name of ['Found', 'Not found', 'Skip']) {
+      vi.mocked(props.onRecord).mockClear();
+      fireEvent.click(button(name));
+      for (const other of ['Found', 'Not found', 'Skip']) {
+        expect(button(other)).toHaveAttribute('aria-disabled', 'true');
+        fireEvent.click(button(other));
+      }
+      wait(SETTLE_MS - 1);
+      fireEvent.click(button(name));
+      expect(props.onRecord).toHaveBeenCalledTimes(1);
+      wait(1);
+      expect(button(name)).toHaveAttribute('aria-disabled', 'false');
+    }
+  });
+
+  it('takes the last outcome back at once, with no wait', () => {
+    fakeTimers();
+    const { props } = renderWalk({
+      walk: walkWith([['GCWALK1', 'found', '2026-06-01T10:10:00Z']]),
+    });
+    fireEvent.click(button('Found'));
+    fireEvent.click(button('Undo'));
+    expect(props.onUndo).toHaveBeenCalledTimes(1);
   });
 
   it('undoes only once something was recorded', () => {
@@ -476,6 +547,28 @@ describe('focus', () => {
     });
     expect(heading('Row stop 2')).not.toHaveFocus();
     expect(button('Found')).toHaveFocus();
+  });
+
+  it('has the next target announced and scrolled to, in the same live region', () => {
+    const scrolledTo: Element[] = [];
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (
+      this: Element,
+    ) {
+      scrolledTo.push(this);
+    });
+    const { rerenderWith } = renderWalk();
+    const region = heading('Row stop 1').parentElement!;
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toHaveAttribute('aria-atomic', 'true');
+    scrolledTo.length = 0;
+    rerenderWith({ location: NEAR });
+    expect(scrolledTo).toEqual([]);
+    rerenderWith({
+      walk: walkWith([['GCWALK1', 'found', '2026-06-01T10:10:00Z']]),
+    });
+    expect(heading('Row stop 2').parentElement).toBe(region);
+    expect(region).toHaveTextContent('Next cache · GCWALK2Row stop 2');
+    expect(scrolledTo).toEqual([region]);
   });
 
   it('is left alone when a walk is resumed on page load, before any tap', () => {

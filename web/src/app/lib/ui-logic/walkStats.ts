@@ -62,3 +62,17 @@ export function paceKnown({
 }): boolean {
   return elapsedMinutes >= MIN_PACE_MINUTES;
 }
+
+/** Past this, the walker may have moved on without a new fix. */
+const STALE_FIX_MS = 60_000;
+
+/** True once a position fix is old enough to say so; a clock tick taken just before the fix counts as fresh. */
+export function isStaleFix({
+  fixedAt,
+  now,
+}: {
+  fixedAt: number;
+  now: number;
+}): boolean {
+  return now - fixedAt >= STALE_FIX_MS;
+}

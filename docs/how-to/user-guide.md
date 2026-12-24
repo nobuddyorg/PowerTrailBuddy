@@ -186,15 +186,22 @@ knows where you are, **Start at the nearest end** begins at whichever end is
 closer; **Start the walk here** on a cache begins at that cache, going on in
 the trail's order (on a trail that is not a round trip, the walk then crosses
 from its last cache back to its first). The walk shows the next cache, its distance and direction with a
-compass arrow (allow location access, and on iPhone tap **Use the compass**),
-and how accurate your position is. Within 30 m it says you are close and the
-phone vibrates once.
+compass arrow (allow location access; where the phone asks about motion and
+orientation, allow that too, or tap **Use the compass** if that button shows),
+and how accurate your position is. If no new position has come for a minute,
+it says how old the last one is: the distance and arrow are from then. Within
+30 m it says you are close and the phone vibrates once.
+
+If you refused the compass on an iPhone, the button may not ask again before
+you have closed the browser completely.
 
 Caches you added from **Close by, off the trail** come in the walk like any
 other, and count in its progress and field notes.
 
 - **Found**, **Not found** (a DNF) or **Skip** moves on to the next cache;
-  **Undo** takes the last one back.
+  **Undo** takes the last one back. The buttons stay at the bottom of the
+  screen on a phone, and ignore a second tap for a moment (0.6 s), so a
+  double tap does not log the next cache too.
 - The reverse button turns the rest of the walk around.
 - **Finish** ends early; **Resume walk** goes on.
 - The map keeps you and the next cache in view. Drag or zoom it and it stays

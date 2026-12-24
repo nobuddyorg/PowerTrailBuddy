@@ -352,6 +352,7 @@
     "next": "Next cache",
     "direction": "{direction}, {degrees}°",
     "accuracy": "±{accuracy}",
+    "fixAge": "Position {duration} old",
     "close": "You're close – start searching!",
     "found": "Found",
     "dnf": "Not found",

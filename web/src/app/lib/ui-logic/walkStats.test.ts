@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { distanceMeters } from '../trails/geo';
 import { DEFAULT_TRAIL_SETTINGS } from '../trails/types';
 import type { WalkState } from '../walk/walk';
-import { paceKnown, remainingWalkMinutes, visitEntries } from './walkStats';
+import {
+  isStaleFix,
+  paceKnown,
+  remainingWalkMinutes,
+  visitEntries,
+} from './walkStats';
 
 const A = { latitude: 47.5, longitude: 9.5 };
 const B = { latitude: 47.5, longitude: 9.51 };
@@ -83,5 +88,18 @@ describe('paceKnown', () => {
   it('waits ten minutes before a rate means anything', () => {
     expect(paceKnown({ elapsedMinutes: 9.99 })).toBe(false);
     expect(paceKnown({ elapsedMinutes: 10 })).toBe(true);
+  });
+});
+
+describe('isStaleFix', () => {
+  const fixedAt = Date.parse('2026-05-01T08:00:00Z');
+
+  it('calls a fix old from a minute on', () => {
+    expect(isStaleFix({ fixedAt, now: fixedAt + 59_999 })).toBe(false);
+    expect(isStaleFix({ fixedAt, now: fixedAt + 60_000 })).toBe(true);
+  });
+
+  it('calls a fix newer than the last clock tick fresh', () => {
+    expect(isStaleFix({ fixedAt, now: fixedAt - 60_000 })).toBe(false);
   });
 });

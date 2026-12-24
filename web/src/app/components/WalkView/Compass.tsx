@@ -43,7 +43,7 @@ export function Compass({ bearing, heading, close }: CompassProps) {
             : t('walk.compass.north', { degrees: Math.round(bearing) })
         }
         data-testid="compass"
-        className="h-32 w-32 shrink-0"
+        className="h-24 w-24 shrink-0 sm:h-32 sm:w-32"
       >
         <circle
           cx="60"

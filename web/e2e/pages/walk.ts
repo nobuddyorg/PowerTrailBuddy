@@ -33,6 +33,7 @@ interface Walk {
   (): Locator;
   do: {
     dnf(): Promise<void>;
+    doubleTapFound(): Promise<void>;
     finish(): Promise<void>;
     found(): Promise<void>;
     reverse(): Promise<void>;
@@ -51,6 +52,7 @@ interface Walk {
     };
     close: Locator;
     distance: Locator;
+    fix: Locator;
     heading: Locator;
     hint: Locator;
     links: CacheLinks;
@@ -115,6 +117,7 @@ export function initWalk(page: Page): Walk {
     },
     close: target.getByTestId('walk-close'),
     distance: target.getByTestId('walk-distance'),
+    fix: target.getByTestId('walk-fix'),
     heading: target.getByRole('heading', { level: 2 }),
     hint: target.getByTestId('hint'),
     links: initCacheLinks(target),
@@ -136,6 +139,11 @@ export function initWalk(page: Page): Walk {
   };
   const interactions = {
     dnf: () => changingProgress(locators.buttons.dnf),
+    doubleTapFound: async () => {
+      const before = await locators.progress.textContent();
+      await locators.buttons.found.dblclick();
+      await expect(locators.progress).not.toHaveText(before!);
+    },
     finish: async () => {
       await locators.buttons.finish.click();
       await expect(root.getByTestId('walk-summary')).toBeVisible();

@@ -352,6 +352,7 @@
     "next": "Nächster Cache",
     "direction": "{direction}, {degrees}°",
     "accuracy": "±{accuracy}",
+    "fixAge": "Position {duration} alt",
     "close": "Du bist nah dran – such los!",
     "found": "Gefunden",
     "dnf": "Nicht gefunden",

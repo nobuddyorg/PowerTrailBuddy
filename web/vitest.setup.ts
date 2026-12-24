@@ -21,6 +21,11 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
     }) as MediaQueryList;
 }
 
+// jsdom lays nothing out and has no `scrollIntoView`; a test that cares overrides it.
+if (typeof Element !== 'undefined') {
+  Element.prototype.scrollIntoView ??= () => {};
+}
+
 // Node 22+ ships a global `localStorage` that Vitest's jsdom never overrides, leaving window's undefined.
 const dom = (globalThis as unknown as { jsdom?: { window: Window } }).jsdom;
 if (dom) {
