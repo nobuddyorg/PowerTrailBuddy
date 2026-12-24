@@ -5,10 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fileOf, gpxOf } from './lib/geocache/gpx.test-support';
 import { makeCaches, makeTrail } from './lib/ui-logic/ui.test-support';
 import type { WalkState } from './lib/walk/walk';
-import { memoryIdb, storedValue, storeValue } from './memoryIdb.test-support';
+import {
+  memoryIdb,
+  storedValue,
+  storeValue,
+} from './data/memoryIdb.test-support';
 import { useAppState } from './useAppState';
 
-vi.mock('idb-keyval', () => import('./memoryIdb.test-support'));
+vi.mock('idb-keyval', () => import('./data/memoryIdb.test-support'));
 
 const CACHES = makeCaches(6, 'GCAPP');
 const TRAIL = makeTrail({ id: 'walk-trail', caches: CACHES });

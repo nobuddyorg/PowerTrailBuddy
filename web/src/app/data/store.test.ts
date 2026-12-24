@@ -6,7 +6,12 @@ import {
   type TrailSettings,
 } from '../lib/trails/types';
 import type { WalkState } from '../lib/walk/walk';
-import { idb, stored, storedKeys, storeRaw } from './idb.test-support';
+import {
+  memoryIdb,
+  storedKeys,
+  storedValue,
+  storeValue,
+} from './memoryIdb.test-support';
 import {
   addWalkingDistances,
   clearAllData,
@@ -30,7 +35,7 @@ import {
   updateWalk,
 } from './store';
 
-vi.mock('idb-keyval', () => import('./idb.test-support'));
+vi.mock('idb-keyval', () => import('./memoryIdb.test-support'));
 
 const CACHE: Geocache = {
   code: 'GC0TEST',
@@ -66,7 +71,7 @@ const WALK: WalkState = {
 };
 
 beforeEach(() => {
-  idb.reset();
+  memoryIdb.reset();
 });
 
 afterEach(() => {
@@ -85,26 +90,26 @@ describe('caches', () => {
     });
 
     expect(await loadCaches()).toEqual([CACHE]);
-    expect(stored('caches')).toEqual([CACHE]);
+    expect(storedValue('caches')).toEqual([CACHE]);
   });
 
   it('merges an import into what is stored, and says how many it replaced', async () => {
     const gone = { ...CACHE, code: 'GC0GONE' };
     const other = { ...CACHE, code: 'GC0OTHER', sources: ['other'] };
-    storeRaw('caches', [gone, other]);
+    storeValue('caches', [gone, other]);
 
     expect(await mergeIntoStoredCaches(IMPORT)).toEqual({
       caches: [other, CACHE],
       removedCount: 1,
     });
-    expect(stored('caches')).toEqual([other, CACHE]);
+    expect(storedValue('caches')).toEqual([other, CACHE]);
   });
 
   it('merges into stored caches of an older build as it reads them', async () => {
     const { placedBy, hint, recentLogs, sources, ...older } = CACHE;
     void [placedBy, hint, recentLogs, sources];
     const olderCode = { ...older, code: 'GC0OLD' };
-    storeRaw('caches', [olderCode, 'junk']);
+    storeValue('caches', [olderCode, 'junk']);
 
     const { caches } = await mergeIntoStoredCaches(IMPORT);
     expect(caches).toEqual([
@@ -131,7 +136,7 @@ describe('caches', () => {
   });
 
   it('reads nothing from a value that is no list', async () => {
-    storeRaw('caches', { GC0TEST: CACHE });
+    storeValue('caches', { GC0TEST: CACHE });
 
     expect(await loadCaches()).toEqual([]);
   });
@@ -147,7 +152,7 @@ describe('caches', () => {
     const older = Object.fromEntries(
       Object.entries(CACHE).filter(([key]) => !laterFields.has(key)),
     );
-    storeRaw('caches', [older, 'junk', null]);
+    storeValue('caches', [older, 'junk', null]);
 
     expect(await loadCaches()).toEqual([
       { ...older, placedBy: '', hint: '', recentLogs: [], sources: [] },
@@ -155,7 +160,7 @@ describe('caches', () => {
   });
 
   it('reads sources in the wrong shape as none', async () => {
-    storeRaw('caches', [
+    storeValue('caches', [
       { ...CACHE, sources: '26071826' },
       { ...CACHE, code: 'GC0TES2', sources: ['26071826', 7] },
     ]);
@@ -181,11 +186,11 @@ describe('settings', () => {
     await saveSettings(settings);
 
     expect(await loadSettings()).toEqual(settings);
-    expect(stored('settings')).toEqual(settings);
+    expect(storedValue('settings')).toEqual(settings);
   });
 
   it('fills in what an older stored shape lacks, and clamps what is out of range', async () => {
-    storeRaw('settings', { maxGapMeters: 100_000, minCaches: 5 });
+    storeValue('settings', { maxGapMeters: 100_000, minCaches: 5 });
 
     expect(await loadSettings()).toEqual({
       ...DEFAULT_TRAIL_SETTINGS,
@@ -204,36 +209,36 @@ describe('locally found codes', () => {
     await updateLocallyFound((codes) => codes.add('GC0A').add('GC0B'));
 
     expect(await loadLocallyFound()).toEqual(new Set(['GC0A', 'GC0B']));
-    expect(stored('locally-found')).toEqual(['GC0A', 'GC0B']);
+    expect(storedValue('locally-found')).toEqual(['GC0A', 'GC0B']);
   });
 
   // Another open window may have marked caches since this one loaded.
   it('changes the stored codes, keeping what another window marked', async () => {
-    storeRaw('locally-found', ['GC0OTHER', 'GC0A']);
+    storeValue('locally-found', ['GC0OTHER', 'GC0A']);
 
     await updateLocallyFound((codes) => {
       codes.delete('GC0A');
       return codes.add('GC0B');
     });
 
-    expect(stored('locally-found')).toEqual(['GC0OTHER', 'GC0B']);
+    expect(storedValue('locally-found')).toEqual(['GC0OTHER', 'GC0B']);
   });
 
   it('changes only the codes of a value in an unexpected shape', async () => {
-    storeRaw('locally-found', ['GC0A', 7]);
+    storeValue('locally-found', ['GC0A', 7]);
     await updateLocallyFound((codes) => codes.add('GC0B'));
-    expect(stored('locally-found')).toEqual(['GC0A', 'GC0B']);
+    expect(storedValue('locally-found')).toEqual(['GC0A', 'GC0B']);
 
-    storeRaw('locally-found', 'GC0A');
+    storeValue('locally-found', 'GC0A');
     await updateLocallyFound((codes) => codes.add('GC0B'));
-    expect(stored('locally-found')).toEqual(['GC0B']);
+    expect(storedValue('locally-found')).toEqual(['GC0B']);
   });
 
   it('keeps only the codes from a value in an unexpected shape', async () => {
-    storeRaw('locally-found', ['GC0A', 7, null, 'GC0B']);
+    storeValue('locally-found', ['GC0A', 7, null, 'GC0B']);
     expect(await loadLocallyFound()).toEqual(new Set(['GC0A', 'GC0B']));
 
-    storeRaw('locally-found', 'GC0A');
+    storeValue('locally-found', 'GC0A');
     expect(await loadLocallyFound()).toEqual(new Set());
   });
 });
@@ -247,7 +252,7 @@ describe('walk', () => {
     await saveWalk(WALK);
 
     expect(await loadWalk()).toEqual(WALK);
-    expect(stored('walk')).toEqual(WALK);
+    expect(storedValue('walk')).toEqual(WALK);
   });
 
   it('removes the walk once it ends', async () => {
@@ -259,7 +264,7 @@ describe('walk', () => {
   });
 
   it('changes the stored walk, and answers what is stored then', async () => {
-    storeRaw('walk', WALK);
+    storeValue('walk', WALK);
     const seen: (WalkState | undefined)[] = [];
     const turned = { ...WALK, codes: [...WALK.codes].reverse() };
 
@@ -270,17 +275,17 @@ describe('walk', () => {
 
     expect(seen).toEqual([WALK]);
     expect(answer).toEqual(turned);
-    expect(stored('walk')).toEqual(turned);
+    expect(storedValue('walk')).toEqual(turned);
   });
 
   it('gives a change no walk when none is stored or it cannot be read, and stores none', async () => {
     for (const value of [undefined, { ...WALK, history: 'GC0TEST' }]) {
-      storeRaw('walk', value);
+      storeValue('walk', value);
 
       const answer = await updateWalk((walk) => walk);
 
       expect(answer).toBeUndefined();
-      expect(stored('walk')).toBeUndefined();
+      expect(storedValue('walk')).toBeUndefined();
     }
   });
 
@@ -292,7 +297,7 @@ describe('walk', () => {
       outcomes: {},
       history: [],
     };
-    storeRaw('walk', fresh);
+    storeValue('walk', fresh);
 
     expect(await loadWalk()).toEqual(fresh);
   });
@@ -322,7 +327,7 @@ describe('walk', () => {
     ['no history', { ...WALK, history: undefined }],
     ['a history that is no list of codes', { ...WALK, history: [1] }],
   ])('drops a stored walk with %s', async (_shape, value) => {
-    storeRaw('walk', value);
+    storeValue('walk', value);
 
     expect(await loadWalk()).toBeUndefined();
   });
@@ -347,7 +352,7 @@ describe('clearAllData', () => {
       fileNames: ['a.zip'],
     });
     // From an older build, whose pairs name codes and coordinates too.
-    storeRaw('walking-distances', new Map([['a|b', 100]]));
+    storeValue('walking-distances', new Map([['a|b', 100]]));
 
     await clearAllData();
 
@@ -369,22 +374,22 @@ describe('ignored codes', () => {
     await updateIgnored((codes) => codes.add('GC0A'));
 
     expect(await loadIgnored()).toEqual(new Set(['GC0A']));
-    expect(stored('ignored')).toEqual(['GC0A']);
+    expect(storedValue('ignored')).toEqual(['GC0A']);
   });
 
   it('changes the stored codes, keeping what another window ignored', async () => {
-    storeRaw('ignored', ['GC0OTHER', 'GC0A', 5]);
+    storeValue('ignored', ['GC0OTHER', 'GC0A', 5]);
 
     await updateIgnored((codes) => {
       codes.delete('GC0A');
       return codes;
     });
 
-    expect(stored('ignored')).toEqual(['GC0OTHER']);
+    expect(storedValue('ignored')).toEqual(['GC0OTHER']);
   });
 
   it('keeps only the codes from a value in an unexpected shape', async () => {
-    storeRaw('ignored', [3, 'GC0A']);
+    storeValue('ignored', [3, 'GC0A']);
     expect(await loadIgnored()).toEqual(new Set(['GC0A']));
   });
 });
@@ -407,11 +412,11 @@ describe('preferences', () => {
     await savePreferences(saved);
 
     expect(await loadPreferences()).toEqual(saved);
-    expect(stored('preferences')).toEqual(saved);
+    expect(storedValue('preferences')).toEqual(saved);
   });
 
   it('defaults each value it cannot read on its own', async () => {
-    storeRaw('preferences', {
+    storeValue('preferences', {
       sort: 'random',
       showOtherCaches: false,
       walkingRoutes: true,
@@ -422,7 +427,7 @@ describe('preferences', () => {
       walkingRoutes: true,
     });
 
-    storeRaw('preferences', {
+    storeValue('preferences', {
       sort: 'caches',
       showOtherCaches: 'no',
       walkingRoutes: 'yes',
@@ -433,7 +438,7 @@ describe('preferences', () => {
       walkingRoutes: false,
     });
 
-    storeRaw('preferences', ['caches']);
+    storeValue('preferences', ['caches']);
     expect(await loadPreferences()).toEqual(DEFAULT_PREFERENCES);
   });
 });
@@ -450,11 +455,11 @@ describe('the last import', () => {
     await saveImportInfo(INFO);
 
     expect(await loadImportInfo()).toEqual(INFO);
-    expect(stored('last-import')).toEqual(INFO);
+    expect(storedValue('last-import')).toEqual(INFO);
   });
 
   it('reads a count it cannot read as none', async () => {
-    storeRaw('last-import', { ...INFO, cacheCount: 'many' });
+    storeValue('last-import', { ...INFO, cacheCount: 'many' });
     expect(await loadImportInfo()).toEqual({ ...INFO, cacheCount: 0 });
   });
 
@@ -463,7 +468,7 @@ describe('the last import', () => {
     ['no time', { ...INFO, at: 5 }],
     ['file names that are no list of text', { ...INFO, fileNames: 'pq.zip' }],
   ])('drops a record with %s', async (_shape, value) => {
-    storeRaw('last-import', value);
+    storeValue('last-import', value);
     expect(await loadImportInfo()).toBeUndefined();
   });
 });
@@ -485,7 +490,7 @@ describe('when storage refuses a write', () => {
     ['clearAllData', () => clearAllData()],
     ['dropRetiredData', () => dropRetiredData()],
   ])('%s fails rather than pretending it saved', async (_name, write) => {
-    idb.refuseWrites = true;
+    memoryIdb.refuseWrites = true;
 
     await expect(write()).rejects.toThrow('full');
   });

@@ -8,10 +8,14 @@ import { MAX_REQUESTS, RoutingError } from './lib/routing/requestPolicy';
 import { DEFAULT_TRAIL_SETTINGS } from './lib/trails/types';
 import { pairKey } from './lib/trails/walkingDistances';
 import { makeCaches } from './lib/ui-logic/ui.test-support';
-import { memoryIdb, storedValue, storeValue } from './memoryIdb.test-support';
+import {
+  memoryIdb,
+  storedValue,
+  storeValue,
+} from './data/memoryIdb.test-support';
 import { useWalkingDistances } from './useWalkingDistances';
 
-vi.mock('idb-keyval', () => import('./memoryIdb.test-support'));
+vi.mock('idb-keyval', () => import('./data/memoryIdb.test-support'));
 
 const router = vi.hoisted(() => ({
   fetch:

@@ -9,11 +9,11 @@ import {
   memoryIdb,
   storedValue,
   storeValue,
-} from '../../memoryIdb.test-support';
+} from '../../data/memoryIdb.test-support';
 import { makeCaches, makeTrail } from '../fixtures.test-support';
 import { App } from '.';
 
-vi.mock('idb-keyval', () => import('../../memoryIdb.test-support'));
+vi.mock('idb-keyval', () => import('../../data/memoryIdb.test-support'));
 vi.mock('../Map', () => import('../Map/mapStub.test-support'));
 vi.mock('../../lib/trails/findTrails', { spy: true });
 

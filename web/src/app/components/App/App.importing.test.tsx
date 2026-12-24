@@ -11,11 +11,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { fileOf, gpxOf } from '../../lib/geocache/gpx.test-support';
 import { startWalk } from '../../lib/walk/walk';
-import { memoryIdb, storeValue } from '../../memoryIdb.test-support';
+import { memoryIdb, storeValue } from '../../data/memoryIdb.test-support';
 import { makeCaches, makeTrail } from '../fixtures.test-support';
 import { App } from '.';
 
-vi.mock('idb-keyval', () => import('../../memoryIdb.test-support'));
+vi.mock('idb-keyval', () => import('../../data/memoryIdb.test-support'));
 vi.mock('../Map', () => import('../Map/mapStub.test-support'));
 const shared = vi.hoisted(() => ({ files: [] as File[] }));
 vi.mock('../../data/sharedFiles', () => ({

@@ -10,10 +10,14 @@ import {
   makeTrail,
 } from './lib/ui-logic/ui.test-support';
 import { DEFAULT_TRAIL_SETTINGS } from './lib/trails/types';
-import { memoryIdb, storedValue, storeValue } from './memoryIdb.test-support';
+import {
+  memoryIdb,
+  storedValue,
+  storeValue,
+} from './data/memoryIdb.test-support';
 import { useAppState } from './useAppState';
 
-vi.mock('idb-keyval', () => import('./memoryIdb.test-support'));
+vi.mock('idb-keyval', () => import('./data/memoryIdb.test-support'));
 
 const shared = vi.hoisted(() => ({ take: vi.fn<() => Promise<File[]>>() }));
 vi.mock('./data/sharedFiles', () => ({ takeSharedFiles: shared.take }));

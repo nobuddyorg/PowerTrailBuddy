@@ -1,4 +1,4 @@
-// An in-memory idb-keyval for tests of the app above data/: `vi.mock('idb-keyval', () => import('./memoryIdb.test-support'))`.
+// The one in-memory idb-keyval, for tests of data/ and of the app above it: `vi.mock('idb-keyval', () => import('./data/memoryIdb.test-support'))`.
 
 /** Every store's values by key, and switches that make reads or writes fail as a broken or full disk would. */
 export const memoryIdb = {
@@ -11,6 +11,8 @@ export const memoryIdb = {
     this.refuseWrites = false;
   },
 };
+
+const APP_STORE = 'powertrailbuddy/state';
 
 const key = (store: unknown, name: string) => `${String(store)}:${name}`;
 
@@ -39,16 +41,17 @@ export async function getMany(names: string[], store: unknown) {
   return Promise.all(names.map((name) => get(name, store)));
 }
 
-export function keys(store: unknown): Promise<string[]> {
-  if (memoryIdb.refuseReads) {
-    return Promise.reject(new DOMException('broken', 'UnknownError'));
-  }
+function namesIn(store: unknown): string[] {
   const prefix = key(store, '');
-  return Promise.resolve(
-    [...memoryIdb.values.keys()]
-      .filter((name) => name.startsWith(prefix))
-      .map((name) => name.slice(prefix.length)),
-  );
+  return [...memoryIdb.values.keys()]
+    .filter((name) => name.startsWith(prefix))
+    .map((name) => name.slice(prefix.length));
+}
+
+export function keys(store: unknown): Promise<string[]> {
+  return memoryIdb.refuseReads
+    ? Promise.reject(new DOMException('broken', 'UnknownError'))
+    : Promise.resolve(namesIn(store));
 }
 
 export function set(name: string, value: unknown, store: unknown) {
@@ -83,19 +86,20 @@ export function delMany(names: string[], store: unknown) {
 }
 
 export function clear(store: unknown) {
-  return write(() => {
-    for (const name of [...memoryIdb.values.keys()]) {
-      if (name.startsWith(key(store, ''))) memoryIdb.values.delete(name);
-    }
-  });
+  return delMany(namesIn(store), store);
 }
 
 /** What the app stored under `name`, as it would read it back. */
 export function storedValue(name: string): unknown {
-  return memoryIdb.values.get(key('powertrailbuddy/state', name));
+  return memoryIdb.values.get(key(APP_STORE, name));
 }
 
-/** Puts a value in place before the app loads, as an earlier session would have left it. */
+/** The keys of everything the app stored. */
+export function storedKeys(): string[] {
+  return namesIn(APP_STORE);
+}
+
+/** Puts a value in place, as an earlier session or another window would have left it. */
 export function storeValue(name: string, value: unknown): void {
-  memoryIdb.values.set(key('powertrailbuddy/state', name), value);
+  memoryIdb.values.set(key(APP_STORE, name), value);
 }
