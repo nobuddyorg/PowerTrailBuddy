@@ -17,6 +17,7 @@ interface DataDialog {
     open(): Promise<void>;
     removeQuery(query: string): Promise<void>;
     saveFieldNotes(): Promise<Download>;
+    startImport(files: FilePayload[]): Promise<void>;
     writeLogText(text: string): Promise<void>;
   };
   locators: {
@@ -75,6 +76,11 @@ export function initDataDialog(page: Page): DataDialog {
     queries: root.getByTestId('stored-query'),
   };
   const confirm = page.getByTestId('confirm-dialog');
+  // The dialog closes as the import starts.
+  const startImport = async (files: FilePayload[]) => {
+    await locators.importInput.setInputFiles(files);
+    await expect(root).toBeHidden();
+  };
   const interactions = {
     // Answers the confirmation too: an action spanning two dialogs belongs to the one that starts it.
     clearAll: async () => {
@@ -87,10 +93,10 @@ export function initDataDialog(page: Page): DataDialog {
       await locators.buttons.close.click();
       await expect(root).toBeHidden();
     },
-    // The dialog closes as the import starts; the summary is the import's own postcondition.
+    startImport,
+    // The summary is the import's own postcondition.
     importFiles: async (files: FilePayload[]) => {
-      await locators.importInput.setInputFiles(files);
-      await expect(root).toBeHidden();
+      await startImport(files);
       await expect(page.getByTestId('import-summary')).toBeVisible();
     },
     // Like clearAll: the confirmation belongs to the action.

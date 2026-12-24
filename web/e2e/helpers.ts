@@ -233,6 +233,24 @@ export const SW_ONLY_IN_CHROMIUM =
 export const WORKER_MAP_ONLY_IN_CHROMIUM =
   'a moving map under the service worker is only routed in Chromium';
 
+/** Makes every file the page reads from now on wait, as a large one would, until the returned function is called. */
+export async function holdFileReads(page: Page): Promise<() => Promise<void>> {
+  await page.evaluate(() => {
+    const read = Blob.prototype.arrayBuffer;
+    const released = new Promise((resolve) => {
+      window.addEventListener('release-file-reads', resolve, { once: true });
+    });
+    Blob.prototype.arrayBuffer = async function (this: Blob) {
+      await released;
+      return read.call(this);
+    };
+  });
+  return () =>
+    page.evaluate(() => {
+      window.dispatchEvent(new Event('release-file-reads'));
+    });
+}
+
 /** Stops the page's clock at `isoMoment` for every later page load; timers keep running. */
 export async function setClock(page: Page, isoMoment: string) {
   await page.clock.setFixedTime(isoMoment);

@@ -20,7 +20,7 @@ function reason(t: Translate, error: ImportFileError): string {
   }
 }
 
-interface ImportSummaryProps {
+export interface ImportSummaryProps {
   summary: Summary;
   onDismiss: () => void;
 }
@@ -49,7 +49,6 @@ export function ImportSummary({ summary, onDismiss }: ImportSummaryProps) {
 
   return (
     <div
-      role="status"
       data-testid="import-summary"
       className="flex items-start justify-between gap-2 border-b border-primary/20 bg-primary-soft px-4 py-1 text-sm text-primary-strong"
     >

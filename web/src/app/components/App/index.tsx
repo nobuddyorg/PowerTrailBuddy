@@ -13,7 +13,7 @@ import { CacheMarksProvider } from '../CacheDetails/marks';
 import { DataDialog } from '../DataDialog';
 import { EmptyState } from '../EmptyState';
 import { Header } from '../Header';
-import { ImportSummary } from '../ImportSummary';
+import { ImportStatus } from '../ImportStatus';
 import { MainView } from '../MainView';
 import { ErrorNotice } from '../Notice';
 import { SettingsDialog } from '../SettingsDialog';
@@ -154,12 +154,12 @@ function Shell() {
         {app.error && (
           <ErrorNotice error={app.error} onDismiss={app.dismissError} />
         )}
-        {app.lastImport && (
-          <ImportSummary
-            summary={app.lastImport}
-            onDismiss={app.dismissImport}
-          />
-        )}
+        <ImportStatus
+          // The first screen's own button says that an import runs.
+          showProgress={app.importing && (walking || app.caches.length > 0)}
+          summary={app.importing ? undefined : app.lastImport}
+          onDismiss={app.dismissImport}
+        />
         <main
           id="main-content"
           className="relative flex min-h-0 flex-1 flex-col"

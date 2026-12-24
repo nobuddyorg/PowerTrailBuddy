@@ -63,7 +63,8 @@ and why it refused a file:
 
 A cache whose coordinates or rating the app cannot use is left out, and the
 summary says how many were. Some apps export a cache they never fully loaded
-with a difficulty of 0: load it there and export again.
+with a difficulty of 0: load it there and export again. While a further import
+is read, **Importing…** stands at the top of the map.
 
 Importing again adds to what is already there: a cache imported twice is
 kept once, the newer file's details winning. A newer run of the same Pocket

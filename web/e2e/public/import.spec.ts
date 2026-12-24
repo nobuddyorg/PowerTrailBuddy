@@ -1,5 +1,6 @@
 import { expect, test } from '../fixture';
 
+import { holdFileReads } from '../helpers';
 import {
   ALL_CACHES,
   gpxFile,
@@ -78,6 +79,27 @@ test.describe('importing a Pocket Query', () => {
     await expect(app.home.locators.skippedCaches).toHaveText(
       '2 caches were left out: no usable coordinates or rating.',
     );
+  });
+
+  test('says over the map that a further import is running, until its summary', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([gpxFile('long.gpx', LONG_TRAIL)]);
+    const release = await holdFileReads(page);
+
+    await app.data.do.open();
+    await app.data.do.startImport([gpxFile('quick.gpx', QUICK_TRAIL)]);
+
+    await expect(app.home.locators.importProgress).toHaveText('Importing…');
+    await expect(app.home.locators.importSummary).toBeHidden();
+    await release();
+    await expect(app.home.locators.importSummary).toContainText(
+      `Imported ${QUICK_TRAIL.length} caches from 1 file.`,
+    );
+    await expect(app.home.locators.importProgress).toBeHidden();
   });
 
   test('reads a query a phone saved under another extension, and knows it again', async ({
