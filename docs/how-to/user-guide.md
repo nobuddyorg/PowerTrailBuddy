@@ -200,7 +200,8 @@ other, and count in its progress and field notes.
 - The reverse button turns the rest of the walk around.
 - **Finish** ends early; **Resume walk** goes on.
 - The map keeps you and the next cache in view. Drag or zoom it and it stays
-  where you put it; the target button follows you again.
+  where you put it, also as you log caches; the target button follows you
+  again.
 
 The screen stays on while you walk, and the walk is saved as you go: reopen
 the app to continue. If a newer Pocket Query you import during the walk no

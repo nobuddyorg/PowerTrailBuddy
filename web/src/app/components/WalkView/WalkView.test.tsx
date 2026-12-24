@@ -350,19 +350,33 @@ describe('the map', () => {
     expect(mapStub.props?.guideLine).toEqual([]);
   });
 
-  it('leaves the caches outside alone when an outcome is recorded, taken back or the walk turned', () => {
+  it('leaves the view and the caches outside alone when an outcome is recorded, taken back or the walk turned', () => {
     const started = walkWith();
     const { rerenderWith } = renderWalk({ walk: started });
     const before = mapStub.props;
+    expect(before?.frame?.points).toEqual(CACHES);
     const recorded = (['found', 'dnf', 'skipped'] as const).map((outcome) =>
       recordOutcome(started, 'GCWALK1', outcome, STARTED),
     );
     for (const walk of [...recorded, undoLast(recorded[0])]) {
       rerenderWith({ walk });
+      expect(mapStub.props?.frame).toBe(before?.frame);
       expect(mapStub.props?.background).toBe(before?.background);
     }
     rerenderWith({ walk: reverseWalk(started) });
-    expect(mapStub.props?.background).toEqual(before?.background);
+    expect(mapStub.props?.frame).toBe(before?.frame);
+  });
+
+  it('frames the whole walk again when it ends, and when it goes on', () => {
+    renderWalk();
+    const opened = mapStub.props?.frame;
+    fireEvent.click(button('Finish'));
+    const ended = mapStub.props?.frame;
+    expect(ended).not.toBe(opened);
+    expect(ended?.points).toEqual(CACHES);
+    fireEvent.click(button('Resume walk'));
+    expect(mapStub.props?.frame).not.toBe(ended);
+    expect(mapStub.props?.frame?.points).toEqual(CACHES);
   });
 });
 

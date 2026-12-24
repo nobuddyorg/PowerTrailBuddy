@@ -22,7 +22,7 @@ import { useWakeLock } from '../../useWakeLock';
 import { Icon } from '../Icon';
 import MapView from '../Map';
 import { walkBackground, walkContent } from '../Map/content';
-import type { MapPosition } from '../Map/types';
+import type { MapFrame, MapPosition } from '../Map/types';
 import { useMapLabels } from '../Map/useMapLabels';
 import { MapControls } from '../MainView/MapControls';
 import { buttonClasses } from '../ui/classes';
@@ -129,11 +129,16 @@ export function WalkView(props: WalkViewProps) {
     () => (position && target ? [position, target] : []),
     [position, target],
   );
-  // Framed again when the walk ends, as following stops then.
-  const frame = useMemo(
-    () => ({ id: done ? 1 : 0, points: walkCaches }),
-    [walkCaches, done],
-  );
+  const [frame, setFrame] = useState<MapFrame>(() => ({
+    id: 0,
+    points: walkCaches,
+  }));
+  const [framedDone, setFramedDone] = useState(done);
+  // Framed again when the walk ends, as following stops then, and when it goes on; never by a record, which would undo a view set by hand.
+  if (framedDone !== done) {
+    setFramedDone(done);
+    setFrame((current) => ({ id: current.id + 1, points: walkCaches }));
+  }
   const follow = useMemo(
     () => (following && position && target ? [position, target] : []),
     [following, position, target],

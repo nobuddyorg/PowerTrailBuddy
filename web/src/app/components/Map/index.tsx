@@ -77,11 +77,13 @@ export default function MapView({
   const labelsRef = useRef(labels);
   const callbacks = useRef({ onSelectTrail, onSelectCache, onUserPan });
   const coveredRef = useRef(coveredBottom);
+  const followRef = useRef(follow);
   const markersRef = useRef({ background, content });
 
   useEffect(() => {
     callbacks.current = { onSelectTrail, onSelectCache, onUserPan };
     coveredRef.current = coveredBottom;
+    followRef.current = follow;
     markersRef.current = { background, content };
   });
 
@@ -280,6 +282,8 @@ export default function MapView({
     const { L, map } = loaded;
     // A fit against a container Leaflet has not measured yet frames the wrong box.
     map.invalidateSize();
+    // The follow fit below runs in the same commit, and this fit's zoom animation would outlast it.
+    if (followRef.current.length > 0) return;
     const covered = map.getSize().y * coveredRef.current;
     map.fitBounds(L.latLngBounds(frame.points.map(toLatLng)), {
       paddingTopLeft: [EDGE_PADDING, EDGE_PADDING],

@@ -165,6 +165,28 @@ test.describe('walking a trail', () => {
     await moveDevice(context, offset(-100));
     await expect(app.walk.locators.distance).toHaveText('100 m');
     expect(await app.map.settledZoom()).toBe(zoomed);
+
+    await app.walk.do.found();
+    await expect(app.walk.locators.progress).toHaveText('1/11');
+    expect(await app.map.settledZoom()).toBe(zoomed);
+  });
+
+  test('keeps close on the walker and the next cache when one is done, with no new position', async ({
+    on,
+    page,
+    context,
+  }) => {
+    const app = on(page);
+    await app.trail.do.startAtNearestEnd();
+    await moveDevice(context, offset(5));
+    await expect(app.walk.locators.close).toBeVisible();
+
+    // Standing at the first cache, 60 m from the second.
+    await app.walk.do.skip();
+
+    await expect(app.walk.locators.targetCode).toHaveText(codes[1]);
+    // The whole walk fits the map at level 16 at the closest.
+    expect(await app.map.settledZoom()).toBeGreaterThanOrEqual(17);
   });
 
   test('can start at any cache of the trail', async ({ on, page }) => {
