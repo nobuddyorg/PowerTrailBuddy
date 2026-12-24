@@ -407,6 +407,40 @@ describe('a window whose writes were refused', () => {
 
     expect(app.current.caches).toHaveLength(6);
   });
+
+  it('keeps that import when a query is removed to make room, and at the next import', async () => {
+    const { first: app } = await openWithTwoQueries();
+    memoryIdb.refuseWrites = true;
+    await act(() =>
+      app.current.importFiles([pqFile(makeCaches(3, 'GCNEW'), 'new.gpx')]),
+    );
+    memoryIdb.refuseWrites = false;
+
+    await act(() => app.current.removeQuery('old'));
+    const codes = () => app.current.caches.map((cache) => cache.code);
+    const kept = ['GCKEPT1', 'GCKEPT2', 'GCNEW1', 'GCNEW2', 'GCNEW3'];
+    expect(codes()).toEqual(kept);
+    expect(storedValue('caches')).toHaveLength(2);
+
+    const more = pqFile(makeCaches(1, 'GCMORE'), 'more.gpx');
+    await act(() => app.current.importFiles([more]));
+    expect(codes()).toEqual([...kept, 'GCMORE1']);
+    expect(storedValue('caches')).toHaveLength(3);
+  });
+
+  it('shows what is stored again after that import was cleared', async () => {
+    const { first, second } = await openWithTwoQueries();
+    memoryIdb.refuseWrites = true;
+    await act(() => first.current.importFiles([pqFile(CACHES, 'new.gpx')]));
+    memoryIdb.refuseWrites = false;
+    await act(() => first.current.clearData());
+    await act(() => second.current.importFiles([pqFile(CACHES, 'new.gpx')]));
+
+    const more = pqFile(makeCaches(1, 'GCMORE'), 'more.gpx');
+    await act(() => first.current.importFiles([more]));
+
+    expect(first.current.caches).toHaveLength(7);
+  });
 });
 
 // The installed app and a browser tab each hold their own copy; what either does must survive a reload.

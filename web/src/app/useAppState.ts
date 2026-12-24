@@ -25,7 +25,11 @@ import {
 import type { DataCore, StoredData } from './dataCore';
 import { withBasePath } from './env';
 import { importFiles, type ImportedFile } from './lib/geocache/importFiles';
-import { mergeCaches } from './lib/geocache/mergeCaches';
+import {
+  mergeCaches,
+  type IncomingCaches,
+  type MergedCaches,
+} from './lib/geocache/mergeCaches';
 import { SAMPLE_SOURCES } from './lib/geocache/sample';
 import {
   isSharedLaunch,
@@ -117,6 +121,8 @@ export function useAppState() {
   // The latest data for actions that derive the next value and also store it, outside a state updater.
   const dataRef = useRef(data);
   const matchesStorageRef = useRef(false);
+  // Whether an import was refused, so that only this window has its caches.
+  const importUnsavedRef = useRef(false);
 
   const update = useCallback((next: Partial<StoredData>) => {
     dataRef.current = { ...dataRef.current, ...next };
@@ -147,6 +153,17 @@ export function useAppState() {
     onFailure: useCallback(() => setError('load-failed'), []),
   });
 
+  // Merged into what is stored, not this window's copy, which another open window may have outdated.
+  const mergeStored = useCallback(
+    async (incoming: IncomingCaches): Promise<MergedCaches> => {
+      const merged = await mergeIntoStoredCaches(incoming);
+      return importUnsavedRef.current
+        ? mergeCaches(dataRef.current.caches, incoming)
+        : merged;
+    },
+    [],
+  );
+
   /** Whether the import was stored, and not only shown. */
   const importSelected = useCallback(
     async (files: readonly File[]): Promise<boolean> => {
@@ -157,11 +174,9 @@ export function useAppState() {
       setLastImport(undefined);
       try {
         const result = await importFiles(files);
-        // Merged into what is stored, not this window's copy, which another open window may have outdated.
-        const { caches, removedCount } = await mergeIntoStoredCaches(
-          result,
-        ).catch(() => {
+        const { caches, removedCount } = await mergeStored(result).catch(() => {
           stored = false;
+          importUnsavedRef.current = true;
           reportUnsaved();
           return mergeCaches(dataRef.current.caches, result);
         });
@@ -185,7 +200,7 @@ export function useAppState() {
       }
       return stored;
     },
-    [persist, reportUnsaved, update],
+    [mergeStored, persist, reportUnsaved, update],
   );
 
   const importOwnFiles = useCallback(
@@ -267,7 +282,7 @@ export function useAppState() {
   const removeQuery = useCallback(
     async (source: string) => {
       try {
-        const { caches } = await mergeIntoStoredCaches({
+        const { caches } = await mergeStored({
           caches: [],
           sources: [source],
         });
@@ -282,12 +297,13 @@ export function useAppState() {
         setError('save-failed');
       }
     },
-    [persist, update],
+    [mergeStored, persist, update],
   );
 
   const clearData = useCallback(async () => {
     try {
       await clearAllData();
+      importUnsavedRef.current = false;
       update(EMPTY_DATA);
       setLastImport(undefined);
     } catch {
