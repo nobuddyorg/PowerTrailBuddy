@@ -81,11 +81,10 @@ export function TrailDetail({
   );
   const walk = useMemo(
     () =>
-      withPickups(
-        trail,
-        pickups.filter((pickup) => added.has(pickup.cache.code)),
-        pickupInput,
-      ),
+      withPickups(trail, {
+        ...pickupInput,
+        pickups: pickups.filter((pickup) => added.has(pickup.cache.code)),
+      }),
     [trail, pickups, added, pickupInput],
   );
   const toggle = (code: string) => {

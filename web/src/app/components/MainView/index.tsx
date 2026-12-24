@@ -7,10 +7,7 @@ import type { Geocache } from '../../lib/geocache/types';
 import type { PickupInput } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
 import type { WalkingDistances } from '../../lib/trails/walkingDistances';
-import {
-  followTrail,
-  type FollowedTrail,
-} from '../../lib/ui-logic/followTrail';
+import { followTrail } from '../../lib/ui-logic/followTrail';
 import { pickHeading } from '../../lib/ui-logic/heading';
 import { SNAP_FRACTION, type SheetSnap } from '../../lib/ui-logic/sheet';
 import { arrangeTrails } from '../../lib/ui-logic/trailCards';
@@ -94,14 +91,14 @@ export function MainView({
     }));
   }
 
-  const view = panel.view;
+  const { view, openedTrail } = panel;
   const { plan, changePlan } = useTrailPlans(view);
-  const opened = useMemo<FollowedTrail>(
-    () =>
-      view.kind === 'trail' ? followTrail(trails, view) : { kind: 'gone' },
-    [trails, view],
+  const opened = useMemo(
+    () => followTrail(trails, openedTrail),
+    [trails, openedTrail],
   );
-  const selectedTrailId = opened.kind === 'open' ? opened.trail.id : '';
+  const openedId = opened.kind === 'open' ? opened.trail.id : '';
+  const selectedTrailId = view.kind === 'trail' ? openedId : '';
   const focusCode = view.kind === 'cache' ? view.code : '';
 
   const content = useMemo(
@@ -180,13 +177,11 @@ export function MainView({
   const selectTrail = (trailId: string) => {
     const trail = trails.find((each) => each.id === trailId);
     if (!trail) return;
-    // The trail shown already, under the id it has now: opening it anew would drop its plan.
-    if (trailId !== selectedTrailId)
-      panel.open({
-        kind: 'trail',
-        trailId,
-        codes: trail.caches.map((cache) => cache.code),
-      });
+    const codes = trail.caches.map((cache) => cache.code);
+    // The trail opened already keeps the view it was opened with, and so its plan, whatever its id is now.
+    panel.open(
+      trailId === openedId ? openedTrail : { kind: 'trail', trailId, codes },
+    );
     showAndFrame(trail.caches);
   };
 

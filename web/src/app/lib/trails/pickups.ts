@@ -197,11 +197,14 @@ export function pickupsFor(trail: Trail, input: PickupInput): Pickup[] {
 /** The trail's walk with every pickup fetched, placed one after the other; together they often add less than their single detours. */
 export function withPickups(
   trail: Trail,
-  pickups: readonly Pickup[],
   {
+    pickups,
     settings,
     walkingDistances,
-  }: Pick<PickupInput, 'settings' | 'walkingDistances'>,
+  }: { pickups: readonly Pickup[] } & Pick<
+    PickupInput,
+    'settings' | 'walkingDistances'
+  >,
 ): WalkWithPickups {
   const legMeters = legMetersFor(walkingDistances, settings.detourFactor);
   const fetched = nothingFetched(trail);

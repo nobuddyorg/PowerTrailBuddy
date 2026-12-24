@@ -175,6 +175,18 @@ describe('what was chosen for a trail', () => {
     expect(pressed()).toEqual(['true', 'true']);
   });
 
+  it('is still chosen when the trail is opened again from one of its caches', () => {
+    const { rerenderWith } = renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    choose();
+    rerenderWith([CONTINUED, OTHER]);
+    press(button('map cache GCONE3'));
+    expect(selectedLines()).toEqual([]);
+    press(screen.getByTestId('cache-trail'));
+    expect(rows()).toHaveLength(3);
+    expect(pressed()).toEqual(['true', 'true']);
+  });
+
   it('belongs to that trail alone', () => {
     renderMain();
     press(button('map trail GCONE1-4'));

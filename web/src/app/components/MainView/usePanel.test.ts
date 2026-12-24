@@ -42,6 +42,16 @@ describe('usePanel', () => {
     expect(result.current.view).toEqual(trailView('b'));
   });
 
+  it('knows the trail under a cache, and none before one is opened', () => {
+    const { result } = renderHook(() => usePanel());
+    expect(result.current.openedTrail).toMatchObject({ codes: [] });
+    act(() => result.current.open(trailView('a')));
+    act(() => result.current.open({ kind: 'cache', code: 'GC1' }));
+    expect(result.current.openedTrail).toEqual(trailView('a'));
+    act(() => result.current.open(trailView('b')));
+    expect(result.current.openedTrail).toEqual(trailView('b'));
+  });
+
   it('keeps the same view opened twice as one entry', () => {
     const { result } = renderHook(() => usePanel());
     for (const view of [

@@ -371,8 +371,8 @@ never below 0, and its minutes `walkMinutes` of that and one cache; one with
 no path on to the trail's next cache is left out. Only pairs the trail search
 asked for are known: a cache a setting leaves out is never sent to the router,
 so it stays on the estimate and can be offered across a barrier. Sorted by the
-trail position of `nearCode`, then detour, then code. `withPickups(trail,
-pickups, { settings, walkingDistances })` → `{ caches, detourMeters,
+trail position of `nearCode`, then detour, then code. `withPickups(trail, {
+pickups, settings, walkingDistances })` → `{ caches, detourMeters,
 detourMinutes }`: each pickup in turn joins the gap after or before its
 `nearCode`, at the place that adds least by the same legs (after it unless
 before saves more than a metre), so the trail keeps its order and both its
@@ -390,10 +390,10 @@ it was opened. `followTrail(trails, { trailId, codes })` →
 id, else the one holding the most of `codes` (the best ranked on a tie), as
 long as they are at least half of the caches it was opened with or half of
 that trail's own. `MainView` resolves it once for the map's selection and the
-panel. Opening the trail shown, by its line on the map, only frames it. The
-direction and the pickups chosen (`useTrailPlans`) belong to the id the trail
-was opened under: they survive those changes and a look at a cache, and are
-forgotten back at the list.
+panel. Opening the same trail again, by its line on the map or from one of its
+caches, keeps the id and codes it was opened with. The direction and the
+pickups chosen (`useTrailPlans`) belong to that id: they survive those changes
+and a look at a cache, and are forgotten back at the list.
 
 ### `lib/ui-logic/daylight.ts`
 

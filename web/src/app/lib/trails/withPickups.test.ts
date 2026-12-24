@@ -45,14 +45,14 @@ const walkWith = (...caches: ReturnType<typeof at>[]) => {
     }),
   );
   expect(chosen).toHaveLength(caches.length);
-  return withPickups(trail, chosen, estimated);
+  return withPickups(trail, { ...estimated, pickups: chosen });
 };
 const codes = (walk: { caches: readonly { code: string }[] }) =>
   walk.caches.map((cache) => cache.code.replace('GCW', ''));
 
 describe('withPickups', () => {
   it('leaves the trail as it is without pickups', () => {
-    expect(withPickups(trail, [], estimated)).toEqual({
+    expect(withPickups(trail, { ...estimated, pickups: [] })).toEqual({
       caches: trailCaches,
       detourMeters: 0,
       detourMinutes: 0,
@@ -142,7 +142,8 @@ describe('withPickups', () => {
       detourMinutes: 0,
     };
     const routed = (...legs: [number, number][]) =>
-      withPickups(trail, [pickup], {
+      withPickups(trail, {
+        pickups: [pickup],
         settings,
         walkingDistances: new Map(
           legs.map(([index, meters]) => [
@@ -161,7 +162,8 @@ describe('withPickups', () => {
       const [, west, near, east] = trailCaches;
       const slotWith = (metersToWest: number) =>
         codes(
-          withPickups(trail, [pickup], {
+          withPickups(trail, {
+            pickups: [pickup],
             settings,
             walkingDistances: new Map([
               [pairKey(west, near), 260],
@@ -210,11 +212,14 @@ describe('withPickups', () => {
       });
       expect(offered).toHaveLength(10);
       for (const single of offered) {
-        const walk = withPickups(winding, [single], estimated);
+        const walk = withPickups(winding, { ...estimated, pickups: [single] });
         expect(walk.detourMeters).toBeCloseTo(single.detourMeters, 6);
         expect(walk.detourMinutes).toBeCloseTo(single.detourMinutes, 6);
       }
-      const { caches } = withPickups(winding, offered, estimated);
+      const { caches } = withPickups(winding, {
+        ...estimated,
+        pickups: offered,
+      });
       expect(caches).toHaveLength(40);
       expect(caches.filter((cache) => chain.includes(cache))).toEqual(chain);
       expect([caches[0], caches.at(-1)]).toEqual([chain[0], chain.at(-1)]);
