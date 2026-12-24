@@ -63,6 +63,11 @@
     "sampleFailed": "The sample data could not be loaded. Are you offline?",
     "shareEmpty": "No file arrived from the share. Share a Pocket Query .zip or .gpx of at most 100 MB and 20 files, or import it here."
   },
+  "crash": {
+    "title": "Something went wrong",
+    "message": "This view could not be shown. What was saved on this device is still there: your caches, marks and any walk in progress.",
+    "reload": "Reload"
+  },
   "main": {
     "cacheCount": "{count} caches imported",
     "cacheCount_one": "{count} cache imported"

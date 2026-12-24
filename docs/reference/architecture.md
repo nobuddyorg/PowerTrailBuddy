@@ -40,7 +40,7 @@ All paths relative to `web/src/app/`.
 | `components/`     | React UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `lib/`, `data/`, `i18n/`      |
 | `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails and a walk into markers, lines and badges; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits                                                                                                                                                                                                                                                                   | `leaflet`, `lib/`             |
 | `i18n/`           | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json`                                                                                                                                                                                                                                                                                                                                                                                                  | `data/browserStorage.ts` only |
-| top level         | `layout.tsx`, `page.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (state and actions; types in `dataCore.ts`), `useStorageRefresh.ts`, the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps routed distances), `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css`                    | anything above                |
+| top level         | `layout.tsx`, `page.tsx`, `error.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (state and actions; types in `dataCore.ts`), `useStorageRefresh.ts`, the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps routed distances), `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css`       | anything above                |
 
 `web/public/sw.js` is the service worker (a plain script, no bundler);
 `web/public/site.webmanifest` the manifest.
@@ -552,6 +552,12 @@ changed; it reads everything again when `last-import` differs, as after an
 import or Clear all data there. One that could not read its data at the start,
 or had a write refused, shows more than storage holds: it does not read again
 until it is reloaded, and stores its walk whole with the next outcome.
+
+**A render that throws** is caught by `error.tsx`, Next's error boundary around
+the page below the root layout: it says in the app's language that what was
+saved is still there and offers a reload, which reads storage again. Nothing
+is reported anywhere. An error in the root layout or `I18nProvider` still
+reaches Next's own page.
 
 ## Service worker
 

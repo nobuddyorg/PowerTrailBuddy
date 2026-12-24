@@ -230,6 +230,15 @@ export async function offerInstall(page: Page) {
   });
 }
 
+/** Makes every view that formats a number throw until the next page load, as an unforeseen value in the data would. */
+export async function breakNumberFormatting(page: Page) {
+  await page.evaluate(() => {
+    Intl.NumberFormat = function NumberFormat() {
+      throw new RangeError('broken on purpose');
+    } as unknown as typeof Intl.NumberFormat;
+  });
+}
+
 /** Goes back to a window left open; headless browsers never hide one behind another, so it is told that it is visible. */
 export async function lookAt(page: Page) {
   await page.bringToFront();

@@ -285,6 +285,10 @@ turned walking routes on. The kept map tiles stay: they are OpenStreetMap's
 pictures of the areas you viewed, and your browser's site settings remove
 them.
 
+If a view ever fails to open, the app says so and offers **Reload**. What was
+saved on this device is still there afterwards; nothing about the failure is
+sent anywhere.
+
 ## Install the app
 
 - **Android / Chrome**: **Settings** → **Install app**, shown while the

@@ -2,6 +2,7 @@ import { type Page } from '@playwright/test';
 
 import { initBottomSheet } from './bottom-sheet';
 import { initCacheDetails } from './cache-details';
+import { initCrashScreen } from './crash-screen';
 import { initDataDialog } from './data-dialog';
 import { initEmptyState } from './empty-state';
 import { initHome } from './home';
@@ -21,6 +22,9 @@ export function createPageTree(page: Page) {
     },
     get cache() {
       return initCacheDetails(page);
+    },
+    get crash() {
+      return initCrashScreen(page);
     },
     get data() {
       return initDataDialog(page);

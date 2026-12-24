@@ -63,6 +63,11 @@
     "sampleFailed": "Die Beispieldaten ließen sich nicht laden. Bist du offline?",
     "shareEmpty": "Beim Teilen ist keine Datei angekommen. Teile eine Pocket-Query-.zip oder -.gpx mit höchstens 100 MB und 20 Dateien, oder importiere sie hier."
   },
+  "crash": {
+    "title": "Etwas ist schiefgelaufen",
+    "message": "Diese Ansicht ließ sich nicht darstellen. Was auf diesem Gerät gespeichert wurde, ist noch da: deine Caches, Markierungen und eine laufende Tour.",
+    "reload": "Neu laden"
+  },
   "main": {
     "cacheCount": "{count} Caches importiert",
     "cacheCount_one": "{count} Cache importiert"
