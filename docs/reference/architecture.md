@@ -458,8 +458,8 @@ ones defaulted, numbers clamped and rounded), `saveSettings(settings)`,
 `updateIgnored(change)`, `loadWalk()`, `saveWalk(state | undefined)`,
 `loadPreferences()` (over `DEFAULT_PREFERENCES`), `savePreferences(p)`,
 `loadImportInfo()`, `saveImportInfo(info)`, `loadWalkingDistances()` (only
-string keys with non-negative or infinite metres), `saveWalkingDistances(map)`,
-`clearAllData()`. A stored walk,
+string keys with non-negative or infinite metres), `addWalkingDistances(entries)`
+(merged into the stored ones), `clearAllData()`. A stored walk,
 code list or preference in the wrong shape (an older build's included) is
 dropped rather than breaking the app; a refused write rejects, and the app
 shows a notice.
@@ -519,19 +519,18 @@ are forgotten first and a routing request in flight is cancelled
 to this table in the same change.
 
 **Two open instances** (the installed app and a browser tab) share this
-storage, each with its own copy in memory. So `caches`, `locally-found` and
-`ignored` are never written from that copy: an import is merged into the
-stored caches (`mergeIntoStoredCaches`), and a mark is applied to the stored
-codes (`updateLocallyFound`, `updateIgnored`, each given the change, such as
-"add this code"), each read, changed and written in one IndexedDB
+storage, each with its own copy in memory. So `caches`, `locally-found`,
+`ignored` and `walking-distances` are never written from that copy: an import
+is merged into the stored caches (`mergeIntoStoredCaches`), a mark is applied
+to the stored codes (`updateLocallyFound`, `updateIgnored`, each given the
+change, such as "add this code"), and new routed distances are added to the
+stored ones (`addWalkingDistances`), each read, changed and written in one IndexedDB
 transaction (idb-keyval's `update`). An import then also shows the other
 instance's imports; the other instance's marks show once the app is
 reopened. If the merge is refused, the import is merged into the copy in
 memory and the app shows the save notice. The other
 keys hold one value the user set as a whole (`settings`, `preferences`, the
 `walk`, `last-import`) and are written whole: the later write wins.
-`walking-distances` is written whole too; a pair one instance's write drops
-is only fetched again.
 
 ## Service worker
 

@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
   basePath: isProduction ? EXPORT_BASE_PATH : '',
   env: {
     NEXT_PUBLIC_BASE_PATH: isProduction ? EXPORT_BASE_PATH : '',
-    // Versions the service worker's cache: a new build, a new cache, and the old builds' caches deleted.
+    // Versions the service worker's cache: a new build, a new cache, and all but the replaced build's cache deleted.
     NEXT_PUBLIC_BUILD_ID: randomUUID(),
   },
   // Writes out/precache-manifest.json, which public/sw.js installs from, as the last step of every `next build`.
