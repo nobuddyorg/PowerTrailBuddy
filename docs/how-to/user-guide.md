@@ -229,7 +229,8 @@ Type a **log text** first if you want one: the same text goes on every log
 (line breaks become spaces, `"` becomes `'`), and it is not kept after the
 summary closes. **Export field notes** saves `geocache_visits.txt`; upload it on
 geocaching.com under **Drafts** (the link is beside the button) to log every
-visit at once. **Share** sends a short summary through your phone's share
+visit at once. Caches of other platforms come last in the file, and
+geocaching.com skips them. **Share** sends a short summary through your phone's share
 sheet. **Back to trails** ends the walk.
 
 ## Change the trail settings

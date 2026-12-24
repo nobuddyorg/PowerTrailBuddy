@@ -477,14 +477,16 @@ and a later import that brings the cache back puts it back in the walk.
 - `buildFieldNotes(entries, message)`: Geocaching.com's drafts format,
   `geocache_visits.txt`: UTF-16LE with a byte order mark, CRLF lines of
   `<code>,<YYYY-MM-DDTHH:MMZ>,<Found it|Didn't find it>,"<message>"`, UTC,
-  oldest first. Skipped caches are left out. The one optional `message` goes
+  geocaching.com's codes first, then other platforms', each group oldest
+  first: geocaching.com refuses a file whose first line is another platform's,
+  and skips such lines further down. Skipped caches are left out. The one optional `message` goes
   on every line, line breaks turned into spaces and `"` into `'`; it is typed
   in the walk summary or the data dialog and not stored.
 - `readFieldNotes(bytes)`: the way back, a `geocache_visits.txt` into
   `{ entries }`, or `{ problem, line }` with `problem` `'not-field-notes'`
   (line 0) or `'bad-line'` (the 1-based first line that is no entry). Only
   UTF-16LE with a byte order mark and lines of Found it / Didn't find it are
-  accepted. A log text already in the file is not read; saving again
+  accepted; codes of any platform are, as the app writes them. A log text already in the file is not read; saving again
   replaces it.
 
 ### `lib/geocache/health.ts`

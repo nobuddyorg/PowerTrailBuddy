@@ -11,7 +11,7 @@ const OUTCOMES: Readonly<Record<string, FieldNoteEntry['outcome']>> = {
 };
 
 const LINE =
-  /^(GC[0-9A-Z]+),(\d{4}-\d\d-\d\dT\d\d:\d\dZ),(Found it|Didn't find it),".*"$/;
+  /^([0-9A-Z][0-9A-Z-]*),(\d{4}-\d\d-\d\dT\d\d:\d\dZ),(Found it|Didn't find it),".*"$/;
 
 const NOT_FIELD_NOTES: FieldNotesReading = {
   problem: 'not-field-notes',
