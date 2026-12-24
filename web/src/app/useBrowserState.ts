@@ -51,6 +51,20 @@ export function useApplePlatform(): boolean {
   );
 }
 
+// WebKit's own property, not in the DOM typings; Safari on a Mac, which has no Home Screen, reports it too.
+const isUninstalledHomeScreenApp = () =>
+  (navigator as { standalone?: boolean }).standalone === false &&
+  navigator.maxTouchPoints > 0;
+
+/** Whether this is a browser tab on an iPhone or iPad, where only the Home Screen spares the app's data; the prerender assumes not. */
+export function useHomeScreenHint(): boolean {
+  return useSyncExternalStore(
+    subscribeNever,
+    isUninstalledHomeScreenApp,
+    () => false,
+  );
+}
+
 /** The current time in milliseconds, refreshed every `intervalMs` while active. */
 export function useNow(intervalMs: number, active: boolean): number {
   const [now, setNow] = useState(() => Date.now());

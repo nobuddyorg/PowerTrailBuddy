@@ -230,6 +230,14 @@ export async function offerInstall(page: Page) {
   });
 }
 
+/** What an iPhone's browser tab says of itself, for every later page load. */
+export async function pretendIPhoneTab(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: false });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+  });
+}
+
 /** Makes every view that formats a number throw until the next page load, as an unforeseen value in the data would. */
 export async function breakNumberFormatting(page: Page) {
   await page.evaluate(() => {

@@ -287,7 +287,8 @@
     "install": {
       "title": "App",
       "button": "App installieren",
-      "help": "Legt PowerTrailBuddy auf deinen Startbildschirm; dort öffnet es im Vollbild und funktioniert offline."
+      "help": "Legt PowerTrailBuddy auf deinen Startbildschirm; dort öffnet es im Vollbild und funktioniert offline.",
+      "homeScreen": "Wähle im Teilen-Menü deines Browsers „Zum Home-Bildschirm“. Safari löscht die Daten dieser App vielleicht, wenn du sie etwa eine Woche nicht benutzt; Apps auf dem Home-Bildschirm nimmt es davon aus. Dort startet die App leer, importiere deine Dateien also dort."
     }
   },
   "cacheType": {

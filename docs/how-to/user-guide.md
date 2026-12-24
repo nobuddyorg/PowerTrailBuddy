@@ -293,7 +293,11 @@ sent anywhere.
 
 - **Android / Chrome**: **Settings** → **Install app**, shown while the
   browser offers it; otherwise menu → **Install app**.
-- **iOS / Safari**: Share → **Add to Home Screen**.
+- **iOS / Safari**: Share → **Add to Home Screen**; **Settings** says so too.
+  Do this before you import. Safari may delete everything a website stored
+  (here your caches, your marks and a walk in progress) once you have not
+  opened it for about a week; apps on the Home Screen are exempt. The app
+  there starts empty, without what you imported in Safari, so import there.
 
 Installed, the app opens full screen and works offline once it has been
 loaded, with your trails and any walk in progress; an **Offline** badge shows

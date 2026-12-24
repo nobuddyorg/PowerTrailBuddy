@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixture';
-import { offerInstall } from '../helpers';
+import { offerInstall, pretendIPhoneTab } from '../helpers';
 
 async function loadManifest(page: Page) {
   await page.goto('');
@@ -119,5 +119,20 @@ test.describe('the installable app', () => {
     await app.settings.do.close();
     await app.settings.do.open();
     await expect(app.settings.locators.buttons.install).toBeHidden();
+  });
+
+  test('tells an iPhone user how to install, and only there', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.home.do.open();
+    await app.settings.do.open();
+    await expect(app.settings.locators.homeScreenHint).toBeHidden();
+
+    await pretendIPhoneTab(page);
+    await app.home.do.reload();
+    await app.settings.do.open();
+    await expect(app.settings.locators.homeScreenHint).toBeVisible();
   });
 });

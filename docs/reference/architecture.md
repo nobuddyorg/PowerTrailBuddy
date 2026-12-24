@@ -559,6 +559,13 @@ saved is still there and offers a reload, which reads storage again. Nothing
 is reported anywhere. An error in the root layout or `I18nProvider` still
 reaches Next's own page.
 
+Safari deletes what a website stored after seven days of use without a visit
+to that site, by WebKit's tracking prevention, whatever `persist()` answered;
+apps on the Home Screen are exempt. It never offers an install, so in a
+browser tab on an iPhone or iPad (`useHomeScreenHint` in `useBrowserState.ts`:
+`navigator.standalone` is `false` and there is a touch screen, which Macs
+lack) the settings explain **Add to Home Screen** instead.
+
 ## Service worker
 
 `web/public/sw.js`, registered by `useServiceWorker.ts` as

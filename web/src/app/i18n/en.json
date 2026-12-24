@@ -287,7 +287,8 @@
     "install": {
       "title": "App",
       "button": "Install app",
-      "help": "Puts PowerTrailBuddy on your home screen, where it opens full screen and works offline."
+      "help": "Puts PowerTrailBuddy on your home screen, where it opens full screen and works offline.",
+      "homeScreen": "In your browser's share menu, choose Add to Home Screen. Safari may delete this app's data once you have not used it for about a week; apps on the home screen are exempt. The app starts empty there, so import your files there."
     }
   },
   "cacheType": {
