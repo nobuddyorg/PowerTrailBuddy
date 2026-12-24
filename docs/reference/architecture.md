@@ -124,7 +124,8 @@ one in one log's free text no longer makes the whole query `not-xml`.
   `Waypoint|Parking Area`) is returned in `parkingAreas`.
 - Logs map to `RecentLog` types (`recentLogs.ts`, compared
   case-insensitively, `’` read as `'`) as in the table below. A log without a
-  readable date is dropped; logs of one day keep the file's order.
+  readable date, or with one no calendar has (`0000-00-00`, 30 February), is
+  dropped; logs of one day keep the file's order.
 - `groundspeak:type` maps to `CacheType`: `Traditional Cache` → traditional,
   `Multi-cache` → multi, `Unknown Cache` / `Mystery Cache` → mystery,
   `Letterbox Hybrid` → letterbox, `Wherigo Cache` → wherigo, `Earthcache` →

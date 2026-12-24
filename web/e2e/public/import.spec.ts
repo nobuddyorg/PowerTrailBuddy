@@ -108,6 +108,28 @@ test.describe('importing a Pocket Query', () => {
     await expect(app.trails.locators.count).toHaveText('2 trails');
   });
 
+  // Some exporters write a placeholder date; showing one used to take the whole app down.
+  test('opens a cache whose file holds a log with an impossible date', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    const logs = [
+      { type: 'Write note', date: '0000-00-00T00:00:00' },
+      { type: 'Found it', date: '2026-09-01T00:00:00Z' },
+    ];
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([
+      gpxFile('9876543.gpx', [{ ...QUICK_TRAIL[0], logs }]),
+    ]);
+
+    await app.trails.do.search(QUICK_TRAIL[0].code);
+    await app.trails.do.openSearchResult();
+
+    await expect(app.cache.locators.recentLogs).toHaveCount(1);
+    await expect(app.cache.locators.recentLogs).toContainText('Found it');
+  });
+
   test('tries the app out on the bundled sample data', async ({ on, page }) => {
     const app = on(page);
     await app.home.do.open();
