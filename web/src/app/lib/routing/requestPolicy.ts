@@ -123,7 +123,7 @@ export function nextRequestDelay(
   return Math.max(0, earliest - now);
 }
 
-/** The route status: off wins, then a failure, then nothing left, stored or not, then the cap. */
+/** The route status: off wins, then nothing left, stored or not, then a failure, then the cap. */
 export function checkOf({
   enabled,
   failures,
@@ -140,8 +140,8 @@ export function checkOf({
   requestCount: number;
 }): RouteCheck {
   if (!enabled) return { status: 'off' };
-  if (failures > 0) return { status: 'failed' };
   if (remaining === 0) return { status: unsaved ? 'unsaved' : 'done' };
+  if (failures > 0) return { status: 'failed' };
   if (!belowRequestCap(requestCount)) return { status: 'limited' };
   return { status: 'checking', remaining };
 }

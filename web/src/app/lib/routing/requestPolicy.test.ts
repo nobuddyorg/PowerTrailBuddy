@@ -207,16 +207,10 @@ describe('checkOf', () => {
     ).toEqual({ status: 'off' });
   });
 
-  it('puts a failure before being done or limited', () => {
-    expect(
-      checkOf({
-        ...checking,
-        failures: 1,
-        unsaved: true,
-        remaining: 0,
-        requestCount: MAX_REQUESTS,
-      }),
-    ).toEqual({ status: 'failed' });
+  it('puts a failure before being limited, as long as anything is left to ask', () => {
+    const failed = { ...checking, failures: 1, requestCount: MAX_REQUESTS };
+    expect(checkOf(failed)).toEqual({ status: 'failed' });
+    expect(checkOf({ ...failed, remaining: 0 })).toEqual({ status: 'done' });
   });
 
   it('is done with nothing left, even at the cap', () => {

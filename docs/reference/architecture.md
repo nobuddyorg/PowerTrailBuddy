@@ -40,7 +40,7 @@ All paths relative to `web/src/app/`.
 | `components/`     | React UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `lib/`, `data/`, `i18n/`      |
 | `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails and a walk into markers, lines and badges; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits                                                                                                                                                                                                                                                                   | `leaflet`, `lib/`             |
 | `i18n/`           | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json`                                                                                                                                                                                                                                                                                                                                                                                                  | `data/browserStorage.ts` only |
-| top level         | `layout.tsx`, `page.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (the state and its actions; shared types in `dataCore.ts`), the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps routed distances while walking routes are on), `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css` | anything above                |
+| top level         | `layout.tsx`, `page.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (the state and its actions; shared types in `dataCore.ts`), the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps all routed distances), `useHeldDuringWalk.ts`, `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css` | anything above                |
 
 `web/public/sw.js` is the service worker (a plain script, no bundler);
 `web/public/site.webmanifest` the manifest.
@@ -367,7 +367,7 @@ caches. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
   `nextRequest({ mayRequest, planned, batches, current })` (none once
   requests must stop; the current one while the plan is behind its input;
   else the first batch, named by its `tableUrl`), and `checkOf` (`off`, then
-  `failed`, then `done` or `unsaved`, then `limited`, else `checking`).
+  `done` or `unsaved`, then `failed`, then `limited`, else `checking`).
 - `tableUrl(caches)` and `parseTable(caches, body)` (`osrmTable.ts`):
   `https://routing.openstreetmap.de/routed-foot/table/v1/foot/<lon,lat;…>?annotations=distance&generate_hints=false`
   (six decimals); every pair of the answer's metre matrix, the longer of
@@ -507,8 +507,9 @@ no other is sent meanwhile; only turning routes off, leaving the page or
 `clear()` aborts it. `walkingDistances` is empty while off.
 `check` is `off`, `checking` (with the batches left), `done`, `limited` (the
 cap was reached), `failed` or `unsaved`; it stays `off` until a plan with
-routes on exists. `failed` stands from a failed request until one is answered:
-the same batch is tried again after 5, 20 and 80 s, then no more, until routes
+routes on exists. `failed` stands from a failed request until one is answered
+or nothing is left to ask: the same batch is tried again after 5, 20 and 80 s,
+then no more, until routes
 are turned off and on or the browser is back online. Every try counts towards
 the cap, and a readable `Retry-After` is waited out whatever starts the next
 try. The store is only a cache here: if it cannot be read or written, all is

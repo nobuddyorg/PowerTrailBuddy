@@ -488,6 +488,19 @@ describe('useWalkingDistances after a failure', () => {
     expect(gaps()[1]).toBeLessThan(2000);
   });
 
+  it('is done again once the caches it failed for are gone', async () => {
+    const { result, rerender } = renderRoutes();
+    await elapse(500);
+    answerWith(vi.fn(down));
+    rerender({ enabled: true, caches: TWO_REQUESTS });
+    await elapse(1500);
+    expect(result.current.check).toEqual({ status: 'failed' });
+
+    rerender({ enabled: true, caches: CACHES });
+    await elapse(200);
+    expect(result.current.check).toEqual({ status: 'done' });
+  });
+
   it('waits longer after each failure, and gives up after four', async () => {
     answerWith(vi.fn(down));
     const { result } = renderRoutes();
