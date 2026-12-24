@@ -103,6 +103,7 @@ function Shell() {
           walk={app.walk}
           caches={app.caches}
           settings={app.settings}
+          walkingDistances={walkingDistances}
           location={location}
           startLocation={start}
           showOtherCaches={app.preferences.showOtherCaches}
@@ -114,6 +115,8 @@ function Shell() {
           onRecord={app.recordOutcome}
           onUndo={app.undoOutcome}
           onReverse={app.reverseWalk}
+          onHeadFor={app.headForCache}
+          onReopenSkipped={app.reopenSkipped}
           onEnd={app.endWalk}
         />
       );

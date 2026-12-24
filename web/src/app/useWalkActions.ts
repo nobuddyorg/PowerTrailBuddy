@@ -6,8 +6,10 @@ import { saveWalk, updateLocallyFound, updateWalk } from './data/store';
 import { withPickups, type Pickup } from './lib/trails/pickups';
 import type { Trail } from './lib/trails/types';
 import {
+  headFor,
   orientWalk,
   recordOutcome,
+  reopenSkipped,
   reverseWalk,
   startWalk,
   withoutOutcome,
@@ -27,7 +29,7 @@ export interface WalkStart {
 
 const now = () => new Date().toISOString();
 
-/** The guided walk: start, record, undo, turn around, end; a find also marks the cache found for every trail. */
+/** The guided walk: start, record, undo, turn around, head for another cache, end; a find also marks the cache found for every trail. */
 export function useWalkActions({ current, update, persist }: DataCore) {
   // Whether the last write of the walk was refused, so that only this window has the whole of it.
   const unsaved = useRef(false);
@@ -126,11 +128,29 @@ export function useWalkActions({ current, update, persist }: DataCore) {
 
   const reverse = useCallback(() => changeWalk(reverseWalk), [changeWalk]);
 
+  const headForCache = useCallback(
+    (code: string) => {
+      const before = current().walk;
+      if (!before) return () => {};
+      changeWalk((walk) => headFor(walk, code));
+      const after = current().walk;
+      return () => {
+        if (current().walk === after) setWalk(before);
+      };
+    },
+    [changeWalk, current, setWalk],
+  );
+
+  const reopen = useCallback(() => changeWalk(reopenSkipped), [changeWalk]);
+
   return {
     startWalk: begin,
     recordOutcome: record,
     undoOutcome: undo,
     reverseWalk: reverse,
+    /** Makes a cache the next one; what it returns takes that back, as long as the walk has not changed since. */
+    headForCache,
+    reopenSkipped: reopen,
     endWalk: useCallback(() => setWalk(undefined), [setWalk]),
   };
 }

@@ -28,15 +28,22 @@ function statusText(
 export function RouteStatus({ check }: { check: RouteCheck }) {
   const i18n = useI18n();
   if (check.status === 'off') return null;
+  const checking = check.status === 'checking';
+  const text = (
+    <p data-testid="route-status-text" data-status={check.status}>
+      {statusText(i18n, check)}
+    </p>
+  );
   return (
     <section
       data-testid="route-status"
-      aria-live="polite"
       className="space-y-1 text-xs text-muted-foreground"
     >
-      <p data-testid="route-status-text" data-status={check.status}>
-        {statusText(i18n, check)}
-      </p>
+      <div>
+        {checking && text}
+        {/* Always mounted and only for the outcome, so screen readers are not told every request. */}
+        <div role="status">{!checking && text}</div>
+      </div>
       <p>
         {i18n.t('routes.attribution')} ·{' '}
         <a

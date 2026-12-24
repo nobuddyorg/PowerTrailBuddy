@@ -274,6 +274,11 @@
     "locallyFound": "In der App als gefunden markiert",
     "resetLocallyFound": "{count} als gefunden markierte Caches vergessen",
     "resetLocallyFound_one": "{count} als gefunden markierten Cache vergessen",
+    "forget": {
+      "title": "Gefundene Caches vergessen?",
+      "message": "Alle Caches, die du hier als gefunden markiert oder auf einer Tour geloggt hast, kommen in deine Trails zurück, sofern deine Pocket Query sie nicht als gefunden führt. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Vergessen"
+    },
     "ignored": "Ignorierte Caches ({count})",
     "ignored_one": "Ignorierter Cache ({count})",
     "noneIgnored": "Du ignorierst keinen Cache.",
@@ -379,8 +384,10 @@
   "walk": {
     "title": "Tour",
     "next": "Nächster Cache",
+    "headingFor": "Als Nächstes: {name}",
     "direction": "{direction}, {degrees}°",
     "accuracy": "±{accuracy}",
+    "fixAge": "Position {duration} alt",
     "close": "Du bist nah dran – such los!",
     "found": "Gefunden",
     "dnf": "Nicht gefunden",
@@ -394,7 +401,12 @@
       "foundDnf": "Fund / DNF",
       "elapsed": "Zeit",
       "rate": "Pro Stunde",
-      "remaining": "Noch"
+      "remaining": "Noch",
+      "back": "Zurück gegen"
+    },
+    "light": {
+      "before": "Zurück vor Sonnenuntergang um {sunset}.",
+      "late": "Zurück gegen {back}, nach Sonnenuntergang um {sunset}. Beende die Tour früher oder halte eine Lampe bereit."
     },
     "compass": {
       "facing": "Pfeil zum Cache, {degrees}° im Uhrzeigersinn von deiner Blickrichtung",
@@ -419,7 +431,20 @@
     "notesLink": "Entwürfe hochladen",
     "share": "Teilen",
     "resume": "Tour fortsetzen",
+    "skipped": "{count} übersprungene Caches holen",
+    "skipped_one": "Übersprungenen Cache holen",
     "done": "Zurück zu den Trails",
+    "wayBack": {
+      "start": "Zurück zum Start (erster Cache)",
+      "parking": "Zurück zum eingetragenen Parkplatz",
+      "startLabel": "Start der Tour",
+      "parkingLabel": "Parkplatz am Start"
+    },
+    "leave": {
+      "title": "Tour ohne Field Notes beenden?",
+      "message": "Du hast die Field Notes dieser Tour nicht exportiert. Die Funde bleiben markiert, aber Uhrzeiten und Nicht-gefunden-Einträge sind dann endgültig weg.",
+      "confirm": "Trotzdem beenden"
+    },
     "shareTextShort": "Powertrail-Tour mit PowerTrailBuddy: {found} von {total} Caches gefunden in {duration}."
   },
   "direction": {

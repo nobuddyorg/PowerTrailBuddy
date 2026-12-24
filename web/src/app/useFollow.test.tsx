@@ -30,6 +30,7 @@ const LOCATED: GeolocationState = {
   accuracyMeters: 8,
   gpsHeading: null,
   speed: null,
+  fixedAt: 0,
 };
 
 beforeEach(() => localStorage.setItem('lang', 'en'));

@@ -11,6 +11,8 @@ interface MapView {
     openTrailByBadge(index: number): Promise<void>;
     /** Taps the map exactly at `point`, once the map is at rest. */
     tapAt(point: { latitude: number; longitude: number }): Promise<void>;
+    /** Taps where the line from the position to the walk's target goes on beyond it, by this share of its length: caches have no element of their own. */
+    tapBeyondTarget(share: number): Promise<void>;
     zoomOut(): Promise<void>;
     /** Zooms out by hand until the map shows `level`. */
     zoomOutTo(level: number): Promise<void>;
@@ -22,6 +24,7 @@ interface MapView {
     locate: Locator;
     otherCaches: Locator;
     position: Locator;
+    target: Locator;
     tiles: Locator;
     loadedTiles: Locator;
     /** Tiles that did not load, or not yet. */
@@ -63,6 +66,7 @@ export function initMap(page: Page): MapView {
     locate: page.getByTestId('locate'),
     otherCaches: page.getByTestId('toggle-other-caches'),
     position: root.locator('.ptb-position'),
+    target: root.locator('.ptb-target-pulse'),
     tiles: root.locator('img.leaflet-tile'),
     loadedTiles: root.locator('img.leaflet-tile-loaded'),
     missingTiles: root.locator('img.leaflet-tile:not(.leaflet-tile-loaded)'),
@@ -98,6 +102,11 @@ export function initMap(page: Page): MapView {
     await locators.zoomOut.click();
     await expect.poll(tileLevel).toBe(before - 1);
   };
+
+  const centreOf = async (element: Locator) => {
+    const { x, y, width, height } = (await element.boundingBox())!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
   const interactions = {
     awaitFailedTiles: async () => {
       // A failed image is as complete as a loaded one; only one still on its way is not.
@@ -132,6 +141,15 @@ export function initMap(page: Page): MapView {
       await page.mouse.click(
         tile.x + (place.x - column) * tile.width,
         tile.y + (place.y - row) * tile.height,
+      );
+    },
+    tapBeyondTarget: async (share: number) => {
+      await settledZoom();
+      const from = await centreOf(locators.position);
+      const target = await centreOf(locators.target);
+      await page.mouse.click(
+        target.x + (target.x - from.x) * share,
+        target.y + (target.y - from.y) * share,
       );
     },
     zoomOut,

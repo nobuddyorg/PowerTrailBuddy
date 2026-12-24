@@ -31,6 +31,17 @@ function renderApp() {
 const click = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }));
 
+/** Once the buttons take a tap again, which they do not while it could be half of a double tap. */
+const clickSettled = async (name: string) => {
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    ),
+  );
+  click(name);
+};
+
 /** The found marks the latest search for trails left out. */
 const searchedWithout = () =>
   vi.mocked(findTrails).mock.lastCall?.[1].locallyFound;
@@ -54,13 +65,14 @@ describe('App during a walk', () => {
     await screen.findByTestId('walk-view');
     vi.mocked(findTrails).mockClear();
 
-    click('Found');
-    click('Found');
+    await clickSettled('Found');
+    await clickSettled('Found');
     await waitFor(() => expect(storedValue('locally-found')).toHaveLength(2));
     expect(findTrails).not.toHaveBeenCalled();
 
     click('Finish');
-    click('Back to trails');
+    await clickSettled('Back to trails');
+    click('End anyway');
     await waitFor(() =>
       expect(screen.getByTestId('trail-card')).toHaveTextContent('12 caches'),
     );

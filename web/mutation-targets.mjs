@@ -53,6 +53,7 @@ export const MUTATE_TARGETS = [
   'src/app/lib/ui-logic/trailCards.ts',
   'src/app/lib/ui-logic/trailSort.ts',
   'src/app/lib/ui-logic/walkStats.ts',
+  'src/app/lib/ui-logic/wayBack.ts',
   'src/app/components/Map/content.ts',
   'src/app/components/Map/directionArrows.ts',
   'src/app/components/Map/nearestMarker.ts',

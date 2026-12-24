@@ -100,6 +100,8 @@ export function initSettings(page: Page): Settings {
     forgetLocallyFound: async () => {
       const button = root.getByTestId('reset-locally-found');
       await button.click();
+      // Answers the confirmation too, as the action that starts it.
+      await root.getByTestId('confirm-accept').click();
       await expect(button).toBeDisabled();
     },
     install: async () => {

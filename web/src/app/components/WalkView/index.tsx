@@ -5,8 +5,15 @@ import { useMemo, useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import type { Geocache } from '../../lib/geocache/types';
 import type { TrailSettings } from '../../lib/trails/types';
+import {
+  legMetersFor,
+  type WalkingDistances,
+} from '../../lib/trails/walkingDistances';
 import { remainingWalkMinutes } from '../../lib/ui-logic/walkStats';
 import {
+  canHeadFor,
+  codesWith,
+  lastRecordedAt,
   nextCode,
   walkPace,
   walkProgress,
@@ -25,9 +32,11 @@ import { walkBackground, walkContent } from '../Map/content';
 import type { MapFrame, MapPosition } from '../Map/types';
 import { useMapLabels } from '../Map/useMapLabels';
 import { MapControls } from '../MainView/MapControls';
+import { useToast } from '../Toast/ToastProvider';
 import { buttonClasses } from '../ui/classes';
 import { TargetCard } from './TargetCard';
 import { useWalkGuide } from './useWalkGuide';
+import { WalkDaylight } from './WalkDaylight';
 import { WalkStats } from './WalkStats';
 import { WalkSummary } from './WalkSummary';
 
@@ -35,6 +44,8 @@ interface WalkViewProps {
   walk: WalkState;
   caches: readonly Geocache[];
   settings: TrailSettings;
+  /** Routed distances, where known; empty with walking routes off. */
+  walkingDistances: WalkingDistances;
   location: GeolocationState;
   startLocation: () => void;
   showOtherCaches: boolean;
@@ -42,6 +53,9 @@ interface WalkViewProps {
   onRecord: (code: string, outcome: WalkOutcome) => void;
   onUndo: () => void;
   onReverse: () => void;
+  /** Makes a cache the next one; what it returns takes that back. */
+  onHeadFor: (code: string) => () => void;
+  onReopenSkipped: () => void;
   onEnd: () => void;
 }
 
@@ -61,10 +75,12 @@ export function WalkView(props: WalkViewProps) {
   );
   const { t } = useI18n();
   const labels = useMapLabels();
+  const toast = useToast();
   const [finishedEarly, setFinishedEarly] = useState(false);
   const openCode = nextCode(walk);
   const targetCode = finishedEarly ? undefined : openCode;
   const done = targetCode === undefined;
+  const canResume = done && openCode !== undefined;
 
   useWakeLock(!done);
   const compass = useCompass(!done);
@@ -101,7 +117,14 @@ export function WalkView(props: WalkViewProps) {
   });
 
   const progress = walkProgress(walk);
-  const pace = walkPace(walk, new Date(now).toISOString());
+  const nowIso = new Date(now).toISOString();
+  // Over once done: reopened at home hours later, the way there was no walking time.
+  const pace = walkPace(walk, done ? lastRecordedAt(walk, nowIso) : nowIso);
+  const { detourFactor } = settings;
+  const legMeters = useMemo(
+    () => legMetersFor(props.walkingDistances, detourFactor),
+    [props.walkingDistances, detourFactor],
+  );
   // Done caches stay in front of the walk's codes, so the first is where it began.
   const remainingMinutes = remainingWalkMinutes({
     position,
@@ -109,6 +132,7 @@ export function WalkView(props: WalkViewProps) {
       (cache) => !Object.hasOwn(walk.outcomes, cache.code),
     ),
     returnTo: walkCaches[0],
+    legMeters,
     settings,
   });
 
@@ -154,12 +178,22 @@ export function WalkView(props: WalkViewProps) {
     [located, guide.heading],
   );
 
+  const headFor = (code: string) => {
+    const cache = byCode.get(code);
+    if (!cache || !canHeadFor(walk, code)) return;
+    const undo = props.onHeadFor(code);
+    toast.show(t('walk.headingFor', { name: cache.name }), {
+      label: t('common.undo'),
+      onAction: undo,
+    });
+  };
+
   return (
     <div
       data-testid="walk-view"
       className="flex min-h-0 flex-1 flex-col lg:flex-row"
     >
-      <div className="relative h-[36dvh] shrink-0 lg:h-auto lg:flex-1">
+      <div className="relative h-[36dvh] shrink-0 max-lg:[@media(max-height:700px)]:h-[min(36dvh,13rem)] lg:h-auto lg:flex-1">
         <div className="absolute inset-0">
           <MapView
             content={content}
@@ -169,6 +203,7 @@ export function WalkView(props: WalkViewProps) {
             frame={frame}
             follow={follow}
             coveredBottom={0}
+            onSelectCache={canResume ? undefined : headFor}
             onUserPan={stopFollowing}
             labels={labels}
           />
@@ -180,7 +215,7 @@ export function WalkView(props: WalkViewProps) {
           onToggleOtherCaches={props.onToggleOtherCaches}
         />
       </div>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 lg:w-[28rem] lg:flex-none lg:border-l lg:border-border">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 max-lg:[@media(min-height:30rem)]:scroll-pb-36 lg:w-[28rem] lg:flex-none lg:border-l lg:border-border">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {t('walk.title')}
@@ -214,6 +249,7 @@ export function WalkView(props: WalkViewProps) {
             target={target}
             guide={guide}
             location={location}
+            now={now}
             canUndo={walk.history.length > 0}
             compassNeedsPermission={compass.needsPermission}
             onEnableCompass={compass.requestPermission}
@@ -223,11 +259,18 @@ export function WalkView(props: WalkViewProps) {
         ) : (
           <WalkSummary
             walk={walk}
+            caches={walkCaches}
+            position={position}
             progress={progress}
             pace={pace}
-            canResume={openCode !== undefined}
+            canResume={canResume}
+            skippedCount={
+              codesWith(walk, 'skipped').filter((code) => byCode.has(code))
+                .length
+            }
             canUndo={walk.history.length > 0}
             onResume={() => setFinishedEarly(false)}
+            onReopenSkipped={props.onReopenSkipped}
             onUndo={props.onUndo}
             onDone={props.onEnd}
           />
@@ -235,8 +278,16 @@ export function WalkView(props: WalkViewProps) {
         <WalkStats
           progress={progress}
           pace={pace}
-          remainingMinutes={remainingMinutes}
+          now={now}
+          remainingMinutes={done ? undefined : remainingMinutes}
         />
+        {target && (
+          <WalkDaylight
+            now={now}
+            remainingMinutes={remainingMinutes}
+            place={target}
+          />
+        )}
       </div>
     </div>
   );

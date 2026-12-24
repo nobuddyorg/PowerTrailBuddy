@@ -58,13 +58,17 @@ export function startWalk(trail: Trail, at: string): WalkState {
   };
 }
 
+function startingAt(codes: string[], index: number): string[] {
+  return [...codes.slice(index), ...codes.slice(0, index)];
+}
+
 /** Reversed when `code` is the last open cache, else rotated (a round trip starts anywhere); unknown codes change nothing. */
 export function orientWalk(state: WalkState, code: string): WalkState {
   return withOpenCodes(state, (open) => {
     const index = open.indexOf(code);
     if (index === -1) return open;
     if (index === open.length - 1) return [...open].reverse();
-    return [...open.slice(index), ...open.slice(0, index)];
+    return startingAt(open, index);
   });
 }
 
@@ -98,6 +102,40 @@ export function withoutOutcome(state: WalkState, code: string): WalkState {
   return { ...state, outcomes, history };
 }
 
+/** The codes with this outcome, in walking order. */
+export function codesWith(state: WalkState, outcome: WalkOutcome): string[] {
+  return state.codes.filter(
+    (code) =>
+      hasOutcome(state, code) && state.outcomes[code].outcome === outcome,
+  );
+}
+
+/** Whether the walk can turn to `code` next: open or skipped, and not next already. */
+export function canHeadFor(state: WalkState, code: string): boolean {
+  if (code === nextCode(state)) return false;
+  return (
+    codesWith(state, 'skipped').includes(code) ||
+    (state.codes.includes(code) && !hasOutcome(state, code))
+  );
+}
+
+/** Goes to `code` next, a skipped one again; the later open caches follow it and the earlier ones come last, never turned around. */
+export function headFor(state: WalkState, code: string): WalkState {
+  if (!canHeadFor(state, code)) return state;
+  return withOpenCodes(withoutOutcome(state, code), (open) =>
+    startingAt(open, open.indexOf(code)),
+  );
+}
+
+/** Opens the skipped caches again, the last one first, as the way back passes them. */
+export function reopenSkipped(state: WalkState): WalkState {
+  const skipped = codesWith(state, 'skipped');
+  if (skipped.length === 0) return state;
+  return reverseWalk(
+    skipped.reduce((walk, code) => withoutOutcome(walk, code), state),
+  );
+}
+
 /** Without the open caches `present` lacks, as after a re-import dropped them; recorded ones stay, and one that comes back is walked again. */
 export function withoutMissingCaches(
   state: WalkState,
@@ -116,19 +154,12 @@ export function nextCode(state: WalkState): string | undefined {
   return state.codes.find((code) => !hasOutcome(state, code));
 }
 
-function countOutcome(state: WalkState, outcome: WalkOutcome): number {
-  return state.codes.filter(
-    (code) =>
-      hasOutcome(state, code) && state.outcomes[code].outcome === outcome,
-  ).length;
-}
-
 export function walkProgress(state: WalkState): WalkProgress {
   return {
     done: state.codes.filter((code) => hasOutcome(state, code)).length,
     total: state.codes.length,
-    found: countOutcome(state, 'found'),
-    dnf: countOutcome(state, 'dnf'),
+    found: codesWith(state, 'found').length,
+    dnf: codesWith(state, 'dnf').length,
   };
 }
 
@@ -140,9 +171,15 @@ export function walkPace(state: WalkState, now: string): WalkPace {
     0,
     elapsedMilliseconds / MILLISECONDS_PER_MINUTE || 0,
   );
-  const found = countOutcome(state, 'found');
+  const found = codesWith(state, 'found').length;
   return {
     elapsedMinutes,
     cachesPerHour: elapsedMinutes > 0 ? (found * 60) / elapsedMinutes : 0,
   };
+}
+
+/** The time of the latest outcome (ISO date-time), which is when a finished walk ended; `fallback` with none recorded. */
+export function lastRecordedAt(state: WalkState, fallback: string): string {
+  const code = state.history.findLast((each) => hasOutcome(state, each));
+  return code === undefined ? fallback : state.outcomes[code].at;
 }

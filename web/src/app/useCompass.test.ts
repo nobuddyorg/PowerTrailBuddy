@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useCompass } from './useCompass';
 
-type Permission = () => Promise<'granted' | 'denied'>;
+type Permission = (absolute?: boolean) => Promise<'granted' | 'denied'>;
 
 function installOrientation({
   requestPermission,
@@ -115,9 +115,43 @@ describe('useCompass', () => {
     expect(result.current.heading).toBe(50);
   });
 
-  it('on iOS waits for the permission a tap asks for', async () => {
-    installOrientation({ requestPermission: () => Promise.resolve('granted') });
+  it('needs no tap where the permission is there already', async () => {
+    const requestPermission = vi.fn<Permission>(() =>
+      Promise.resolve('granted'),
+    );
+    installOrientation({ requestPermission, absoluteEvent: true });
     const { result } = renderHook(() => useCompass(true));
+    await act(() => Promise.resolve());
+    expect(result.current.needsPermission).toBe(false);
+    turn('deviceorientationabsolute', { alpha: 90 });
+    expect(result.current.heading).toBe(270);
+    expect(requestPermission.mock.calls).toEqual([[true]]);
+  });
+
+  it('asks for nothing until active', async () => {
+    const requestPermission = vi.fn<Permission>(() =>
+      Promise.resolve('granted'),
+    );
+    installOrientation({ requestPermission });
+    const { result, rerender } = renderHook(
+      ({ active }) => useCompass(active),
+      { initialProps: { active: false } },
+    );
+    await act(() => Promise.resolve());
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(result.current.needsPermission).toBe(true);
+    rerender({ active: true });
+    await act(() => Promise.resolve());
+    expect(result.current.needsPermission).toBe(false);
+  });
+
+  it('on iOS waits for a tap when asking without one is refused', async () => {
+    const requestPermission = vi
+      .fn<Permission>(() => Promise.resolve('granted'))
+      .mockRejectedValueOnce(new DOMException('no tap', 'NotAllowedError'));
+    installOrientation({ requestPermission });
+    const { result } = renderHook(() => useCompass(true));
+    await act(() => Promise.resolve());
     expect(result.current.needsPermission).toBe(true);
     turn('deviceorientation', { webkitCompassHeading: 10 });
     expect(result.current.heading).toBeUndefined();
@@ -125,6 +159,7 @@ describe('useCompass', () => {
     expect(result.current.needsPermission).toBe(false);
     turn('deviceorientation', { webkitCompassHeading: 10 });
     expect(result.current.heading).toBe(10);
+    expect(requestPermission.mock.calls).toEqual([[false], [false]]);
   });
 
   it('keeps asking when the permission is refused or the request fails', async () => {

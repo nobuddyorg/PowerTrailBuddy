@@ -31,7 +31,7 @@ All paths relative to `web/src/app/`.
 | `lib/geocache/` | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), its encoding and date (`decodeXml.ts`, `gpxTime.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx, a zip's directory in `archiveDirectory.ts`), the merge | `jszip`, other `lib/` |
 | `lib/trails/` | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour` and `improveTour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`) | other `lib/` |
 | `lib/routing/` | Which caches still need walking distances (`planRouting.ts`), packed into few requests (`coverPairs.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`) | other `lib/` |
-| `lib/walk/`       | Walk state: start, orient, reverse, record, undo, next cache, progress, pace, leaving out caches a re-import dropped                                                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
+| `lib/walk/` | Walk state: start, orient, reverse, head for a cache, record, undo, reopen the skipped ones, next cache, progress, pace, its end, leaving out caches a re-import dropped | other `lib/` |
 | `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                            | other `lib/`                  |
 | `lib/format/`     | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input                                                                                                                                                                                                                                                                                                                                                                          | other `lib/`                  |
 | `lib/navigation/` | Outbound links (`coord.info`, `geo:`, Apple Maps for Apple devices, Google Maps walking directions) and the share-target landing (`sharedLaunch.ts`)                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
@@ -460,7 +460,30 @@ place })` → `daylight` or `ends-after-sunset` (with `sunsetMs`),
 `daylight` and `midnight-sun`. The trail card and the trail view pass the
 time now (`useNow`, once a minute), the trail's duration (with the chosen
 pickups in the trail view) and its centre; times are shown in the device's
-time zone (`formatClockTime` in `lib/format/dates.ts`).
+time zone (`formatClockTime` in `lib/format/dates.ts`). A running walk passes
+the time now, its time to go and its next cache, and shows a line only for
+`daylight` and `ends-after-sunset`.
+
+### `lib/ui-logic/walkStats.ts`
+
+`remainingWalkMinutes({ position, remaining, returnTo, legMeters, settings })`:
+a walk's time to go, by the same `walkMinutes` as a trail's `durationMinutes`,
+to which it is equal at the first cache with nothing done. `legMeters`
+(`legMetersFor` over the routed distances `App` passes to `WalkView`) covers
+the caches left and the way back to the first; the walker's own way to the
+next cache is always estimated, as no position is sent anywhere, and so is a
+leg no path joins (Infinity), which a skip or a turn can leave. `WalkView`
+shows no time to go, nor the time back, once the walk is done.
+`visitEntries(walk)` (the finds and DNFs for the field notes), `paceKnown` and
+`isStaleFix` are here too.
+
+### `lib/ui-logic/wayBack.ts`
+
+`wayBack(start, caches)` → `{ kind: 'parking' | 'start', place }`, where the
+walk summary leads the walker back to: the parking area the walk's caches list
+closest to the start, if within `PARKING_METERS` of it, else the start.
+The start is the walk's first cache still imported, as in the time to go, and
+only once something is recorded.
 
 ### `lib/trails/nearby.ts`
 
@@ -486,17 +509,27 @@ All pure, time passed in as an ISO string: `startWalk(trail, at)`;
 the last open cache, else rotated); `reverseWalk(state)` (the open caches the
 other way round); `recordOutcome(state, code, outcome, at)` (a later outcome
 replaces an earlier one; a code outside the walk is ignored);
-`withoutOutcome(state, code)` (undo: the cache is open again where it
-stands); `nextCode(state)` (the first code without an outcome,
-`undefined` when done); `walkProgress(state)` → `{ done, total, found, dnf }`;
+`withoutOutcome(state, code)` (open again where it stands);
+`nextCode(state)` (the first code without an outcome, `undefined` when done);
+`walkProgress(state)` → `{ done, total, found, dnf }`;
 `walkPace(state, now)` → `{ elapsedMinutes, cachesPerHour }`;
+`lastRecordedAt(state, fallback)` (when a finished walk ended: the summary
+measures the time to there, not to now);
+`codesWith(state, outcome)`; `headFor(state, code)` (goes to an open cache
+next, or back to a skipped one, taking its skip back: the open codes are
+rotated to start there, never reversed; any other code, for which
+`canHeadFor(state, code)` is false, changes nothing);
+`reopenSkipped(state)` (every skipped cache open again, last first);
 `withoutMissingCaches(state, present)` (the walk without the open codes not in
 `present`; recorded ones stay). Recording
 `found` also marks the cache found in the app (`useWalkActions.ts`), and undo
 takes that back. `WalkView` shows `withoutMissingCaches(walk, imported codes)`,
 so a re-import that dropped the next cache goes on with the next one still
 imported, the progress counting only those; the stored walk keeps the code,
-and a later import that brings the cache back puts it back in the walk.
+and a later import that brings the cache back puts it back in the walk. A tap
+on a cache on the walk's map calls `headForCache(code)`, which works on that
+stored walk and returns a function that takes the change back (the toast's
+Undo) unless the walk has changed since.
 
 ### `lib/export/`
 

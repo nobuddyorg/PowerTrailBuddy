@@ -188,7 +188,7 @@ puts its coordinates on the clipboard as geocachers write them
 - **Ignore** takes out a cache you do not want to walk to, for good.
 
 Both show a message with **Undo**. **Settings** lists the ignored caches, to
-bring one back, and forgets every cache marked found at once.
+bring one back, and forgets every cache marked found at once, after asking.
 
 A cache on a trail links to it and offers **Start the walk here**, to begin
 the walk at that cache: on a round trip, the one next to your parking or
@@ -206,19 +206,33 @@ knows where you are, **Start at the nearest end** begins at whichever end is
 closer; **Start the walk here** on a cache begins at that cache, going on in
 the trail's order (on a trail that is not a round trip, the walk then crosses
 from its last cache back to its first). The walk shows the next cache, its distance and direction with a
-compass arrow (allow location access, and on iPhone tap **Use the compass**),
-and how accurate your position is. Within 30 m it says you are close and the
-phone vibrates once.
+compass arrow (allow location access; where the phone asks about motion and
+orientation, allow that too, or tap **Use the compass** if that button shows),
+and how accurate your position is. If no new position has come for a minute,
+it says how old the last one is: the distance and arrow are from then. Within
+30 m it says you are close and the phone vibrates once.
+
+If you refused the compass on an iPhone, the button may not ask again before
+you have closed the browser completely.
 
 Caches you added from **Close by, off the trail** come in the walk like any
 other, and count in its progress and field notes.
 
 - **Found**, **Not found** (a DNF) or **Skip** moves on to the next cache;
-  **Undo** takes the last one back.
+  **Undo** takes the last one back. The buttons stay at the bottom of the
+  screen on a phone, and ignore a second tap for a moment (0.6 s), so a
+  double tap does not log the next cache too.
 - The reverse button turns the rest of the walk around. Arrows on the map's
   line show which way the rest goes, once you are close enough to tell the
   caches apart.
+- Tap a cache of the walk on the map to go there next, when a path is blocked
+  or you are nearer to a later one: the walk goes on from there and leaves the
+  caches you passed over for the end. Tapping a skipped cache goes back to it.
+  **Undo** in the message takes an accidental tap back.
 - **Finish** ends early; **Resume walk** goes on.
+- **To go** and **Back around** say how long the rest takes and when you are
+  back at the start; a line below says whether that is before sunset, and
+  warns once it is not.
 - The map keeps you and the next cache in view. Drag or zoom it and it stays
   where you put it, also as you log caches; the target button follows you
   again.
@@ -230,12 +244,21 @@ with the next one. Caches you mark found are left out of every trail, even
 before your next Pocket Query.
 
 At the end, the summary shows your finds and DNFs, time and caches per hour.
+The time ends at the last cache you logged, so opening the summary at home
+later does not change it. **Fetch the skipped caches** opens the ones you
+skipped again, the last one first, for the way back.
+**Back to the start** says how far it is to the walk's first cache and in which
+direction, and opens it in your navigation app; where the Pocket Query lists
+parking within 400 m of that cache, it leads there instead. It is not shown
+once you are there.
 Type a **log text** first if you want one: the same text goes on every log
 (line breaks become spaces, `"` becomes `'`), and it is not kept after the
 summary closes. **Export field notes** saves `geocache_visits.txt`; upload it on
 geocaching.com under **Drafts** (the link is beside the button) to log every
 visit at once. **Share** sends a short summary through your phone's share
-sheet. **Back to trails** ends the walk.
+sheet. **Back to trails** ends the walk. With finds or DNFs you have not
+exported, it asks first: their times, and the DNFs, are gone once the walk
+ends.
 
 ## Change the trail settings
 
@@ -266,7 +289,7 @@ your candidate trails, nothing else, to the routing server of FOSSGIS e. V.
 second at most. With the answers:
 
 - Distances, times and caches per hour follow real footpaths, the way from
-  the path to each cache included.
+  the path to each cache included, and so does the time **To go** on a walk.
 - Two caches with no path between them, or only a very long one, no longer
   link, so a trail splits at the barrier (and may disappear if neither part
   is big enough). Every pair of caches close enough to link is checked, also

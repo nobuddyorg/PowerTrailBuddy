@@ -1,6 +1,6 @@
 import { expect, test } from '../fixture';
 
-import { fakeRouter } from '../helpers';
+import { fakeRouter, placeDevice } from '../helpers';
 import { offset, pocketQueryZip } from '../pocketQuery';
 
 test.use({ locale: 'en-GB', allowRouter: true });
@@ -86,6 +86,34 @@ test.describe('walking routes', () => {
     );
     await expect(app.trails.locators.count).toHaveText('1 trail');
     expect(asked).toEqual([...askedBeforeClear, ...askedBeforeClear]);
+  });
+
+  test("count into a walk's time to go as they do into the trail's", async ({
+    on,
+    page,
+    context,
+  }) => {
+    await fakeRouter(page, { barrierLongitude: MOTORWAY });
+    await placeDevice(context, offset(0));
+    const app = on(page);
+    const { summary } = app.trails.card(0).locators;
+    const estimated = await summary.textContent();
+    await app.settings.do.open();
+    await app.settings.do.toggleWalkingRoutes();
+    await app.settings.do.close();
+    await expect(app.trails.locators.routeStatus).toHaveText(
+      'Distances follow real footpaths.',
+    );
+    await expect(summary).not.toHaveText(estimated!);
+    const routed = await summary.textContent();
+
+    await app.trails.do.openTrail(0);
+    await app.trail.do.startAtNearestEnd();
+
+    await expect(app.walk.locators.distance).toHaveText('0 m');
+    const toGo = await app.walk.locators.remaining.textContent();
+    expect(routed).toContain(toGo);
+    expect(estimated).not.toContain(toGo);
   });
 
   test('ask nothing more when a cache of a routed trail is marked found', async ({

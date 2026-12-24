@@ -30,6 +30,7 @@ import {
   type NumericField,
 } from './fields';
 import { IgnoredCaches, type IgnoredCache } from './IgnoredCaches';
+import { LocallyFound } from './LocallyFound';
 import { NumberField } from './NumberField';
 
 function fieldLabel(t: Translate, name: NumericField): string {
@@ -116,7 +117,7 @@ export function SettingsDialog({
   onInstall,
   onClose,
 }: SettingsDialogProps) {
-  const { t, tCount, locale } = useI18n();
+  const { t, locale } = useI18n();
   const [draft, setDraft] = useState<Draft>(() => toDraft(settings, locale));
   const errors = draftErrors(draft);
   const valid = Object.keys(errors).length === 0;
@@ -330,22 +331,10 @@ export function SettingsDialog({
               {t('settings.routes.help')}
             </p>
           </section>
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold">
-              {t('settings.locallyFound')}
-            </h3>
-            <button
-              type="button"
-              onClick={onResetLocallyFound}
-              data-testid="reset-locally-found"
-              disabled={locallyFoundCount === 0}
-              className={buttonClasses('secondary')}
-            >
-              {tCount('settings.resetLocallyFound', {
-                count: locallyFoundCount,
-              })}
-            </button>
-          </section>
+          <LocallyFound
+            count={locallyFoundCount}
+            onReset={onResetLocallyFound}
+          />
           <IgnoredCaches caches={ignored} onUnignore={onUnignore} />
         </div>
       </form>

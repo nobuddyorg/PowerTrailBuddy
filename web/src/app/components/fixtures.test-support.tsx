@@ -80,6 +80,8 @@ export function makeApp(overrides: Partial<AppState> = {}): AppState {
     recordOutcome: vi.fn(),
     undoOutcome: vi.fn(),
     reverseWalk: vi.fn(),
+    headForCache: vi.fn(() => vi.fn()),
+    reopenSkipped: vi.fn(),
     endWalk: vi.fn(),
     dismissImport: vi.fn(),
     dismissError: vi.fn(),

@@ -582,11 +582,47 @@ describe('walking', () => {
     await waitFor(() => expect(storedValue('walk')).toBeUndefined());
   });
 
+  it('heads for another cache, and takes that back unless the walk has moved on', async () => {
+    const { result } = await renderReady();
+    act(() => result.current.startWalk(TRAIL));
+    const started = result.current.walk;
+    let takeBack = () => {};
+    act(() => {
+      takeBack = result.current.headForCache('GCAPP2');
+    });
+    expect(codes(result.current.walk)).toEqual(['GCAPP2', 'GCAPP3', 'GCAPP1']);
+    expect(storedValue('walk')).toEqual(result.current.walk);
+    act(() => takeBack());
+    expect(result.current.walk).toBe(started);
+
+    act(() => {
+      takeBack = result.current.headForCache('GCAPP2');
+    });
+    act(() => result.current.recordOutcome('GCAPP2', 'dnf'));
+    const recorded = result.current.walk;
+    act(() => takeBack());
+    expect(result.current.walk).toBe(recorded);
+  });
+
+  it('opens the skipped caches again', async () => {
+    const { result } = await renderReady();
+    act(() => result.current.startWalk(TRAIL));
+    act(() => result.current.recordOutcome('GCAPP1', 'skipped'));
+    act(() => result.current.recordOutcome('GCAPP2', 'skipped'));
+    act(() => result.current.recordOutcome('GCAPP3', 'dnf'));
+    act(() => result.current.reopenSkipped());
+    expect(codes(result.current.walk)).toEqual(['GCAPP3', 'GCAPP2', 'GCAPP1']);
+    expect(result.current.walk?.history).toEqual(['GCAPP3']);
+    expect(storedValue('walk')).toEqual(result.current.walk);
+  });
+
   it('ignores walk actions while no walk is on, and an undo with nothing to undo', async () => {
     const { result } = await renderReady();
     act(() => result.current.recordOutcome('GCAPP1', 'found'));
     act(() => result.current.undoOutcome());
     act(() => result.current.reverseWalk());
+    act(() => result.current.reopenSkipped());
+    act(() => result.current.headForCache('GCAPP1')());
     expect(result.current.walk).toBeUndefined();
     expect(result.current.locallyFound.size).toBe(0);
     act(() => result.current.startWalk(TRAIL));

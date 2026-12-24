@@ -418,7 +418,8 @@ test.describe('changing your mind about a cache', () => {
 
     await app.settings.do.open();
     await app.settings.do.forgetLocallyFound();
-    await app.settings.do.close();
+    // The button that opened the confirmation is disabled now; Escape still reaches the dialog.
+    await app.settings.do.dismissWithEscape();
 
     await expect(app.trails.card(0).locators.summary).toContainText(
       '11 caches',
