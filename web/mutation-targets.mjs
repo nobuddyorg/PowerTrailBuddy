@@ -63,6 +63,7 @@ export const MUTATE_TARGETS = [
   'src/app/components/SettingsDialog/fields.ts',
   'src/app/components/labels.ts',
   'src/app/data/browserStorage.ts',
+  'src/app/data/otherWindows.ts',
   'src/app/data/sanitizeSettings.ts',
   'src/app/data/sharedFiles.ts',
   'src/app/data/store.ts',

@@ -36,7 +36,7 @@ All paths relative to `web/src/app/`.
 | `lib/format/` | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input | other `lib/` |
 | `lib/navigation/` | Outbound links (`coord.info`, `geo:`, Apple Maps for Apple devices, Google Maps walking directions) and the share-target landing (`sharedLaunch.ts`) | other `lib/` |
 | `lib/ui-logic/` | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), the trail left open as the trails change (`followTrail.ts`), the name a trail's caches share (`seriesName.ts`), where a finished walk leads back to (`wayBack.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics, what another window changed (`changedProgress.ts`) | other `lib/` |
-| `data/` | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim and the request to keep the data (`browserStorage.ts`); the routing server's `fetch` (`walkingRoutes.ts`) | `lib/`, `idb-keyval` |
+| `data/` | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim and the request to keep the data (`browserStorage.ts`), the line to the app's other open windows (`otherWindows.ts`); the routing server's `fetch` (`walkingRoutes.ts`) | `lib/`, `idb-keyval` |
 | `components/` | React UI | `lib/`, `data/`, `i18n/` |
 | `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails or a walk into markers, lines and badges, with the caches outside them apart; `views.ts` fits a view into the part of the map in sight; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits; the other files are listed below the table | `leaflet`, `lib/` |
 | `i18n/` | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json` | `data/browserStorage.ts` only |
@@ -770,6 +770,18 @@ could not read its data at the start, or had a write refused, may show more
 than storage holds, so it does not read again until it is reloaded. If the refused write was the walk's, only this
 instance has all of it: the next outcome stores its copy whole, even over what
 the other one stored meanwhile.
+
+An opt-out does not wait for that. Turning walking routes off, or Clear all
+data, tells every other instance over a `BroadcastChannel`
+(`data/otherWindows.ts`), which carries no data and never leaves the device.
+Each reads the stored choice, also right after it has loaded, and turns routes
+off if they are off there (`useRoutesOptOut.ts`), whether it is looked at or
+had a write refused; a request in flight is dropped. It takes over nothing else
+and never turns routes on, or two instances would ask the router at once. Only
+a routing answer that arrives between a clear and that message can still be
+stored; the next import drops it, unless it has the same caches. Before Safari
+15.4, which has no such channel, the other instance follows once it is looked
+at.
 
 **A render that throws** is caught by `error.tsx`, Next's error boundary around
 the page below the root layout: it says in the app's language that what was

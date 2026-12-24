@@ -14,6 +14,11 @@ import {
 import { useAppState } from './useAppState';
 
 vi.mock('idb-keyval', () => import('./data/memoryIdb.test-support'));
+// No window tells another here: each shows what the other stored only once it is looked at.
+vi.mock('./data/otherWindows', () => {
+  const NO_OTHER_WINDOWS = { tell: () => {}, close: () => {} };
+  return { NO_OTHER_WINDOWS, connectOtherWindows: () => NO_OTHER_WINDOWS };
+});
 
 const CACHES = makeCaches(6, 'GCAPP');
 const TRAIL = makeTrail({ id: 'walk-trail', caches: CACHES });

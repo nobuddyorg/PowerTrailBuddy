@@ -37,6 +37,7 @@ import {
 } from './lib/navigation/sharedLaunch';
 import { DEFAULT_TRAIL_SETTINGS, type TrailSettings } from './lib/trails/types';
 import { useMarkActions } from './useMarkActions';
+import { useRoutesOptOut } from './useRoutesOptOut';
 import { useStorageRefresh } from './useStorageRefresh';
 import { useWalkActions } from './useWalkActions';
 
@@ -148,9 +149,11 @@ export function useAppState() {
     matchesStorage: useCallback(() => matchesStorageRef.current, []),
   };
 
-  useStorageRefresh(core, {
-    loadAll: loadStoredData,
-    onFailure: useCallback(() => setError('load-failed'), []),
+  const reportUnread = useCallback(() => setError('load-failed'), []);
+  useStorageRefresh(core, { loadAll: loadStoredData, onFailure: reportUnread });
+  const tellRoutesOff = useRoutesOptOut(core, {
+    ready,
+    onFailure: reportUnread,
   });
 
   // Merged into what is stored, not this window's copy, which another open window may have outdated.
@@ -275,9 +278,12 @@ export function useAppState() {
     (change: Partial<UiPreferences>) => {
       const preferences = { ...dataRef.current.preferences, ...change };
       update({ preferences });
-      persist(updatePreferences(change));
+      const write = updatePreferences(change);
+      persist(
+        change.walkingRoutes === false ? write.then(tellRoutesOff) : write,
+      );
     },
-    [persist, update],
+    [persist, tellRoutesOff, update],
   );
 
   const removeQuery = useCallback(
@@ -304,13 +310,14 @@ export function useAppState() {
   const clearData = useCallback(async () => {
     try {
       await clearAllData();
+      tellRoutesOff();
       importUnsavedRef.current = false;
       update(EMPTY_DATA);
       setLastImport(undefined);
     } catch {
       setError('save-failed');
     }
-  }, [update]);
+  }, [tellRoutesOff, update]);
 
   return {
     ready,

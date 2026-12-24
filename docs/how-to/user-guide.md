@@ -87,7 +87,8 @@ area's caches.
 
 With the app open twice, say installed and in a browser tab, neither loses
 what the other imports, marks found or ignores, or logs on a walk. Switch back
-to one and it shows what the other did.
+to one and it shows what the other did. Walking routes turned off in one are
+off in the other at once.
 
 ## Share a file to the app (Android)
 

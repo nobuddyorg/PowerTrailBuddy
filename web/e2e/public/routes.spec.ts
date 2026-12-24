@@ -58,6 +58,25 @@ test.describe('walking routes', () => {
     await expect(app.trails.locators.routeStatus).toHaveCount(0);
   });
 
+  test('turned off in one window are off in the other at once, unseen', async ({
+    on,
+    page,
+    context,
+  }) => {
+    const otherPage = await context.newPage();
+    for (const each of [page, otherPage])
+      await fakeRouter(each, { barrierLongitude: MOTORWAY });
+    const [first, second] = [on(page), on(otherPage)];
+    await first.settings.do.open();
+    await first.settings.do.toggleWalkingRoutes();
+    await second.home.do.open();
+    await expect(second.trails.locators.routeStatus).toHaveCount(1);
+
+    await first.settings.do.toggleWalkingRoutes();
+
+    await expect(second.trails.locators.routeStatus).toHaveCount(0);
+  });
+
   test('forget what they learnt on Clear all data, and ask the same again after the next import', async ({
     on,
     page,
