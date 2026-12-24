@@ -11,6 +11,7 @@ import {
 } from '../fixtures.test-support';
 import { pickupsFor, type PickupInput } from '../../lib/trails/pickups';
 import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
+import { NO_WALKING_DISTANCES } from '../../lib/trails/walkingDistances';
 import { sunDay } from '../../lib/ui-logic/daylight';
 import type { TrailPlan } from '../MainView/useTrailPlans';
 import { downloadFile } from '../ui/download';
@@ -41,6 +42,7 @@ const NO_PICKUPS: PickupInput = {
   onTrails: new Set(),
   settings: DEFAULT_TRAIL_SETTINGS,
   locallyFound: new Set(),
+  walkingDistances: NO_WALKING_DISTANCES,
 };
 
 // About 33 m north of the first cache: a difficulty the settings leave off the trail.

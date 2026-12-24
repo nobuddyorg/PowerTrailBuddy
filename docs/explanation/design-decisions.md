@@ -211,6 +211,13 @@ counted out and back from the nearest trail cache, the simplest walk that
 never reorders the trail, and the walk keeps ending on the trail so starting
 at the nearest end still works.
 
+A cache the walking routes put across a river or a motorway is not offered,
+from any trail cache beyond the barrier: those routes split it off the trail
+in the first place. This only covers routes the trail search asked for. Caches
+a setting leaves out are not routed for their own sake, as only trail caches'
+coordinates may leave the device, so those can still be offered across a
+barrier nobody asked about.
+
 ## Why sunset is worked out on the device
 
 Whether a walk ends in the dark only needs the date and the trail's position:

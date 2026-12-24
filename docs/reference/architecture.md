@@ -356,16 +356,20 @@ joins them. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
 
 ### `lib/trails/pickups.ts`
 
-`pickupsFor(trail, { caches, onTrails, settings, locallyFound })` →
-`Pickup[]`, `Pickup = { cache, nearCode, detourMeters, detourMinutes }`: the
+`pickupsFor(trail, { caches, onTrails, settings, locallyFound,
+walkingDistances })` → `Pickup[]`, `Pickup = { cache, nearCode, detourMeters, detourMinutes }`: the
 caches on no trail (`onTrails`, the codes of every trail) of a type in
 `PICKUP_TYPES` (traditional, letterbox, earthcache, virtual, webcam: found at
 their listed coordinates) that the filter leaves out for a setting alone
 (`type`, `difficulty`, `terrain`) or not at all, strictly closer than
 `maxGapMeters` to one of the trail's caches, found through the grid
-(`gridNeighbourhood`). `nearCode` is the nearest trail cache; the detour is
-there and back, `2 × straight line × detourFactor`, and its minutes
-`walkMinutes` of that and one cache. Sorted by the trail position of
+(`gridNeighbourhood`), and with a walkable gap to it (`isWalkableGap`): no
+known barrier between. `nearCode` is the one with the shortest walk of those,
+the first in the trail on a tie; the detour is there and back, `2 ×` that
+walk (routed where known), and its minutes `walkMinutes` of that and one
+cache. Only pairs the trail search asked for are known: a cache a setting
+leaves out is never sent to the router, so it stays on the estimate and can be
+offered across a barrier. Sorted by the trail position of
 `nearCode`, then detour, then code. `withPickups(caches, pickups)` puts each
 pickup right after its `nearCode`, or right before it when that is the last
 cache, so the walk still ends on the trail; `useWalkActions`' `startWalk`

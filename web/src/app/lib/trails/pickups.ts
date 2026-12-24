@@ -5,6 +5,11 @@ import { distanceMeters } from './geo';
 import { gridNeighbourhood } from './linkComponents';
 import { walkMinutes } from './scoreTrail';
 import type { Trail, TrailSettings } from './types';
+import {
+  isWalkableGap,
+  legMetersFor,
+  type WalkingDistances,
+} from './walkingDistances';
 
 /** Types found at their listed coordinates; a mystery's or multi's final is elsewhere, an event has a date. */
 export const PICKUP_TYPES: readonly CacheType[] = [
@@ -27,7 +32,7 @@ export interface Pickup {
   cache: Geocache;
   /** The trail cache it is nearest to: the walk goes there and back from it. */
   nearCode: string;
-  /** There and back from that cache: straight line times the detour factor. */
+  /** There and back from that cache: routed where known, else straight line times the detour factor. */
   detourMeters: number;
   /** The detour at walking speed plus the time at the cache. */
   detourMinutes: number;
@@ -40,6 +45,8 @@ export interface PickupInput {
   settings: TrailSettings;
   /** Caches marked found or ignored in the app. */
   locallyFound: ReadonlySet<string>;
+  /** Routed pairs the trail search already asked for; pickups ask for none of their own. */
+  walkingDistances: WalkingDistances;
 }
 
 function isPickupCandidate(
@@ -65,9 +72,11 @@ function compareAlong(trail: Trail): (a: Pickup, b: Pickup) => number {
     compareCodes(a.cache.code, b.cache.code);
 }
 
-/** Caches on no trail closer than maxGapMeters to one of `trail`'s, in the trail's order; found through the grid, never all pairs. */
+/** Caches on no trail closer than maxGapMeters to one of `trail`'s, with no known barrier between, in the trail's order; found through the grid, never all pairs. */
 export function pickupsFor(trail: Trail, input: PickupInput): Pickup[] {
   const { settings } = input;
+  const legMeters = legMetersFor(input.walkingDistances, settings.detourFactor);
+  const isWalkable = isWalkableGap(legMeters, settings);
   const candidates = input.caches.filter((cache) =>
     isPickupCandidate(cache, input),
   );
@@ -75,18 +84,21 @@ export function pickupsFor(trail: Trail, input: PickupInput): Pickup[] {
   const neighbourhood = gridNeighbourhood(points, settings.maxGapMeters);
   const pickups: Pickup[] = [];
   candidates.forEach((cache, index) => {
-    let nearest: Geocache | undefined;
-    let nearestMeters = settings.maxGapMeters;
-    for (const neighbour of neighbourhood(trail.caches.length + index)) {
-      if (neighbour >= trail.caches.length) continue;
-      const meters = distanceMeters(cache, trail.caches[neighbour]);
-      if (meters < nearestMeters) {
-        nearest = trail.caches[neighbour];
-        nearestMeters = meters;
-      }
-    }
-    if (!nearest) return;
-    const detourMeters = 2 * nearestMeters * settings.detourFactor;
+    // In the trail's order, so the earlier of two as near wins.
+    const reachable = neighbourhood(trail.caches.length + index)
+      .filter((position) => position < trail.caches.length)
+      .sort((a, b) => a - b)
+      .map((position) => trail.caches[position])
+      .filter(
+        (member) =>
+          distanceMeters(cache, member) < settings.maxGapMeters &&
+          isWalkable(cache, member),
+      );
+    if (reachable.length === 0) return;
+    const nearest = reachable.reduce((best, member) =>
+      legMeters(cache, member) < legMeters(cache, best) ? member : best,
+    );
+    const detourMeters = 2 * legMeters(cache, nearest);
     pickups.push({
       cache,
       nearCode: nearest.code,

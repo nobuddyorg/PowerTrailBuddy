@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/useI18n';
 import type { Geocache } from '../../lib/geocache/types';
 import type { PickupInput } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
+import type { WalkingDistances } from '../../lib/trails/walkingDistances';
 import {
   followTrail,
   type FollowedTrail,
@@ -34,6 +35,8 @@ interface MainViewProps {
   trails: readonly Trail[];
   pending: boolean;
   routeCheck: RouteCheck;
+  /** Routed distances known so far; empty while walking routes are off. */
+  walkingDistances: WalkingDistances;
   timeBudget: TimeBudget;
   onTimeBudgetChange: (budget: TimeBudget) => void;
   location: GeolocationState;
@@ -55,6 +58,7 @@ export function MainView({
   trails,
   pending,
   routeCheck,
+  walkingDistances,
   timeBudget,
   onTimeBudgetChange,
   location,
@@ -131,8 +135,16 @@ export function MainView({
       settings: app.settings,
       // Ignored caches leave the trails the same way found ones do.
       locallyFound: new Set([...app.locallyFound, ...app.ignored]),
+      walkingDistances,
     }),
-    [app.caches, trails, app.settings, app.locallyFound, app.ignored],
+    [
+      app.caches,
+      trails,
+      app.settings,
+      app.locallyFound,
+      app.ignored,
+      walkingDistances,
+    ],
   );
 
   const cards = useMemo(

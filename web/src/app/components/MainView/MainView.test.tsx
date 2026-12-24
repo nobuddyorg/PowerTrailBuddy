@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PREFERENCES } from '../../data/store';
 import { DEFAULT_TRAIL_SETTINGS, type Trail } from '../../lib/trails/types';
+import { NO_WALKING_DISTANCES } from '../../lib/trails/walkingDistances';
 import type { GeolocationState } from '../../useGeolocation';
 import type { RouteCheck } from '../../useWalkingDistances';
 import {
@@ -67,6 +68,7 @@ function renderMain({
     trails,
     pending: false,
     routeCheck: { status: 'off' } as RouteCheck,
+    walkingDistances: NO_WALKING_DISTANCES,
     timeBudget: 'any' as const,
     onTimeBudgetChange: vi.fn(),
     location,

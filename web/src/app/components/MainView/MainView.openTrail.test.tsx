@@ -3,6 +3,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Trail } from '../../lib/trails/types';
+import { NO_WALKING_DISTANCES } from '../../lib/trails/walkingDistances';
 import type { RouteCheck } from '../../useWalkingDistances';
 import {
   makeApp,
@@ -38,6 +39,7 @@ function renderMain() {
     trails: [OPENED, OTHER] as Trail[],
     pending: false,
     routeCheck: { status: 'off' } as RouteCheck,
+    walkingDistances: NO_WALKING_DISTANCES,
     timeBudget: 'any' as const,
     onTimeBudgetChange: vi.fn(),
     location: { status: 'idle' } as const,

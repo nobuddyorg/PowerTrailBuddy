@@ -131,6 +131,7 @@ function Shell() {
         trails={trails}
         pending={pending}
         routeCheck={check}
+        walkingDistances={walkingDistances}
         timeBudget={timeBudget}
         onTimeBudgetChange={setTimeBudget}
         location={location}

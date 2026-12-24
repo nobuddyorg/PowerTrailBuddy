@@ -149,7 +149,8 @@ ones your settings leave out (another type, a higher difficulty or terrain)
 and ones too few to make a trail of their own. Only Traditionals,
 Letterboxes, EarthCaches, Virtuals and Webcams are offered, which are found at
 their listed coordinates; caches disabled, archived, found or marked in the
-app never are. Each shows the detour: there and back from the nearest trail
+app never are, nor is one that [walking routes](#check-trails-on-real-footpaths) put
+across a river or a motorway. Each shows the detour: there and back from the nearest trail
 cache, and the time at the cache. **Add** puts it on the walk, after that
 trail cache (before it at the trail's last cache, so the walk still ends on
 the trail), and adds its time to the time back. What you added, and
