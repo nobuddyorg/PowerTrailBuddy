@@ -61,3 +61,59 @@ describe('the first view of the map, while the trails are those before a change'
     expect(framed()).toBe(chosen);
   });
 });
+
+describe('the scrolled panel', () => {
+  /** What was scrolled into view, and to which edge, since the last call. */
+  function watchScrolling() {
+    const scrolled: [Element, unknown][] = [];
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (
+      this: Element,
+      options,
+    ) {
+      scrolled.push([this, options]);
+    });
+    return () => scrolled.splice(0);
+  }
+
+  it('shows a trail from its top, and its card again on Back', () => {
+    const scrolled = watchScrolling();
+    renderMainView({ app: makeApp({ caches: CACHES }), trails: TRAILS });
+    scrolled();
+
+    press(screen.getAllByTestId('trail-card')[1]);
+    const [[panel, edge], ...others] = scrolled();
+    expect(panel).toContainElement(screen.getByTestId('trail-detail'));
+    expect(edge).toBeUndefined();
+    expect(others).toEqual([]);
+
+    press(screen.getByTestId('trail-back'));
+    expect(scrolled()).toEqual([
+      [screen.getAllByTestId('trail-card')[1], { block: 'nearest' }],
+    ]);
+  });
+
+  it('shows a trail from its top when the map opened it, which keeps the focus', () => {
+    const scrolled = watchScrolling();
+    renderMainView({ app: makeApp({ caches: CACHES }), trails: TRAILS });
+    scrolled();
+    tap('map trail second');
+    expect(scrolled()).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: 'map trail second' }),
+    ).toHaveFocus();
+  });
+
+  it('stays where it is when a cache leaves the open trail', () => {
+    const scrolled = watchScrolling();
+    const { rerenderWith } = renderMainView({
+      app: makeApp({ caches: CACHES }),
+      trails: TRAILS,
+    });
+    press(screen.getAllByTestId('trail-card')[0]);
+    scrolled();
+    const left = makeTrail({ id: 'left', caches: FIRST.caches.slice(1) });
+    rerenderWith({ trails: [left, SECOND] });
+    expect(screen.getAllByTestId('trail-cache')).toHaveLength(2);
+    expect(scrolled()).toEqual([]);
+  });
+});
