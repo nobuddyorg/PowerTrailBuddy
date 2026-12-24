@@ -40,6 +40,7 @@ test.describe('two open windows', () => {
     await expect(first.walk.locators.targetCode).toHaveText(codes[3]);
 
     await first.walk.do.finish();
+    await first.walk.summary.do.exportFieldNotes();
     await first.walk.summary.do.backToTrails();
     await lookAt(otherPage);
     await expect(second.walk()).toBeHidden();

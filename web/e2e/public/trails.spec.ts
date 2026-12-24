@@ -106,7 +106,8 @@ test.describe('the trail list', () => {
   }) => {
     const app = on(page);
     await app.settings.do.open();
-    await app.settings.do.change({ minCaches: '14' });
+    // Searching this long, not even half of the 14 caches fits an hour.
+    await app.settings.do.change({ minCaches: '14', minutesPerCache: '8' });
     await app.settings.do.apply();
     await app.trails.locators.inputs.time.focus();
 
