@@ -45,11 +45,15 @@ interface MainViewProps {
 // One object, so no render hands the map a new line to draw.
 const NO_GUIDE_LINE: Coordinates[] = [];
 
+/** The caches on the trails, else all; right after an import the trails can still hold caches that have gone. */
 function framePoints(
   trails: readonly Trail[],
   caches: readonly Geocache[],
 ): Geocache[] {
-  const trailCaches = trails.flatMap((trail) => trail.caches);
+  const imported = new Set(caches.map((cache) => cache.code));
+  const trailCaches = trails
+    .flatMap((trail) => trail.caches)
+    .filter((cache) => imported.has(cache.code));
   return trailCaches.length > 0 ? trailCaches : [...caches];
 }
 
@@ -76,7 +80,9 @@ export function MainView({
     id: 0,
     points: framePoints(trails, app.caches),
   }));
-  const [framedTrails, setFramedTrails] = useState(trails.length > 0);
+  const [framedTrails, setFramedTrails] = useState(
+    !pending && trails.length > 0,
+  );
   const { following, locate, stopFollowing } = useFollow({
     location,
     start: startLocation,
@@ -86,12 +92,12 @@ export function MainView({
   const located = location.status === 'located' ? location : undefined;
   const position = located?.position;
 
-  // The first search can finish after the first paint; the map then frames the trails once.
-  if (!framedTrails && trails.length > 0) {
+  // The search for these caches can finish after the first paint; the map then frames its trails once.
+  if (!framedTrails && !pending && trails.length > 0) {
     setFramedTrails(true);
     setFrame((current) => ({
       id: current.id + 1,
-      points: framePoints(trails, []),
+      points: framePoints(trails, app.caches),
     }));
   }
 
@@ -186,6 +192,8 @@ export function MainView({
 
   const moveMap = (next: Omit<MapFrame, 'id'>) => {
     stopFollowing();
+    // A view chosen before the first search is done outlasts it.
+    setFramedTrails(true);
     setFrame((current) => ({ ...next, id: current.id + 1 }));
   };
 
