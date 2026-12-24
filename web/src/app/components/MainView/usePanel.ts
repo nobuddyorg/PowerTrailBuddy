@@ -2,15 +2,20 @@
 
 import { useCallback, useState } from 'react';
 
+import type { OpenedTrail } from '../../lib/ui-logic/followTrail';
+
 export type PanelView =
   | { kind: 'list' }
-  | { kind: 'trail'; trailId: string }
+  | ({ kind: 'trail' } & OpenedTrail)
   | { kind: 'cache'; code: string };
 
 const LIST: PanelView = { kind: 'list' };
 
 /** One string per view; the card or row that opens a view carries it as `data-focus-key`, for Back to return focus to. */
-export function viewKey(view: PanelView): string {
+export function viewKey(
+  view:
+    Exclude<PanelView, { kind: 'trail' }> | { kind: 'trail'; trailId: string },
+): string {
   if (view.kind === 'trail') return `trail:${view.trailId}`;
   if (view.kind === 'cache') return `cache:${view.code}`;
   return 'list';

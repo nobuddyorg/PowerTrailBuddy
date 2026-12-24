@@ -1,0 +1,47 @@
+import { expect, test } from '../fixture';
+
+import { pocketQueryZip } from '../pocketQuery';
+
+test.use({ locale: 'en-GB' });
+
+test.beforeEach(async ({ on, page }) => {
+  const app = on(page);
+  await app.home.do.open();
+  await app.emptyState.do.importFiles([await pocketQueryZip()]);
+  await app.home.do.dismissImportSummary();
+  await app.trails.do.openTrail(0);
+});
+
+test.describe('an open trail', () => {
+  test('stays open without the cache marked found in it, and gets it back on Undo', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await expect(app.trail.locators.rows).toHaveCount(11);
+    await app.trail.row(0).do.expand();
+
+    await app.trail.row(0).do.markFound();
+
+    await expect(app.trail.locators.rows).toHaveCount(10);
+    await expect(app.trail.locators.title).toHaveText('Trail #1');
+    await expect(app.trail.locators.title).toBeFocused();
+
+    await app.toast.do.undo();
+    await expect(app.trail.locators.rows).toHaveCount(11);
+  });
+
+  test('is still there on Back from a cache ignored meanwhile', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trail.row(4).do.expand();
+    await app.trail.row(4).do.showOnMap();
+    await app.cache.do.ignore();
+
+    await app.cache.do.back();
+
+    await expect(app.trail.locators.rows).toHaveCount(10);
+  });
+});

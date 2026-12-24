@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Trail } from '../../lib/trails/types';
+import type { RouteCheck } from '../../useWalkingDistances';
+import {
+  makeApp,
+  makeCaches,
+  makeTrail,
+  renderWithProviders,
+} from '../fixtures.test-support';
+import { mapStub } from '../Map/mapStub.test-support';
+import { MainView } from '.';
+
+vi.mock('../Map', () => import('../Map/mapStub.test-support'));
+
+const OPENED = makeTrail({ id: 'GCONE1-4', caches: makeCaches(4, 'GCONE') });
+/** The opened trail once its first cache is marked, under the id that gives it. */
+const CONTINUED = makeTrail({
+  id: 'GCONE2-3',
+  caches: OPENED.caches.slice(1),
+});
+const OTHER = makeTrail({ id: 'other', caches: makeCaches(3, 'GCTWO') });
+
+function renderMain() {
+  const props = {
+    app: makeApp({ caches: [...OPENED.caches, ...OTHER.caches] }),
+    trails: [OPENED, OTHER] as Trail[],
+    pending: false,
+    routeCheck: { status: 'off' } as RouteCheck,
+    timeBudget: 'any' as const,
+    onTimeBudgetChange: vi.fn(),
+    location: { status: 'idle' } as const,
+    startLocation: vi.fn(),
+    onOpenSettings: vi.fn(),
+  };
+  const view = renderWithProviders(<MainView {...props} />);
+  return {
+    props,
+    marks: view.marks,
+    rerenderWith: (trails: Trail[]) =>
+      view.rerender(<MainView {...props} trails={trails} />),
+  };
+}
+
+const press = (element: HTMLElement) => {
+  element.focus();
+  fireEvent.click(element);
+};
+const button = (name: string) => screen.getByRole('button', { name });
+const rows = () => screen.getAllByTestId('trail-cache');
+const title = () => screen.getByTestId('trail-detail-title');
+const selectedLines = () =>
+  mapStub.props?.content.lines
+    .filter((line) => line.tone === 'selected')
+    .map((line) => line.trailId);
+
+beforeEach(() => {
+  localStorage.setItem('lang', 'en');
+});
+
+describe('a trail left open while the trails change', () => {
+  it('stays open and selected without the cache that left it, and starts that walk', () => {
+    const { props, rerenderWith } = renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    expect(title()).toHaveTextContent('Trail #1');
+
+    rerenderWith([OTHER, CONTINUED]);
+
+    expect(title()).toHaveTextContent('Trail #2');
+    expect(rows()).toHaveLength(3);
+    expect(selectedLines()).toEqual(['GCONE2-3']);
+    press(button('Start walk'));
+    expect(props.app.startWalk).toHaveBeenCalledWith(
+      CONTINUED,
+      expect.anything(),
+    );
+  });
+
+  it('is there on Back from a cache marked meanwhile', () => {
+    const { rerenderWith } = renderMain();
+    press(button('map trail GCONE1-4'));
+    press(button('map cache GCONE1'));
+    rerenderWith([CONTINUED, OTHER]);
+    press(screen.getByTestId('cache-back'));
+    expect(title()).toHaveTextContent('Trail #1');
+    expect(rows()).toHaveLength(3);
+  });
+
+  it('is only framed again when its line is tapped, not opened anew', () => {
+    const { rerenderWith } = renderMain();
+    press(button('map trail GCONE1-4'));
+    press(button('Reverse'));
+    rerenderWith([CONTINUED, OTHER]);
+    const framed = mapStub.props!.frame!.id;
+
+    press(button('map trail GCONE2-3'));
+
+    expect(mapStub.props!.frame).toEqual({
+      id: framed + 1,
+      points: CONTINUED.caches,
+    });
+    expect(button('Reverse')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('takes the focus to its title when the marked row leaves with the button pressed', () => {
+    const { marks, rerenderWith } = renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    press(screen.getAllByTestId('trail-cache-toggle')[0]);
+    press(button('Mark as found'));
+    expect(marks.markFound).toHaveBeenCalledWith('GCONE1');
+    rerenderWith([CONTINUED, OTHER]);
+    expect(title()).toHaveFocus();
+  });
+
+  it('leaves the focus alone when the row it is on stays', () => {
+    const { rerenderWith } = renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    const kept = screen.getAllByTestId('trail-cache-toggle')[1];
+    press(kept);
+    rerenderWith([CONTINUED, OTHER]);
+    expect(kept).toHaveFocus();
+  });
+
+  it('leaves the focus on the map when the row last used has gone', () => {
+    const { rerenderWith } = renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    press(screen.getAllByTestId('trail-cache-toggle')[0]);
+    button('map pan').focus();
+    rerenderWith([CONTINUED, OTHER]);
+    expect(button('map pan')).toHaveFocus();
+  });
+});

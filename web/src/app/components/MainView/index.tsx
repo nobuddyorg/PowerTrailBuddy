@@ -6,6 +6,10 @@ import { useI18n } from '../../i18n/useI18n';
 import type { Geocache } from '../../lib/geocache/types';
 import type { PickupInput } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
+import {
+  followTrail,
+  type FollowedTrail,
+} from '../../lib/ui-logic/followTrail';
 import { pickHeading } from '../../lib/ui-logic/heading';
 import { SNAP_FRACTION, type SheetSnap } from '../../lib/ui-logic/sheet';
 import { arrangeTrails } from '../../lib/ui-logic/trailCards';
@@ -86,7 +90,12 @@ export function MainView({
   }
 
   const view = panel.view;
-  const selectedTrailId = view.kind === 'trail' ? view.trailId : '';
+  const opened = useMemo<FollowedTrail>(
+    () =>
+      view.kind === 'trail' ? followTrail(trails, view) : { kind: 'gone' },
+    [trails, view],
+  );
+  const selectedTrailId = opened.kind === 'open' ? opened.trail.id : '';
   const focusCode = view.kind === 'cache' ? view.code : '';
 
   const content = useMemo(
@@ -157,7 +166,13 @@ export function MainView({
   const selectTrail = (trailId: string) => {
     const trail = trails.find((each) => each.id === trailId);
     if (!trail) return;
-    panel.open({ kind: 'trail', trailId });
+    // The trail shown already, under the id it has now: opening it again would forget what was chosen for it.
+    if (trailId !== selectedTrailId)
+      panel.open({
+        kind: 'trail',
+        trailId,
+        codes: trail.caches.map((cache) => cache.code),
+      });
     showAndFrame(trail.caches);
   };
 
@@ -172,6 +187,7 @@ export function MainView({
     <PanelContent
       app={app}
       view={view}
+      opened={opened}
       returnFocus={panel.returnFocus}
       backToList={panel.backToList}
       onBack={panel.back}

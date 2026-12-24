@@ -12,6 +12,8 @@ interface TrailCacheRow {
   (): Locator;
   do: {
     expand(): Promise<void>;
+    /** Marks it found from its expanded row, which then leaves the trail. */
+    markFound(): Promise<void>;
     showOnMap(): Promise<void>;
   };
   locators: {
@@ -63,6 +65,11 @@ function initRow(page: Page, root: Locator): TrailCacheRow {
     expand: async () => {
       await locators.toggle.click();
       await expect(locators.toggle).toHaveAttribute('aria-expanded', 'true');
+    },
+    markFound: async () => {
+      const code = await locators.facts.textContent();
+      await root.getByTestId('mark-found').click();
+      await expect(locators.facts).not.toHaveText(code!);
     },
     showOnMap: async () => {
       await root.getByTestId('trail-cache-open').click();

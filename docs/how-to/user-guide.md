@@ -133,7 +133,9 @@ navigation app (Apple Maps on an iPhone, iPad or Mac), and its caches in
 walking order. **Reverse** walks it the
 other way round. **Export GPX** saves `powertrail-<number>.gpx` with the caches
 in order, the parking and a route, for a navigation app such as OsmAnd or
-Locus. Open a cache in the list for its links and marks.
+Locus. Open a cache in the list for its links and marks. A cache you mark
+found or ignore leaves the trail, which stays open with the rest; when
+settings or routes split it, you see the part with the most of its caches.
 
 Below the numbers, the trail says when you are back if you start now, and
 when the sun sets there; it warns when the walk runs past sunset or starts in

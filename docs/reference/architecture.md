@@ -35,7 +35,7 @@ All paths relative to `web/src/app/`.
 | `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                            | other `lib/`                  |
 | `lib/format/`     | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input                                                                                                                                                                                                                                                                                                                                                                          | other `lib/`                  |
 | `lib/navigation/` | Outbound links (`coord.info`, `geo:`, Apple Maps for Apple devices, Google Maps walking directions) and the share-target landing (`sharedLaunch.ts`)                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
-| `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics                                                                                                                                                                                                                                                              | other `lib/`                  |
+| `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), the trail left open as the trails change (`followTrail.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics                                                                                                                                                                                                 | other `lib/`                  |
 | `data/`           | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim (`browserStorage.ts`); the routing server's `fetch` (`walkingRoutes.ts`)                                                                                                                                                                                                                        | `lib/`, `idb-keyval`          |
 | `components/`     | React UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `lib/`, `data/`, `i18n/`      |
 | `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails and a walk into markers, lines and badges; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits                                                                                                                                                                                                                                                                   | `leaflet`, `lib/`             |
@@ -370,6 +370,18 @@ there and back, `2 × straight line × detourFactor`, and its minutes
 pickup right after its `nearCode`, or right before it when that is the last
 cache, so the walk still ends on the trail; `useWalkActions`' `startWalk`
 takes the chosen ones as `pickups` and starts the walk on that order.
+
+### `lib/ui-logic/followTrail.ts`
+
+A trail's id holds its smallest code and its count, so any find, ignored
+cache or routing answer changes it. The panel's trail view (`usePanel`)
+therefore keeps `{ trailId, codes }`, the id and the codes the trail had when
+it was opened. `followTrail(trails, { trailId, codes })` →
+`{ kind: 'open', trail, rank }` or `{ kind: 'gone' }`: the trail with that
+id, else the one holding the most of `codes` (the best ranked on a tie), as
+long as they are at least half of the caches it was opened with or half of
+that trail's own. `MainView` resolves it once for the map's selection and the
+panel. Opening the trail shown, by its line on the map, only frames it.
 
 ### `lib/ui-logic/daylight.ts`
 

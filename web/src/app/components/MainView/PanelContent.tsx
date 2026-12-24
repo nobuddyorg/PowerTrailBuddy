@@ -7,6 +7,7 @@ import type { Coordinates } from '../../lib/geocache/types';
 import { exclusionReasons } from '../../lib/trails/filterCaches';
 import type { PickupInput } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
+import type { FollowedTrail } from '../../lib/ui-logic/followTrail';
 import type { TrailCard } from '../../lib/ui-logic/trailCards';
 import type { TimeBudget, TrailFilter } from '../../lib/ui-logic/trailSort';
 import type { AppState } from '../../useAppState';
@@ -25,6 +26,8 @@ import type { PanelView } from './usePanel';
 interface PanelContentProps {
   app: AppState;
   view: PanelView;
+  /** For a trail view, the trail it shows now. */
+  opened: FollowedTrail;
   /** After Back, the `data-focus-key` of the card or row that opened the view left. */
   returnFocus: string;
   backToList: boolean;
@@ -69,18 +72,18 @@ function CurrentView(props: PanelContentProps) {
   const { t, tCount } = useI18n();
 
   if (view.kind === 'trail') {
-    const rank = trails.findIndex((trail) => trail.id === view.trailId) + 1;
     // A walk found here, or new settings, can remove the trail being looked at.
-    if (rank === 0) return <Gone onBack={onBack} />;
+    if (props.opened.kind === 'gone') return <Gone onBack={onBack} />;
+    const { trail, rank } = props.opened;
     return (
       <TrailDetail
         key={view.trailId}
-        trail={trails[rank - 1]}
+        trail={trail}
         rank={rank}
         position={position}
         pickupInput={props.pickupInput}
         onBack={onBack}
-        onStartWalk={(start) => app.startWalk(trails[rank - 1], start)}
+        onStartWalk={(start) => app.startWalk(trail, start)}
         onOpenCache={onSelectCache}
       />
     );
@@ -166,11 +169,26 @@ function focusTarget(panel: HTMLElement, returnFocus: string): HTMLElement {
 /** The current view, with focus moved into it whenever it changes, so keyboard and screen-reader users follow along. */
 export function PanelContent(props: PanelContentProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const { view, returnFocus } = props;
+  const focused = useRef<Element>(null);
+  const { view, returnFocus, trails } = props;
   useEffect(() => {
     const panel = panelRef.current!;
     if (mayTakeFocus(panel)) focusQuietly(focusTarget(panel, returnFocus));
   }, [view, returnFocus]);
+  useEffect(() => {
+    const panel = panelRef.current!;
+    const remember = () => {
+      focused.current = document.activeElement;
+    };
+    panel.addEventListener('focusin', remember);
+    return () => panel.removeEventListener('focusin', remember);
+  }, []);
+  // A cache marked in the trail's list leaves it, and takes the focused button along.
+  useEffect(() => {
+    const lost = focused.current?.isConnected === false;
+    if (lost && document.activeElement === document.body)
+      focusQuietly(focusTarget(panelRef.current!, ''));
+  }, [trails]);
   return (
     <div ref={panelRef} tabIndex={-1} className="outline-none">
       <CurrentView {...props} />
