@@ -35,12 +35,12 @@ All paths relative to `web/src/app/`.
 | `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                            | other `lib/`                  |
 | `lib/format/`     | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input                                                                                                                                                                                                                                                                                                                                                                          | other `lib/`                  |
 | `lib/navigation/` | Outbound links (`coord.info`, `geo:`, Apple Maps for Apple devices, Google Maps walking directions) and the share-target landing (`sharedLaunch.ts`)                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
-| `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics                                                                                                                                                                                                                                                              | other `lib/`                  |
-| `data/`           | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim (`browserStorage.ts`); the routing server's `fetch` (`walkingRoutes.ts`)                                                                                                                                                                                                                        | `lib/`, `idb-keyval`          |
+| `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics, what another window changed (`changedProgress.ts`)                                                                                                                                                                                                          | other `lib/`                  |
+| `data/`           | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim and the request to keep the data (`browserStorage.ts`); the routing server's `fetch` (`walkingRoutes.ts`)                                                                                                                                                                                       | `lib/`, `idb-keyval`          |
 | `components/`     | React UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `lib/`, `data/`, `i18n/`      |
 | `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails and a walk into markers, lines and badges; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits                                                                                                                                                                                                                                                                   | `leaflet`, `lib/`             |
 | `i18n/`           | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json`                                                                                                                                                                                                                                                                                                                                                                                                  | `data/browserStorage.ts` only |
-| top level         | `layout.tsx`, `page.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (the state and its actions; shared types in `dataCore.ts`), the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps all routed distances), `useHeldDuringWalk.ts`, `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css` | anything above                |
+| top level         | `layout.tsx`, `page.tsx`, `error.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (state and actions; types in `dataCore.ts`), `useStorageRefresh.ts`, the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps all routed distances), `useHeldDuringWalk.ts`, `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css`       | anything above                |
 
 `web/public/sw.js` is the service worker (a plain script, no bundler);
 `web/public/site.webmanifest` the manifest.
@@ -478,7 +478,8 @@ All pure, time passed in as an ISO string: `startWalk(trail, at)`;
 the last open cache, else rotated); `reverseWalk(state)` (the open caches the
 other way round); `recordOutcome(state, code, outcome, at)` (a later outcome
 replaces an earlier one; a code outside the walk is ignored);
-`undoLast(state)`; `nextCode(state)` (the first code without an outcome,
+`withoutOutcome(state, code)` (undo: the cache is open again where it
+stands); `nextCode(state)` (the first code without an outcome,
 `undefined` when done); `walkProgress(state)` → `{ done, total, found, dnf }`;
 `walkPace(state, now)` → `{ elapsedMinutes, cachesPerHour }`;
 `withoutMissingCaches(state, present)` (the walk without the open codes not in
@@ -525,6 +526,7 @@ The only module importing idb-keyval: `loadCaches()`,
 ones defaulted, numbers clamped and rounded), `saveSettings(settings)`,
 `loadLocallyFound()`, `updateLocallyFound(change)`, `loadIgnored()`,
 `updateIgnored(change)`, `loadWalk()`, `saveWalk(state | undefined)`,
+`updateWalk(change)` (→ the walk stored then),
 `loadPreferences()` (over `DEFAULT_PREFERENCES`), `savePreferences(p)`,
 `loadImportInfo()`, `saveImportInfo(info)`, `loadWalkingDistances()` (only
 string keys with non-negative or infinite metres), `addWalkingDistances(entries)`,
@@ -593,7 +595,7 @@ Everything the app keeps, all in the user's browser, all per origin.
 | same                                                       | `path-walking-distances/<UUID>`    | one key per answer of the router: `Map<string, number>` of routed walking metres by cache pair, the way to the path included (`Infinity`: no path)                     | `data/store.ts`                                  |
 | Cache Storage                                              | `powertrailbuddy-shell-<build id>` | The app shell and hashed assets of one build; the current build's and the one it replaced are kept                                                                     | `public/sw.js`                                   |
 | Cache Storage                                              | `powertrailbuddy-shared-files`     | Files received by the share target until the page imports them                                                                                                         | `public/sw.js`, emptied by `data/sharedFiles.ts` |
-| Cache Storage                                              | `powertrailbuddy-tiles`            | Up to 5,000 OpenStreetMap tiles the map showed, each with the time it was kept                                                                                         | `public/sw.js`                                   |
+| Cache Storage                                              | `powertrailbuddy-tiles`            | The last 5,000 or so OpenStreetMap tiles the map showed, each with the time it was kept                                                                                | `public/sw.js`                                   |
 | `localStorage`                                             | `lang`                             | `de` or `en`                                                                                                                                                           | `i18n/I18nProvider.tsx`                          |
 
 `clearAllData()` empties the IndexedDB object store, what older builds left included;
@@ -605,23 +607,57 @@ never read: `useWalkingDistances` drops it at every start
 (`dropRetiredData()`), walking routes on or off, and the pairs are asked for
 again. A new stored value is added to this table in the same change.
 
+All of it is best-effort storage, which a browser short of space may delete
+for the whole origin at once. After an import that was stored (from files or
+an accepted share, not the sample) the app asks the browser to keep it
+(`requestPersistentStorage()` in `data/browserStorage.ts`,
+`navigator.storage.persist()`). Chrome and Safari decide by themselves,
+Firefox asks the user; the import never waits for the answer, and a refusal
+changes nothing.
+
 **Two open instances** (the installed app and a browser tab) share this
-storage, each with its own copy in memory. So `caches`, `locally-found` and
-`ignored` are never written from that copy: an import is merged into the
-stored caches (`mergeIntoStoredCaches`), and a mark is applied to the stored
-codes (`updateLocallyFound`, `updateIgnored`, each given the change, such as
-"add this code"), each read, changed and written in one IndexedDB
-transaction (idb-keyval's `update`). An import then also shows the other
-instance's imports; the other instance's marks show once the app is
-reopened. If the merge is refused, the import is merged into the copy in
-memory and the app shows the save notice. The other
-keys hold one value the user set as a whole (`settings`, `preferences`, the
-`walk`, `last-import`) and are written whole: the later write wins.
+storage, each with its own copy in memory. So `caches`, `locally-found`,
+`ignored` and a `walk` under way are never written from
+that copy: an import is merged into the stored caches
+(`mergeIntoStoredCaches`), a mark is applied to the stored codes
+(`updateLocallyFound`, `updateIgnored`, each given the change, such as "add
+this code"), and an outcome, its undo and turning around to the stored walk
+(`updateWalk`), each read, changed and written in one IndexedDB
+transaction (idb-keyval's `update`). If the merge is refused, the import is
+merged into the copy in memory and the app shows the save notice. Undo takes
+back the outcome the instance itself shows, not the stored last one. A stored
+walk begun at another moment (`startedAt`), or none, is left as it is, so an
+instance never brings back a walk the other one ended; it then shows what is
+stored. The other keys hold one value the user set as a whole (`settings`,
+`preferences`, `last-import`) and are written whole, as is a walk when it
+starts or ends: the later write wins.
 Each routing answer is stored under a key of its own (`addWalkingDistances`),
 so both instances' answers stay, and storing one never rewrites the others,
 which come to several MB after a few visits. After an import
 (`mergeIntoStoredCaches`) the pairs of caches no longer stored, or no longer
 where they were, are dropped; one that comes back is asked for again.
+
+An instance reads the walk and the marks again when it becomes visible
+(`visibilitychange`, `useStorageRefresh.ts`) and shows what the other one
+changed; it reads everything again when `last-import` differs, as after an
+import or Clear all data there. One that could not read its data at the start,
+or had a write refused, may show more than storage holds, so it does not read
+again until it is reloaded. If the refused write was the walk's, only this
+instance has all of it: the next outcome stores its copy whole, even over what
+the other one stored meanwhile.
+
+**A render that throws** is caught by `error.tsx`, Next's error boundary around
+the page below the root layout: it says in the app's language that what was
+saved is still there and offers a reload, which reads storage again. Nothing
+is reported anywhere. An error in the root layout or `I18nProvider` still
+reaches Next's own page.
+
+Safari deletes what a website stored after seven days of use without a visit
+to that site, by WebKit's tracking prevention, whatever `persist()` answered;
+apps on the Home Screen are exempt. It never offers an install, so in a
+browser tab on an iPhone or iPad (`useHomeScreenHint` in `useBrowserState.ts`:
+`navigator.standalone` is `false` and there is a touch screen, which Macs
+lack) the settings explain **Add to Home Screen** instead.
 
 ## Service worker
 
@@ -659,9 +695,10 @@ so `next dev` never pins its changing chunks.
   sibling apps on `github.io` own too; a hashed URL is the same file in
   either build's cache. A miss is fetched and kept in the current build's
   cache. Network-first waits `NETWORK_TIMEOUT_MS` (3 s) for an answer;
-  offline, or past that on a weak signal, the request is answered by the
+  offline, past that on a weak signal, or when the host answers `429` or a
+  `5xx` (an outage, not an answer), the request is answered by the
   kept page whatever its query, so the share target's `?shared=1` landing
-  opens too. With nothing kept it waits for the network after all. Its
+  opens too. With nothing kept it answers as the network does after all. Its
   answers are never stored: after a deploy the network's page is the next
   build's, whose chunks this build's cache lacks, so the build's own install
   is the only writer of the kept shell.
@@ -670,10 +707,19 @@ so `next dev` never pins its changing chunks.
   response is readable) is answered cache-first from
   `powertrailbuddy-tiles`. A tile kept for less than `MAX_TILE_AGE_MS`
   (7 days, stamped in the kept copy's `x-powertrailbuddy-kept-at` header) is
-  served without a request; an older one is fetched again, and still served
-  when the network fails or refuses. A fetched tile is kept, and the cache
-  then trimmed to `MAX_TILES` (5,000) entries, oldest first (putting a tile
-  again moves it to the end). Offline with nothing kept, the answer is a
+  served without a request; an older one is served at once too, never waiting
+  for a weak signal, and fetched again behind that for the next view, unless
+  the network fails or refuses. The worker is held alive (`waitUntil`) until
+  a fetched tile is kept. The cache is
+  trimmed to `MAX_TILES` (5,000) entries, oldest first (putting a tile
+  again moves it to the end), on the first tile a worker keeps and every
+  `TILES_PER_TRIM`th (100) after, so it can briefly hold about a hundred
+  more: listing 5,000 entries per tile cost far more than keeping it. When
+  the browser refuses a tile because the storage is full
+  (`QuotaExceededError`), the older half of the kept tiles is deleted, at
+  most once in a worker's lifetime: they share one quota with IndexedDB, and
+  the imports, marks and walk matter more. Any other failure to keep a tile
+  only leaves that tile unkept. Offline with nothing kept, the answer is a
   `504`, never a rejected fetch. Only tiles the map asked for are kept;
   nothing is fetched in advance (the OpenStreetMap tile usage policy forbids
   bulk downloads). Every other cross-origin request, the routing server
@@ -724,7 +770,7 @@ both.
 
 | To                                              | What it learns                                                    | When                                                                                                                                                |
 | ----------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tile.openstreetmap.org`                        | The map area on screen                                            | Whenever the map shows an area whose tiles are not kept, or kept for more than a week                                                               |
+| `tile.openstreetmap.org`                        | The map area on screen                                            | Whenever the map shows an area whose tiles are not kept, or kept for a week or more                                                                 |
 | `routing.openstreetmap.de` (FOSSGIS OSRM, foot) | Coordinates of caches in candidate trails, in batches of up to 50 | Only with walking routes on (Settings, off by default); at most one request a second and 60 a page load; no request once every pair in it is stored |
 
 Nothing else (settings, positions, logs, names, codes) leaves the device. The

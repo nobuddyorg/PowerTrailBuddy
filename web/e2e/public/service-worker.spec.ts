@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixture';
 
-import { failMapTiles, SW_ONLY_IN_CHROMIUM } from '../helpers';
+import { failMapTiles, hangMapTiles, SW_ONLY_IN_CHROMIUM } from '../helpers';
 import { createPageTree } from '../pages';
 import { pocketQueryZip } from '../pocketQuery';
 
@@ -39,6 +39,23 @@ function keptTileUrls(page: Page) {
   return page.evaluate(async () => {
     const cache = await caches.open('powertrailbuddy-tiles');
     return (await cache.keys()).map((request) => request.url);
+  });
+}
+
+/** Every kept tile as if first viewed a year ago; only the worker reads the time it was kept, so no page clock can do this. */
+function ageKeptTiles(page: Page) {
+  return page.evaluate(async () => {
+    const cache = await caches.open('powertrailbuddy-tiles');
+    for (const request of await cache.keys()) {
+      const kept = await cache.match(request);
+      const headers = {
+        'content-type': 'image/png',
+        'x-powertrailbuddy-kept-at': String(
+          Date.now() - 365 * 24 * 60 * 60 * 1000,
+        ),
+      };
+      await cache.put(request, new Response(await kept!.blob(), { headers }));
+    }
   });
 }
 
@@ -179,7 +196,7 @@ test.describe('the service worker', () => {
   });
 
   // The map is the one part that needs the network; what was viewed online is kept for the walk.
-  test('shows the map tiles viewed online once the network is gone', async ({
+  test('shows the map tiles viewed online, however old, once the network is gone or hangs', async ({
     on,
     page,
     context,
@@ -201,6 +218,12 @@ test.describe('the service worker', () => {
         return viewed.filter((url) => !kept.includes(url));
       })
       .toEqual([]);
+
+    await ageKeptTiles(page);
+    await hangMapTiles(page);
+    await app.home.do.reload();
+    await app.trails.do.openTrail(0);
+    await expect(app.map.locators.loadedTiles.first()).toBeVisible();
 
     await failMapTiles(page);
     await context.setOffline(true);

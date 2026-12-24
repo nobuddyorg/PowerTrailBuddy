@@ -79,6 +79,11 @@ export async function failMapTiles(page: Page) {
     .route(TILE_HOST, (route) => route.abort('connectionfailed'));
 }
 
+/** The tile server on one bar of signal: every tile request neither answers nor fails until the context closes. */
+export async function hangMapTiles(page: Page) {
+  await page.context().route(TILE_HOST, () => {});
+}
+
 /** Every request the context's pages and workers made that left the origin under test, tiles excepted, and the router where a spec allows it. */
 export function collectForeignRequests(
   context: BrowserContext,
@@ -227,6 +232,31 @@ export async function offerInstall(page: Page) {
     );
     window.dispatchEvent(offer);
   });
+}
+
+/** What an iPhone's browser tab says of itself, for every later page load. */
+export async function pretendIPhoneTab(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: false });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+  });
+}
+
+/** Makes every view that formats a number throw until the next page load, as an unforeseen value in the data would. */
+export async function breakNumberFormatting(page: Page) {
+  await page.evaluate(() => {
+    Intl.NumberFormat = function NumberFormat() {
+      throw new RangeError('broken on purpose');
+    } as unknown as typeof Intl.NumberFormat;
+  });
+}
+
+/** Goes back to a window left open; headless browsers never hide one behind another, so it is told that it is visible. */
+export async function lookAt(page: Page) {
+  await page.bringToFront();
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  );
 }
 
 /** Why an offline test is Chromium-only: Playwright drives service workers there alone (its docs), and its Firefox offline mode fails a navigation before the worker sees it. */

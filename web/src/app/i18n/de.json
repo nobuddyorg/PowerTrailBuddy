@@ -65,6 +65,11 @@
     "sampleFailed": "Die Beispieldaten ließen sich nicht laden. Bist du offline?",
     "shareEmpty": "Beim Teilen ist keine Datei angekommen. Teile eine Pocket-Query-.zip oder -.gpx mit höchstens 100 MB und 20 Dateien, oder importiere sie hier."
   },
+  "crash": {
+    "title": "Etwas ist schiefgelaufen",
+    "message": "Diese Ansicht ließ sich nicht darstellen. Was auf diesem Gerät gespeichert wurde, ist noch da: deine Caches, Markierungen und eine laufende Tour.",
+    "reload": "Neu laden"
+  },
   "main": {
     "cacheCount": "{count} Caches importiert",
     "cacheCount_one": "{count} Cache importiert"
@@ -286,7 +291,8 @@
     "install": {
       "title": "App",
       "button": "App installieren",
-      "help": "Legt PowerTrailBuddy auf deinen Startbildschirm; dort öffnet es im Vollbild und funktioniert offline."
+      "help": "Legt PowerTrailBuddy auf deinen Startbildschirm; dort öffnet es im Vollbild und funktioniert offline.",
+      "homeScreen": "Wähle im Teilen-Menü deines Browsers „Zum Home-Bildschirm“. Safari löscht die Daten dieser App vielleicht, wenn du sie etwa eine Woche nicht benutzt; Apps auf dem Home-Bildschirm nimmt es davon aus. Dort startet die App leer, importiere deine Dateien also dort."
     }
   },
   "cacheType": {

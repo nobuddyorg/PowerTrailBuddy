@@ -86,8 +86,8 @@ importing a different area under the same file name replaces the first
 area's caches.
 
 With the app open twice, say installed and in a browser tab, neither loses
-what the other imports, marks found or ignores; reopen one to see what the
-other did.
+what the other imports, marks found or ignores, or logs on a walk. Switch back
+to one and it shows what the other did.
 
 ## Share a file to the app (Android)
 
@@ -297,6 +297,12 @@ those another query lists too stay, and so do your settings and the caches
 marked found or ignored. Caches imported before the app kept their query are
 not listed; only **Clear all data** removes them.
 
+After you import your own files, the app asks the browser to keep this data
+even when the device runs short of space, since your marks and a walk in
+progress exist nowhere else. Firefox passes the question on to you; other
+browsers decide by themselves, more readily for an installed app. The app works
+the same if the answer is no, but the browser may then delete its data one day.
+
 **Clear all data** removes every imported cache, your settings, the caches you
 marked found or ignored, any walk in progress and the stored walking routes
 from this browser, after asking; a walking-route answer still on its way is
@@ -306,16 +312,25 @@ turned walking routes on. The kept map tiles stay: they are OpenStreetMap's
 pictures of the areas you viewed, and your browser's site settings remove
 them.
 
+If a view ever fails to open, the app says so and offers **Reload**. What was
+saved on this device is still there afterwards; nothing about the failure is
+sent anywhere.
+
 ## Install the app
 
 - **Android / Chrome**: **Settings** → **Install app**, shown while the
   browser offers it; otherwise menu → **Install app**.
-- **iOS / Safari**: Share → **Add to Home Screen**.
+- **iOS / Safari**: Share → **Add to Home Screen**; **Settings** says so too.
+  Do this before you import. Safari may delete everything a website stored
+  (here your caches, your marks and a walk in progress) once you have not
+  opened it for about a week; apps on the Home Screen are exempt. The app
+  there starts empty, without what you imported in Safari, so import there.
 
 Installed, the app opens full screen and works offline once it has been
 loaded, with your trails and any walk in progress; an **Offline** badge shows
 while there is no connection. On a weak signal it opens its kept copy after
-about three seconds instead of waiting for the network. After an update the
+about three seconds instead of waiting for the network, and at once when the
+website reports that it is down or overloaded. After an update the
 browser keeps the previous version's files as well, so a window still open
 from before keeps working; the version before that is removed. An installed
 app has no reload button: tap the logo or the name at the top to reload it,
@@ -324,8 +339,11 @@ with your data, finds and any walk kept.
 The map keeps the tiles you viewed while online (the latest 5,000 or so, about
 75–125 MB), so a trail you looked at at home still has its map in the woods.
 An area you have not viewed stays blank offline: OpenStreetMap's rules forbid
-downloading areas in advance. A kept tile is fetched again after a week, when
-there is a connection.
+downloading areas in advance. A kept tile more than a week old is still shown
+at once, and fetched again in the background when there is a connection, so
+you see the new one the next time you look at that area. If your browser runs out of
+space, the app gives up the older half of the tiles rather than your caches or
+your walk.
 
 ## Language
 

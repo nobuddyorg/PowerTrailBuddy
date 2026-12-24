@@ -43,6 +43,7 @@ export const MUTATE_TARGETS = [
   'src/app/lib/format/parseDecimal.ts',
   'src/app/lib/navigation/links.ts',
   'src/app/lib/navigation/sharedLaunch.ts',
+  'src/app/lib/ui-logic/changedProgress.ts',
   'src/app/lib/ui-logic/daylight.ts',
   'src/app/lib/ui-logic/heading.ts',
   'src/app/lib/ui-logic/parking.ts',

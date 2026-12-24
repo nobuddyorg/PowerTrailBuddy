@@ -27,6 +27,7 @@ import {
   saveWalk,
   updateIgnored,
   updateLocallyFound,
+  updateWalk,
 } from './store';
 
 vi.mock('idb-keyval', () => import('./idb.test-support'));
@@ -255,6 +256,32 @@ describe('walk', () => {
 
     expect(await loadWalk()).toBeUndefined();
     expect(storedKeys()).not.toContain('walk');
+  });
+
+  it('changes the stored walk, and answers what is stored then', async () => {
+    storeRaw('walk', WALK);
+    const seen: (WalkState | undefined)[] = [];
+    const turned = { ...WALK, codes: [...WALK.codes].reverse() };
+
+    const answer = await updateWalk((walk) => {
+      seen.push(walk);
+      return turned;
+    });
+
+    expect(seen).toEqual([WALK]);
+    expect(answer).toEqual(turned);
+    expect(stored('walk')).toEqual(turned);
+  });
+
+  it('gives a change no walk when none is stored or it cannot be read, and stores none', async () => {
+    for (const value of [undefined, { ...WALK, history: 'GC0TEST' }]) {
+      storeRaw('walk', value);
+
+      const answer = await updateWalk((walk) => walk);
+
+      expect(answer).toBeUndefined();
+      expect(stored('walk')).toBeUndefined();
+    }
   });
 
   it('reads an empty walk with no outcomes yet', async () => {

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type FakeCacheStorage } from './data/cacheStorage.test-support';
 import { SHARED_FILES_CACHE } from './data/sharedFiles';
 import {
+  hangingFetch,
   installCaches,
   loadWorker,
   ORIGIN,
@@ -204,24 +205,52 @@ describe('lifecycle events', () => {
     expect(respondWith).not.toHaveBeenCalled();
   });
 
-  it('answers a map tile itself', async () => {
-    installCaches();
+  /** One request to the worker's fetch handler: its answer, and the work the handler asked to be kept alive for. */
+  function dispatchFetch(request: Request) {
+    const { listeners } = loadWorker();
+    let answer: Promise<Response> | undefined;
+    const work: Promise<unknown>[] = [];
+    listeners.get('fetch')?.({
+      request,
+      respondWith: (response) => {
+        answer = response;
+      },
+      waitUntil: (promise) => work.push(promise),
+    });
+    return { answer, work };
+  }
+
+  it('answers a map tile itself, and stays alive until it is kept with the time it was', async () => {
+    const fake = installCaches();
+    const tile = 'https://tile.openstreetmap.org/1/0/0.png';
+    vi.spyOn(Date, 'now').mockReturnValue(1234);
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('tile')),
     );
-    const { listeners } = loadWorker();
-    let answer: Promise<Response> | undefined;
 
-    listeners.get('fetch')?.({
-      request: new Request('https://tile.openstreetmap.org/1/0/0.png'),
-      respondWith: (response) => {
-        answer = response;
-      },
-      waitUntil: vi.fn(),
-    });
+    const { answer, work } = dispatchFetch(new Request(tile));
 
     expect(await (await answer)?.text()).toBe('tile');
+    expect(work).toHaveLength(1);
+    await work[0];
+    expect(fake.urls('powertrailbuddy-tiles')).toEqual([tile]);
+    const kept = await caches.match(tile);
+    expect(kept?.headers.get('x-powertrailbuddy-kept-at')).toBe('1234');
+  });
+
+  // The strategies get the event too, which must never be read as the shell's timeout.
+  it('gives the network three seconds for a page or a shell file', async () => {
+    installCaches();
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    const network = hangingFetch();
+
+    const { answer } = dispatchFetch(new Request(`${base}/logo.svg`));
+    await vi.waitFor(() => expect(network.fetch).toHaveBeenCalledOnce());
+    network.answer(new Response('online'));
+
+    expect(await (await answer)?.text()).toBe('online');
+    expect(setTimeoutSpy.mock.calls.map(([, delay]) => delay)).toContain(3000);
   });
 
   it('answers a share target POST with the stored share', async () => {

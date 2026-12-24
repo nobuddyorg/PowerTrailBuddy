@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
 import { renderWithI18n } from '../fixtures.test-support';
@@ -213,6 +213,7 @@ describe('SettingsDialog', () => {
 
   it('offers to install only while the browser does', () => {
     renderDialog();
+    expect(screen.queryByTestId('home-screen-hint')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Install app' }),
     ).not.toBeInTheDocument();
@@ -222,5 +223,33 @@ describe('SettingsDialog', () => {
     const { onInstall } = renderDialog({ canInstall: true });
     fireEvent.click(screen.getByRole('button', { name: 'Install app' }));
     expect(onInstall).toHaveBeenCalledTimes(1);
+  });
+
+  describe('in a browser tab on an iPhone', () => {
+    beforeEach(() => {
+      for (const [name, value] of [
+        ['standalone', false],
+        ['maxTouchPoints', 5],
+      ] as const) {
+        Object.defineProperty(navigator, name, { value, configurable: true });
+      }
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'standalone');
+      Reflect.deleteProperty(navigator, 'maxTouchPoints');
+    });
+
+    it('says how to add the app to the Home Screen, and why', () => {
+      renderDialog();
+      const hint = screen.getByTestId('home-screen-hint');
+      expect(hint).toHaveTextContent(/choose Add to Home Screen/);
+      expect(hint).toHaveTextContent(/may delete this app's data/);
+      expect(hint).toHaveTextContent(/starts empty there/);
+    });
+
+    it('leaves it to the install button where the browser offers one', () => {
+      renderDialog({ canInstall: true });
+      expect(screen.queryByTestId('home-screen-hint')).not.toBeInTheDocument();
+    });
   });
 });

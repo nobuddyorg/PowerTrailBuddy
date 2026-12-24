@@ -9,10 +9,10 @@ import {
   recordOutcome,
   reverseWalk,
   startWalk,
-  undoLast,
   walkPace,
   walkProgress,
   withoutMissingCaches,
+  withoutOutcome,
   type WalkOutcome,
   type WalkState,
 } from './walk';
@@ -88,6 +88,9 @@ function apply(state: WalkState, command: Command): WalkState {
       return reverseWalk(state);
   }
 }
+
+const undoLast = (state: WalkState) =>
+  withoutOutcome(state, state.history.at(-1) ?? '');
 
 /** The plain model: the latest outcome per code, and codes in the order last recorded. */
 interface Model {
@@ -213,6 +216,20 @@ describe('walk state machine properties', () => {
         expect(undoLast(recordOutcome(state, code, 'found', START))).toEqual(
           state,
         );
+      }),
+    );
+  });
+
+  it('takes back exactly one outcome, whichever it is', () => {
+    fc.assert(
+      fc.property(scenario, fc.nat(), ([codes, commands], pick) => {
+        const state = commands.reduce(apply, startWalk(trailOf(codes), START));
+        const code = codes[pick % codes.length];
+        const left = withoutOutcome(state, code);
+        const others = state.history.filter((each) => each !== code);
+        expect(left.history).toEqual(others);
+        expect(Object.keys(left.outcomes).sort()).toEqual([...others].sort());
+        expect(left.codes).toEqual(state.codes);
       }),
     );
   });

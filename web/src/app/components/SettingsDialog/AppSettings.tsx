@@ -2,6 +2,7 @@
 
 import { useI18n } from '../../i18n/useI18n';
 import type { Language } from '../../i18n/translate';
+import { useHomeScreenHint } from '../../useBrowserState';
 import { Icon } from '../Icon';
 import { buttonClasses, CHIP_CLASSES } from '../ui/classes';
 
@@ -37,7 +38,7 @@ function LanguageSetting() {
   );
 }
 
-/** Settings of the app itself, which take effect at once: the language and, while the browser offers it, installing. */
+/** Settings of the app itself, which take effect at once: the language and, while the browser offers it, installing; on an iPhone or iPad, how to. */
 export function AppSettings({
   canInstall,
   onInstall,
@@ -46,6 +47,7 @@ export function AppSettings({
   onInstall: () => void;
 }) {
   const { t } = useI18n();
+  const homeScreenHint = useHomeScreenHint();
   return (
     <>
       <LanguageSetting />
@@ -65,6 +67,16 @@ export function AppSettings({
           </button>
           <p className="text-xs text-muted-foreground">
             {t('settings.install.help')}
+          </p>
+        </section>
+      )}
+      {homeScreenHint && !canInstall && (
+        <section data-testid="home-screen-hint" className="space-y-1">
+          <h3 className="text-sm font-semibold">
+            {t('settings.install.title')}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            {t('settings.install.homeScreen')}
           </p>
         </section>
       )}

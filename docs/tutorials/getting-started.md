@@ -62,6 +62,10 @@ In your browser's menu choose **Install app** (Android/Chrome) or **Add to
 Home Screen** (iOS/Safari). Installed, PowerTrailBuddy opens like any other
 app, works offline once loaded, and on Android appears in the share sheet.
 
+On an iPhone or iPad the installed app starts empty: import your file there
+again. It is worth it, since Safari may delete what a website stored once you
+have not opened it for about a week, but spares apps on the Home Screen.
+
 ## What's next
 
 The [user guide](../how-to/user-guide.md) covers every setting, re-importing

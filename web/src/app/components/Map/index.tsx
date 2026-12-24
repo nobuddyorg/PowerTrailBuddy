@@ -104,7 +104,8 @@ export default function MapView({
         callbacks.current.onUserPan?.(),
       );
       map.on('zoomanim', () => (zoomAnimating = true));
-      map.on('moveend', () => (zoomAnimating = false));
+      // Not moveend, which a resize fires too, in the middle of an animation.
+      map.on('zoomend', () => (zoomAnimating = false));
       setLoaded({
         L,
         map,
@@ -123,7 +124,10 @@ export default function MapView({
       setLoaded(undefined);
       const removed = map;
       // Leaflet 1.9 ends a zoom animation on a timer that remove() leaves running, which then reads the removed pane.
-      if (zoomAnimating) removed?.once('moveend', () => removed.remove());
+      if (zoomAnimating)
+        removed?.once('zoomend', () =>
+          removed.once('moveend', () => removed.remove()),
+        );
       else removed?.remove();
     };
   }, []);

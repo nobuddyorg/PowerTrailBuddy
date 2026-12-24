@@ -318,6 +318,74 @@ describe('removing a query', () => {
   });
 });
 
+// The marks and the walk are in no Pocket Query, so the browser is asked not to evict them once there is data to lose.
+describe('asking the browser to keep the data', () => {
+  function stubPersist() {
+    // Never settles, as while Firefox waits for the user's answer.
+    const persist = vi.fn(() => new Promise<boolean>(() => {}));
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, { storage: { value: { persist } } }),
+    );
+    return persist;
+  }
+
+  it('asks after an import that was stored, without waiting for the answer', async () => {
+    const persist = stubPersist();
+    const { result } = await renderReady();
+    expect(persist).not.toHaveBeenCalled();
+
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+
+    expect(persist).toHaveBeenCalledOnce();
+    expect(result.current.importing).toBe(false);
+    expect(result.current.lastImport?.cacheCount).toBe(3);
+    expect(result.current.error).toBeUndefined();
+  });
+
+  it('asks after an accepted share', async () => {
+    const persist = stubPersist();
+    shared.take.mockResolvedValue([pqFile(CACHES, 'shared.gpx')]);
+    window.history.replaceState(null, '', '/?shared=1');
+    const { result } = await renderReady();
+    await waitFor(() => expect(result.current.pendingShare).toHaveLength(1));
+    expect(persist).not.toHaveBeenCalled();
+
+    await act(() => result.current.acceptShare());
+
+    expect(persist).toHaveBeenCalledOnce();
+  });
+
+  it('does not ask when nothing was chosen, read or stored', async () => {
+    const persist = stubPersist();
+    const { result } = await renderReady();
+    await act(() => result.current.importFiles([]));
+    importer.fail = true;
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+    importer.fail = false;
+    memoryIdb.refuseWrites = true;
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+
+    expect(result.current.error).toBe('save-failed');
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it('does not ask for the invented sample', async () => {
+    const persist = stubPersist();
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve({
+        ok: true,
+        blob: () => Promise.resolve(new Blob([gpxOf(CACHES)])),
+      }),
+    );
+    const { result } = await renderReady();
+    await act(() => result.current.importSample());
+
+    expect(result.current.caches).toHaveLength(3);
+    expect(persist).not.toHaveBeenCalled();
+  });
+});
+
 describe('settings, preferences and clearing', () => {
   it('applies and stores new settings', async () => {
     const { result } = await renderReady();

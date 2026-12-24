@@ -65,6 +65,11 @@
     "sampleFailed": "The sample data could not be loaded. Are you offline?",
     "shareEmpty": "No file arrived from the share. Share a Pocket Query .zip or .gpx of at most 100 MB and 20 files, or import it here."
   },
+  "crash": {
+    "title": "Something went wrong",
+    "message": "This view could not be shown. What was saved on this device is still there: your caches, marks and any walk in progress.",
+    "reload": "Reload"
+  },
   "main": {
     "cacheCount": "{count} caches imported",
     "cacheCount_one": "{count} cache imported"
@@ -286,7 +291,8 @@
     "install": {
       "title": "App",
       "button": "Install app",
-      "help": "Puts PowerTrailBuddy on your home screen, where it opens full screen and works offline."
+      "help": "Puts PowerTrailBuddy on your home screen, where it opens full screen and works offline.",
+      "homeScreen": "In your browser's share menu, choose Add to Home Screen. Safari may delete this app's data once you have not used it for about a week; apps on the home screen are exempt. The app starts empty there, so import your files there."
     }
   },
   "cacheType": {

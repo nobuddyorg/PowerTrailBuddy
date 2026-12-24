@@ -8,10 +8,10 @@ import {
   recordOutcome,
   reverseWalk,
   startWalk,
-  undoLast,
   walkPace,
   walkProgress,
   withoutMissingCaches,
+  withoutOutcome,
   type WalkOutcome,
   type WalkState,
 } from './walk';
@@ -96,7 +96,10 @@ describe('recordOutcome', () => {
   });
 });
 
-describe('undoLast', () => {
+const undoLast = (state: WalkState) =>
+  withoutOutcome(state, state.history.at(-1) ?? '');
+
+describe('withoutOutcome', () => {
   it('takes back the most recent outcome, leaving the walking order alone', () => {
     const walk = record(
       startWalk(trail, START),
@@ -130,6 +133,18 @@ describe('undoLast', () => {
       ['GCW2', 'found'],
     );
     expect(undoLast(walk)).toEqual(startWalk(trail, START));
+  });
+
+  it('takes back an earlier outcome, keeping the later ones', () => {
+    const walk = record(
+      startWalk(trail, START),
+      ['GCW2', 'found'],
+      ['GCW1', 'dnf'],
+      ['GCW3', 'skipped'],
+    );
+    expect(withoutOutcome(walk, 'GCW1')).toEqual(
+      record(startWalk(trail, START), ['GCW2', 'found'], ['GCW3', 'skipped']),
+    );
   });
 
   it('keeps outcomes of caches outside the walk from a stored state', () => {

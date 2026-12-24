@@ -35,7 +35,6 @@ interface WorkerScript {
   MAX_SHARED_BYTES: number;
   SHARED_FILES_CACHE: string;
   SHARE_FILES_FIELD: string;
-  TILE_CACHE: string;
   MAX_TILES: number;
   MAX_TILE_AGE_MS: number;
   NETWORK_TIMEOUT_MS: number;
@@ -54,7 +53,10 @@ interface WorkerScript {
   cacheFirst: (request: Request) => Promise<Response>;
   networkFirst: (request: Request, timeoutMs?: number) => Promise<Response>;
   settlesWithin: <T>(promise: Promise<T>, timeoutMs: number) => Promise<T>;
-  tileFirst: (request: Request, now?: number) => Promise<Response>;
+  tileFirst: (
+    request: Request,
+    options: { now: number; waitUntil: (work: Promise<unknown>) => void },
+  ) => Promise<Response>;
   evictOldTiles: (cache: Cache, maxTiles: number) => Promise<void>;
 }
 
@@ -65,7 +67,6 @@ const EXPORTED = [
   'MAX_SHARED_BYTES',
   'SHARED_FILES_CACHE',
   'SHARE_FILES_FIELD',
-  'TILE_CACHE',
   'MAX_TILES',
   'MAX_TILE_AGE_MS',
   'NETWORK_TIMEOUT_MS',
@@ -120,6 +121,19 @@ export function loadWorker({
     `${source}\nreturn { ${EXPORTED.join(', ')} };`,
   ) as (scope: typeof self) => WorkerScript;
   return { worker: factory(self), self, listeners };
+}
+
+/** A fetch that answers only when the test says so, as on one bar of signal. */
+export function hangingFetch() {
+  let answer: (response: Response) => void = () => {};
+  const fetch = vi.fn(
+    () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }),
+  );
+  vi.stubGlobal('fetch', fetch);
+  return { fetch, answer: (response: Response) => answer(response) };
 }
 
 /** A share target POST as the browser sends it, the files under `field`. */

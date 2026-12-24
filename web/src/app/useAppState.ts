@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { requestPersistentStorage } from './data/browserStorage';
 import { takeSharedFiles } from './data/sharedFiles';
 import {
   clearAllData,
@@ -31,6 +32,7 @@ import {
 } from './lib/navigation/sharedLaunch';
 import { DEFAULT_TRAIL_SETTINGS, type TrailSettings } from './lib/trails/types';
 import { useMarkActions } from './useMarkActions';
+import { useStorageRefresh } from './useStorageRefresh';
 import { useWalkActions } from './useWalkActions';
 
 export type AppError =
@@ -113,25 +115,42 @@ export function useAppState() {
   const [pendingShare, setPendingShare] = useState<readonly File[]>([]);
   // The latest data for actions that derive the next value and also store it, outside a state updater.
   const dataRef = useRef(data);
+  const matchesStorageRef = useRef(false);
 
   const update = useCallback((next: Partial<StoredData>) => {
     dataRef.current = { ...dataRef.current, ...next };
     setData(dataRef.current);
   }, []);
 
-  const persist = useCallback((write: Promise<void>) => {
-    write.catch(() => setError('save-failed'));
+  const reportUnsaved = useCallback(() => {
+    matchesStorageRef.current = false;
+    setError('save-failed');
   }, []);
+
+  const persist = useCallback(
+    (write: Promise<void>) => {
+      write.catch(reportUnsaved);
+    },
+    [reportUnsaved],
+  );
 
   const core: DataCore = {
     current: useCallback(() => dataRef.current, []),
     update,
     persist,
+    matchesStorage: useCallback(() => matchesStorageRef.current, []),
   };
 
+  useStorageRefresh(core, {
+    loadAll: loadStoredData,
+    onFailure: useCallback(() => setError('load-failed'), []),
+  });
+
+  /** Whether the import was stored, and not only shown. */
   const importSelected = useCallback(
-    async (files: readonly File[]) => {
-      if (files.length === 0) return;
+    async (files: readonly File[]): Promise<boolean> => {
+      if (files.length === 0) return false;
+      let stored = true;
       setImporting(true);
       // Gone for good: an import that fails must not end under the summary of the one before.
       setLastImport(undefined);
@@ -141,7 +160,8 @@ export function useAppState() {
         const { caches, removedCount } = await mergeIntoStoredCaches(
           result,
         ).catch(() => {
-          setError('save-failed');
+          stored = false;
+          reportUnsaved();
           return mergeCaches(dataRef.current.caches, result);
         });
         const importInfo: ImportInfo = {
@@ -157,12 +177,22 @@ export function useAppState() {
         });
         persist(saveImportInfo(importInfo));
       } catch {
+        stored = false;
         setError('import-failed');
       } finally {
         setImporting(false);
       }
+      return stored;
     },
-    [persist, update],
+    [persist, reportUnsaved, update],
+  );
+
+  const importOwnFiles = useCallback(
+    async (files: readonly File[]) => {
+      // Not awaited: Firefox asks the user, who may never answer. Not for the sample, which is no data of theirs.
+      if (await importSelected(files)) void requestPersistentStorage();
+    },
+    [importSelected],
   );
 
   const importSample = useCallback(async () => {
@@ -181,7 +211,10 @@ export function useAppState() {
     void (async () => {
       try {
         const stored = await loadStoredData();
-        if (!cancelled) update(stored);
+        if (!cancelled) {
+          update(stored);
+          matchesStorageRef.current = true;
+        }
       } catch {
         if (!cancelled) setError('load-failed');
       }
@@ -210,8 +243,8 @@ export function useAppState() {
   const acceptShare = useCallback(async () => {
     const files = pendingShare;
     setPendingShare([]);
-    await importSelected(files);
-  }, [importSelected, pendingShare]);
+    await importOwnFiles(files);
+  }, [importOwnFiles, pendingShare]);
 
   const applySettings = useCallback(
     (settings: TrailSettings) => {
@@ -264,7 +297,7 @@ export function useAppState() {
     pendingShare,
     acceptShare,
     declineShare: useCallback(() => setPendingShare([]), []),
-    importFiles: importSelected,
+    importFiles: importOwnFiles,
     importSample,
     applySettings,
     setPreferences,
