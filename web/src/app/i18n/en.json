@@ -116,9 +116,7 @@
       "dnf": "{count} with recent DNFs",
       "dnf_one": "{count} with recent DNFs",
       "maintenance": "{count} need maintenance",
-      "maintenance_one": "{count} needs maintenance",
-      "disabled": "{count} disabled",
-      "disabled_one": "{count} disabled"
+      "maintenance_one": "{count} needs maintenance"
     }
   },
   "routes": {
@@ -139,8 +137,8 @@
       "shape": "Shape",
       "away": "From you"
     },
-    "doubtful": "{count} caches look doubtful (recent DNFs, maintenance or disabled). Check them before you go.",
-    "doubtful_one": "{count} cache looks doubtful (recent DNFs, maintenance or disabled). Check it before you go.",
+    "doubtful": "{count} caches look doubtful (recent DNFs or maintenance). Check them before you go.",
+    "doubtful_one": "{count} cache looks doubtful (recent DNFs or maintenance). Check it before you go.",
     "parking": "Nearest parking",
     "parkingLabel": "Parking, trail #{rank}",
     "startWalk": "Start walk",

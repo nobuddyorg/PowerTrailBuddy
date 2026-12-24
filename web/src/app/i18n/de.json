@@ -116,9 +116,7 @@
       "dnf": "{count} mit DNF-Serie",
       "dnf_one": "{count} mit DNF-Serie",
       "maintenance": "{count} brauchen Wartung",
-      "maintenance_one": "{count} braucht Wartung",
-      "disabled": "{count} deaktiviert",
-      "disabled_one": "{count} deaktiviert"
+      "maintenance_one": "{count} braucht Wartung"
     }
   },
   "routes": {
@@ -139,8 +137,8 @@
       "shape": "Form",
       "away": "Von dir"
     },
-    "doubtful": "{count} Caches wirken fraglich (DNF-Serie, Wartung oder deaktiviert). Prüfe sie vor dem Losgehen.",
-    "doubtful_one": "{count} Cache wirkt fraglich (DNF-Serie, Wartung oder deaktiviert). Prüfe ihn vor dem Losgehen.",
+    "doubtful": "{count} Caches wirken fraglich (DNF-Serie oder Wartung). Prüfe sie vor dem Losgehen.",
+    "doubtful_one": "{count} Cache wirkt fraglich (DNF-Serie oder Wartung). Prüfe ihn vor dem Losgehen.",
     "parking": "Nächster Parkplatz",
     "parkingLabel": "Parkplatz, Trail #{rank}",
     "startWalk": "Tour starten",

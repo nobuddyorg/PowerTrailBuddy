@@ -79,7 +79,8 @@ export function TrailDetail({
     });
   const parking = nearestParking(caches, caches[0]);
   const end = position ? nearestEnd(trail, position) : undefined;
-  const health = healthSummary(trail);
+  const { dnfStreak, needsMaintenance } = healthSummary(trail);
+  const doubtfulCount = dnfStreak + needsMaintenance;
   const title = t('trails.name', { rank });
 
   const exportGpx = () => {
@@ -160,12 +161,10 @@ export function TrailDetail({
         )}
       </dl>
 
-      {health.dnfStreak + health.needsMaintenance + health.disabled > 0 && (
+      {doubtfulCount > 0 && (
         <p className="flex items-start gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
           <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
-          {tCount('detail.doubtful', {
-            count: health.dnfStreak + health.needsMaintenance + health.disabled,
-          })}
+          {tCount('detail.doubtful', { count: doubtfulCount })}
         </p>
       )}
 

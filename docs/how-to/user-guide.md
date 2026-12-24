@@ -4,8 +4,10 @@ Every task in PowerTrailBuddy. First time? Start with
 [Getting started](../tutorials/getting-started.md).
 
 PowerTrailBuddy only reads files you downloaded yourself; it never signs in
-to geocaching.com and never sends your data anywhere. The only thing it
-loads from the internet is the OpenStreetMap map.
+to geocaching.com. The map comes from OpenStreetMap; nothing of yours is sent
+anywhere unless you turn on
+[walking routes](#check-trails-on-real-footpaths), which sends the
+coordinates of trail caches to a routing server.
 
 ## Create a Pocket Query for power trails
 
@@ -102,7 +104,7 @@ card shows its number of caches, walking distance and time, caches per hour,
 whether it is a **line** (a chain along a path) or an **area** (a cluster to
 criss-cross), how far away it is once the app knows your position, and a
 warning when some of its caches look doubtful (recent DNFs, needing
-maintenance, disabled). **After dark** on a card means a walk started now
+maintenance); disabled caches are left out of trails. **After dark** on a card means a walk started now
 would end after sunset, or starts in the dark.
 
 - **Time**: how long you have, from 1 to 4 hours. Longer chains are then cut
@@ -237,7 +239,7 @@ a railway, where the real walk may be a long way round.
 
 Under **Settings → Walking routes**, tick **Check trails on real footpaths**.
 It takes effect at once. The app then sends the coordinates of the caches in
-your candidate trails, nothing else, to the routing server of the FOSSGIS
+your candidate trails, nothing else, to the routing server of FOSSGIS e. V.
 (`routing.openstreetmap.de`, using OpenStreetMap's paths), one request a
 second at most. With the answers:
 

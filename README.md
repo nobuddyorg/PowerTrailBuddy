@@ -54,9 +54,9 @@ replaced by invented ones; only the coordinates are real.
 - **The time you have**: pick 1 to 4 hours and long chains are cut into
   walks that fit, the walk back included.
 - **Ranked trails** with distance, time, caches per hour, line or area, how
-  far away they are, and warnings for caches with recent DNFs, maintenance
-  requests or a disabled listing, and for a walk that would end after dark;
-  sort, filter and search.
+  far away they are, and warnings for caches with recent DNFs or maintenance
+  requests, and for a walk that would end after dark; sort, filter and
+  search.
 - **Daylight**: when you are back if you start now, against sunset at the
   trail, worked out on the device.
 - **Caches close by**: caches your settings leave off a trail but within

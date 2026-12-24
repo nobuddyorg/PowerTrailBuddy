@@ -30,7 +30,6 @@ const doubtful = makeTrail({
       code: 'GCSUX3',
       recentLogs: [{ type: 'maintenance', date: '2026-01-02' }],
     }),
-    makeCache({ code: 'GCSUX4', available: false }),
   ],
   walkMeters: 4300,
   durationMinutes: 100,
@@ -86,10 +85,10 @@ describe('TrailList', () => {
     const [first, second] = screen.getAllByTestId('trail-card');
     expect(first).toHaveTextContent('Trail #1');
     expect(first).toHaveTextContent('8.4 caches/h');
-    expect(first).toHaveTextContent('14 caches · 4.3 km · 1 h 40 min');
+    expect(first).toHaveTextContent('13 caches · 4.3 km · 1 h 40 min');
     expect(first).toHaveTextContent('Area');
     expect(within(first).getByTestId('trail-health')).toHaveTextContent(
-      '1 with recent DNFs · 2 need maintenance · 1 disabled',
+      '1 with recent DNFs · 2 need maintenance',
     );
     expect(second).toHaveTextContent('Line');
     expect(
