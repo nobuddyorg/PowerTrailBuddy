@@ -47,9 +47,10 @@ from **Your data** when you are done.
 
 ## Import files
 
-Choose **Import Pocket Query** and pick one or more `.zip` or `.gpx` files;
-later, **Your data → Import more** does the same. The app says how many caches
-it read from how many files, and why it refused a file:
+Choose **Import Pocket Query** and pick one or more `.zip` or `.gpx` files
+(also a GPX file your phone saved as `.gpx.xml`); later, **Your data → Import
+more** does the same. The app says how many caches it read from how many files,
+and why it refused a file:
 
 - **not a geocache .zip or .gpx file**: another kind of file, or XML that is
   not GPX;

@@ -161,11 +161,17 @@ string[] }`,
 `ImportedFile = { name: string; cacheCount: number; error?: 'unsupported' |
 'unreadable' | 'too-large' }`.
 
-Files are read one after another; the extension decides, case-insensitively.
+Files are read one after another. Only names ending in `.zip`, `.gpx`, `.xml`
+or `.txt` (case-insensitively; phones save a GPX as `.gpx.xml` or
+`.gpx.txt`), or without an extension, are opened; anything else (`.kml`, …) is
+`unsupported` unread. The content then decides, whatever the name says:
+`PK\x03\x04` is a zip, a leading `<` (after a BOM and whitespace, within the
+first 1 KB) a GPX. A file with neither is `unreadable` when it is named `.zip`
+or `.gpx`, else `unsupported`.
 
 - Any single file over **100 MiB** (`MAX_IMPORT_BYTES`) is `too-large` before
   it is read; a file the browser cannot read is `unreadable`.
-- `.zip` through jszip: every `.gpx` entry that is not a directory is parsed,
+- A zip through jszip: every `.gpx` entry that is not a directory is parsed,
   except the AppleDouble metadata a Mac adds (anything under `__MACOSX/`, any
   name starting `._`); other entries, nested zips included, are ignored, and an
   archive with no `.gpx` entry is `unsupported`. More than **50 entries**
@@ -175,15 +181,12 @@ Files are read one after another; the extension decides, case-insensitively.
   size (`too-large`); one that ends short of it, or a corrupt archive, is
   `unreadable`. An archive is all or nothing: one GPX entry that is not XML
   makes it `unreadable`.
-- `.gpx` parsed directly: not XML is `unreadable`, XML that is not GPX is
+- A GPX parsed directly: not XML is `unreadable`, XML that is not GPX is
   `unsupported`.
-- A file without an extension is sniffed: `PK\x03\x04` is a zip, a leading
-  `<` (after a BOM and whitespace, within the first 1 KB) a GPX. Any other
-  extension (`.xml`, `.kml`, …) is `unsupported`.
 - Each GPX document read, a file or a zip entry, is a query named
-  `sourceName(fileName)`: the base name without folder, `.gpx` extension or the
-  number in brackets a browser adds to a repeated download, trimmed and
-  lower-cased (`26071826 (1).gpx` → `26071826`). A Pocket Query's zip holds
+  `sourceName(fileName)`: the base name without folder, extension (`.gpx`,
+  `.gpx.xml`, `.gpx.txt`, `.xml`, `.txt`) or the number in brackets a browser
+  adds to a repeated download, trimmed and lower-cased (`26071826 (1).gpx` → `26071826`). A Pocket Query's zip holds
   `<id>.gpx`, so the entry's name, not the zip's, names it. Its caches carry
   that name in `sources`; `ImportResult.sources` lists every document that
   parsed, sorted and once each, a `-wpts.gpx` or one without caches included.

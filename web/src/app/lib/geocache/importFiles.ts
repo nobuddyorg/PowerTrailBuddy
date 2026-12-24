@@ -61,7 +61,7 @@ export function sourceName(fileName: string): string {
     Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\')) + 1,
   );
   return baseName
-    .replace(/\.gpx$/i, '')
+    .replace(/(?:\.gpx)?\.(?:xml|txt)$|\.gpx$/i, '')
     .replace(/\(\d+\)$/, '')
     .trim()
     .toLowerCase();
@@ -72,8 +72,8 @@ function extensionOf(name: string): string {
   return /\.([^./\\]+)$/.exec(name)?.[1].toLowerCase() ?? '';
 }
 
-/** '' stands for no extension at all: shared files from Android can arrive without one. */
-const SUPPORTED_EXTENSIONS = ['zip', 'gpx', ''];
+/** '' stands for no extension at all, as shared files from Android can arrive; phones save a GPX as `.gpx.xml` or `.gpx.txt`. */
+const SUPPORTED_EXTENSIONS = ['zip', 'gpx', 'xml', 'txt', ''];
 
 function assertSupportedName(name: string): void {
   if (!SUPPORTED_EXTENSIONS.includes(extensionOf(name))) {
@@ -81,14 +81,16 @@ function assertSupportedName(name: string): void {
   }
 }
 
-/** Zip or GPX by extension, else by the first bytes. */
+/** Zip or XML by the first bytes, else by the extension, so that a damaged file is told from one of another kind. */
 function isArchive(name: string, bytes: Uint8Array): boolean {
-  const extension = extensionOf(name);
-  if (extension !== '') return extension === 'zip';
   if (ZIP_SIGNATURE.every((byte, index) => bytes[index] === byte)) return true;
   const head = new TextDecoder().decode(bytes.subarray(0, SNIFF_BYTES));
   if (head.trimStart().startsWith('<')) return false;
-  throw new ImportFailure('unsupported');
+  const extension = extensionOf(name);
+  if (extension !== 'zip' && extension !== 'gpx') {
+    throw new ImportFailure('unsupported');
+  }
+  return extension === 'zip';
 }
 
 /** What GPX documents contribute: their caches, their parking areas and the queries they are. */

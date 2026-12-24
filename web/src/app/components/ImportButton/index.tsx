@@ -5,7 +5,7 @@ import { buttonClasses, type ButtonVariant } from '../ui/classes';
 
 // Extensions and the types Android's file picker and share sheet report for them.
 const ACCEPT =
-  '.zip,.gpx,application/zip,application/x-zip-compressed,application/gpx+xml';
+  '.zip,.gpx,.xml,application/zip,application/x-zip-compressed,application/gpx+xml,application/xml,text/xml';
 
 interface ImportButtonProps {
   label: string;

@@ -56,6 +56,28 @@ test.describe('importing a Pocket Query', () => {
     await expect(app.trails.locators.count).toHaveText('2 trails');
   });
 
+  test('reads a query a phone saved under another extension, and knows it again', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([gpxFile('9876543.gpx.xml')]);
+    await expect(app.home.locators.importSummary).toHaveText(
+      `Imported ${ALL_CACHES.length} caches from 1 file.`,
+    );
+    await app.home.do.dismissImportSummary();
+
+    await app.data.do.open();
+    await app.data.do.importFiles([
+      gpxFile('9876543 (1).gpx', ALL_CACHES.slice(1)),
+    ]);
+
+    await expect(app.home.locators.removedCaches).toHaveText(
+      'Removed 1 cache the query no longer lists.',
+    );
+  });
+
   test('importing the same file again adds nothing', async ({ on, page }) => {
     const app = on(page);
     await app.home.do.open();
