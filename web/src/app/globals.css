@@ -174,10 +174,21 @@ body {
   }
 }
 
-/* Leaflet's attribution and zoom controls, in the app's type and above the bottom sheet's peek. */
+/* Leaflet's attribution and zoom controls, in the app's type. */
 .leaflet-container {
   font-family: inherit;
   background: #e8ece4;
+}
+
+/* OpenStreetMap's tile policy forbids hiding the attribution, so it sits on top of the bottom sheet. */
+.leaflet-container .leaflet-bottom {
+  bottom: var(--map-covered, 0px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .leaflet-container .leaflet-bottom {
+    transition: bottom 200ms ease-out;
+  }
 }
 
 @keyframes ptb-toast-in {

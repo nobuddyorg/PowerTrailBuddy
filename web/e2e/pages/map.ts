@@ -16,8 +16,11 @@ interface MapView {
     zoomOutTo(level: number): Promise<void>;
   };
   locators: {
+    /** OpenStreetMap's credit, which its tile policy wants in sight. */
+    attribution: Locator;
     badges: Locator;
     locate: Locator;
+    otherCaches: Locator;
     position: Locator;
     tiles: Locator;
     loadedTiles: Locator;
@@ -53,8 +56,10 @@ export function initMap(page: Page): MapView {
   const root = page.getByTestId('map');
   // Leaflet's own DOM (tiles, the divIcon badges, the position dot) is reached by class; caches are drawn on a canvas.
   const locators = {
+    attribution: root.locator('.leaflet-control-attribution'),
     badges: root.locator('.ptb-badge'),
     locate: page.getByTestId('locate'),
+    otherCaches: page.getByTestId('toggle-other-caches'),
     position: root.locator('.ptb-position'),
     tiles: root.locator('img.leaflet-tile'),
     loadedTiles: root.locator('img.leaflet-tile-loaded'),

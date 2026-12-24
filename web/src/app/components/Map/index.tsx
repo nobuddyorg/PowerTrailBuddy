@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import 'leaflet/dist/leaflet.css';
 import type {
   Canvas,
@@ -88,10 +94,12 @@ export default function MapView({
       const L = (await import('leaflet')).default;
       if (cancelled || !containerRef.current) return;
       const { zoomIn, zoomOut, attribution } = labelsRef.current;
-      map = L.map(containerRef.current, { zoomControl: false }).setView(
-        [51, 10],
-        5,
-      );
+      map = L.map(containerRef.current, {
+        zoomControl: false,
+        attributionControl: false,
+      }).setView([51, 10], 5);
+      // On the left, clear of the buttons: raised above the sheet, it would cover the lowest one on a small phone.
+      L.control.attribution({ position: 'bottomleft' }).addTo(map);
       const zoomControl = L.control
         .zoom({
           position: 'topright',
@@ -310,6 +318,7 @@ export default function MapView({
       aria-label={labels.region}
       data-testid="map"
       className="h-full w-full"
+      style={{ '--map-covered': `${coveredBottom * 100}dvh` } as CSSProperties}
     />
   );
 }
