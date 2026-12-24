@@ -29,8 +29,8 @@ All paths relative to `web/src/app/`.
 | Directory         | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | May import                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
 | `lib/geocache/`   | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx), the merge                                                                                                                                                                                                                                                                | `jszip`, other `lib/`         |
-| `lib/trails/`     | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`)                                                                                       | other `lib/`                  |
-| `lib/routing/`    | Which caches still need walking distances (`planRouting.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`)                                                                                                                                                                                                                                                                              | other `lib/`                  |
+| `lib/trails/`     | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour` and `improveTour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`)                                                                     | other `lib/`                  |
+| `lib/routing/`    | Which caches still need walking distances (`planRouting.ts`), packed into few requests (`coverPairs.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`)                                                                                                                                                                                                                                  | other `lib/`                  |
 | `lib/walk/`       | Walk state: start, orient, reverse, record, undo, next cache, progress, pace, leaving out caches a re-import dropped                                                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
 | `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                            | other `lib/`                  |
 | `lib/format/`     | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input                                                                                                                                                                                                                                                                                                                                                                          | other `lib/`                  |
@@ -40,7 +40,7 @@ All paths relative to `web/src/app/`.
 | `components/`     | React UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `lib/`, `data/`, `i18n/`      |
 | `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails and a walk into markers, lines and badges; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits                                                                                                                                                                                                                                                                   | `leaflet`, `lib/`             |
 | `i18n/`           | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json`                                                                                                                                                                                                                                                                                                                                                                                                  | `data/browserStorage.ts` only |
-| top level         | `layout.tsx`, `page.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (the state and its actions; shared types in `dataCore.ts`), the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps routed distances while walking routes are on), `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css` | anything above                |
+| top level         | `layout.tsx`, `page.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (the state and its actions; shared types in `dataCore.ts`), the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps all routed distances), `useHeldDuringWalk.ts`, `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css` | anything above                |
 
 `web/public/sw.js` is the service worker (a plain script, no bundler);
 `web/public/site.webmanifest` the manifest.
@@ -246,8 +246,8 @@ user chose in the trail list (`maxWalkMinutes(budget)` in
 left out, there is no time limit. A leg's walking metres (`legMetersFor`) are the routed distance
 where `walkingDistances` has one, else the straight line times
 `detourFactor`; without routed distances the result is exactly the
-straight-line one, ordering included. `orderedGroups(caches, input)` exposes stages 1–3 for the
-routing planner.
+straight-line one, ordering included. `linkedGroups(caches, input)` exposes
+stages 1 and 2, the groups of at least `minCaches`, for the routing planner.
 
 1. **Filter** (`filterCaches.ts`): type in `settings.cacheTypes`, difficulty
    and terrain at most their maxima, `available && !archived && !found`, and
@@ -269,10 +269,16 @@ routing planner.
    and does not link (`linkComponentsWhere`).
 3. **Order** each component as an open path (`orderPath.ts`, on an
    equirectangular projection): start at the cache farthest from the
-   component's centre, then nearest neighbour, then 2-opt with free
-   endpoints. A move must save more than a relative 1e-9; the work cap is
-   20,000,000 move evaluations (a count, never a time limit). Ties, at the
-   start and in nearest neighbour, go to the earliest cache in code order.
+   component's centre, then nearest neighbour, then `improvePath`
+   (`improveTour.ts`): 2-opt with free endpoints over the moves that join a
+   cache to one of its 8 plane-nearest (`NEAR_COUNT`), then two tries from
+   each cache (`SWAPS_PER_POINT`) to exchange two neighbouring stretches of up
+   to 15 caches (`LONGEST_STRETCH`), each settled by 2-opt around it and taken
+   back unless the path got shorter. A move must save more than 1 mm; the work
+   cap is 20,000,000 steps (moves measured and pairs of caches turned round: a
+   count, never a time limit). The path keeps the direction it started with.
+   Ties, at the start and in nearest neighbour, go to the earliest cache in
+   code order.
    Nearest neighbour (`nearestNeighbour.ts`) is a sweep west to east, never
    all pairs: from each cache it measures outwards until a cache is farther
    east or west than the nearest found, which gives exactly the all-pairs
@@ -280,27 +286,36 @@ routing planner.
    after which each step goes on to the next cache east, else west.
    Once any leg is routed (`walkingDistances` not empty), the order follows
    the legs (`legMeters`) too: each nearest-neighbour step goes on to the
-   shortest leg among the 8 plane-nearest unvisited caches, 2-opt starts from
-   the shorter by legs of that order and the plane order, and measures by
-   legs only the moves that join a cache to one of its 8 plane-nearest
-   (`NEAR_COUNT`). 2-opt never lengthens a walk, so the order is never longer
-   by its legs than the plane order; a move that leaves out an unroutable
-   (Infinity) leg is always taken. Both caps apply as before.
-4. **Split** the ordered path greedily into walks whose legs plus way back
-   stay at or below `maxWalkKilometers` and whose time (`walkMinutes` in
-   `scoreTrail.ts`, the same as `durationMinutes`) stays at or below
-   `maxWalkMinutes` (`splitWalks(ordered, { fits, legMeters })`, `fits`
-   given the walk's metres and cache count); walks with fewer than `minCaches` caches are
-   dropped. This also drops the components smaller than `minCaches`: a small
-   group can only split into small walks.
-   With `loopsOnly` (`roundTrips.ts`), each walk is then closed into a round
-   trip: 2-opt over the closed tour from the walk's order (`shortenLoop` in
-   `orderPath.ts`; the first cache stays put, the same work cap, by legs
-   once any leg is routed, as in step 3), kept only
-   if it walks shorter than the order it started from, then started after its
-   shortest leg, the earliest on a tie, so that leg is the way back. Walks
-   whose way back is longer than `maxReturnMeters` are dropped. A round trip
-   is never longer than its walk, so it stays within `maxWalkKilometers`.
+   shortest leg among the 8 plane-nearest unvisited caches, and the shorter by
+   legs of that order and the plane order is improved the same way, by legs,
+   each measured once. Improving never lengthens a walk, so the order is never
+   longer by its legs than the plane order; an unroutable (Infinity) leg counts
+   as 1,000,000 km, so it is left out wherever that is possible. Both caps
+   apply as before.
+4. **Split** the ordered path of each component of at least `minCaches` into
+   walks whose legs plus way back stay at or below `maxWalkKilometers` and
+   whose time (`walkMinutes` in `scoreTrail.ts`, the same as
+   `durationMinutes`) stays at or below `maxWalkMinutes`
+   (`splitWalks(ordered, { fits, legMeters, minCaches })`, `fits` given the
+   walk's metres and cache count). A dynamic programme from the last cache back
+   finds the best cut: the highest score, 2 for each cache walked less
+   `minCaches` for each walk, then the fewest whole metres, then the longest
+   walk first. From each cache it compares the longest walk that fits with
+   those up to 25 caches shorter (`CUTS_COMPARED`). Caches in no walk of at
+   least `minCaches` are left out. Only where a component gives no walk within
+   `maxWalkMinutes`, but would without that limit, is it split again with half
+   of `minCaches`, rounded up, at least 2.
+   With `loopsOnly` (`roundTrips.ts`), the same programme measures each piece
+   as the round trip it can become: the shorter of the walk as ordered, the
+   metres of its way back beyond `maxReturnMeters` counted twice, and going
+   out on every other cache and back on the rest. `closeLoop` then improves
+   that round trip (`shortenLoop` in `orderPath.ts`, as in step 3, the same
+   work cap) by a cost per leg: its metres, those beyond `maxReturnMeters`
+   counted twice. Improving by cost can add metres; where they no longer fit,
+   the round trip it started from stays, which always fits. So each round trip
+   keeps `maxWalkKilometers`, `maxWalkMinutes` and `minCaches` like any walk.
+   Last, it is started after its shortest leg, the earliest on a tie, so that
+   leg is the way back, and dropped if that is longer than `maxReturnMeters`.
 5. **Score** each walk (`scoreTrail.ts`, the `Trail` fields above). The id is
    the smallest code (plain character order, `compareCodes.ts`) + `-` + the
    cache count, the same whichever way the trail is walked. The shape is
@@ -318,41 +333,50 @@ speed or gap.
 
 `WalkingDistances = ReadonlyMap<string, number>`: routed walking metres by
 `pairKey(a, b)` (both caches as `code@lat,lon` to six decimals, sorted, so the
-same either way round and new for a moved cache), `Infinity` where no path
-joins them. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
+same either way round and new for a moved cache; each cache's part is kept by
+object, so a `Geocache` is never changed in place), `Infinity` where no path
+joins them. `isPairAmong(caches)` tells which keys still join two of the
+caches. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
 { maxGapMeters, detourFactor })`, `BARRIER_FACTOR` = 2,
 `NO_WALKING_DISTANCES`.
 
 ### `lib/routing/`
 
 - `routingBatches(caches, input)` (`planRouting.ts`): the requests still
-  needed, each up to `BATCH_SIZE` (50) caches. First, windows along each
-  group of at least `minCaches` in straight-line walking order (it stays
-  put as answers arrive; the routed order would not), overlapping by
-  `BATCH_OVERLAP` (10), that hold an unrouted pair close enough to link
-  (straight line under `maxGapMeters`, found with the spatial grid), so a
-  cache marked found or added asks again for no pair only a window ever
-  held. Once there are none, every unrouted link of those groups (a pair
-  closer than `maxGapMeters`, found through the spatial grid), so a barrier
-  between caches far apart in walking order splits the group too. Once
-  those are routed, every leg of every trail, the way back first, that is
-  still unrouted: without `loopsOnly` only ways back are left by then; a
-  round trip can also join caches no window held together. Links and legs
-  are pairs, packed in order by `packPairs` into batches of at most
-  `BATCH_SIZE` distinct caches. Empty once everything is known.
+  needed, each up to `BATCH_SIZE` (50) caches, the best trails first (the
+  order of `findTrails`), then the group members on no trail. First, every
+  unrouted link of the groups of at least `minCaches` (a pair closer than
+  `maxGapMeters`, found through the spatial grid), so any barrier splits its
+  group. Once those are routed, every leg of every trail, the way back first,
+  that is still unrouted. Empty once everything is known.
+- `coverPairs(pairs)` (`coverPairs.ts`): batches of 2 to `BATCH_SIZE`
+  distinct caches that together hold every pair. Each is grown greedily from
+  the first pair left, always by the cache with the most open pairs into the
+  batch, then from the next pair left, so unrelated groups share a request.
+  `filledUp(batch, caches)` gives a batch's free places to the nearest of the
+  other caches, only ever members of the same groups; `routingBatches` fills
+  the first batch, the only one sent before it plans again.
 - `requestPolicy.ts`: FOSSGIS's limits and the route status.
   `REQUEST_INTERVAL_MS` (1000), `MAX_REQUESTS` (60) a page load,
-  `belowRequestCap(requestCount)`, `nextRequestDelay({ lastRequestAt, now })`
-  (what is left of the second since the last request, never below 0),
+  `belowRequestCap(requestCount)`, `mayRetry(failures)` (until `MAX_FAILURES`, 4
+  in a row), `nextRequestDelay(times, { failures, now })` (what is left of the
+  second since the last request, of the back-off since the last failure, 5,
+  20 or 80 s, and of the wait the server asked for, never below 0),
+  `retryAfterMs(header, now)` and `RoutingError` (that wait, from a readable
+  `Retry-After`, a day at most), `afterFailure(times, { error, now })`,
   `nextRequest({ mayRequest, planned, batches, current })` (none once
   requests must stop; the current one while the plan is behind its input;
   else the first batch, named by its `tableUrl`), and `checkOf` (`off`, then
-  `failed`, then `done`, then `limited`, else `checking`).
+  `done` or `unsaved`, then `failed`, then `limited`, else `checking`).
 - `tableUrl(caches)` and `parseTable(caches, body)` (`osrmTable.ts`):
-  `https://routing.openstreetmap.de/routed-foot/table/v1/foot/<lon,lat;…>?annotations=distance`
+  `https://routing.openstreetmap.de/routed-foot/table/v1/foot/<lon,lat;…>?annotations=distance&generate_hints=false`
   (six decimals); every pair of the answer's metre matrix, the longer of
-  there and back, `Infinity` if either is `null`. Anything but `code: 'Ok'`
-  with a square table of the batch's size throws.
+  there and back, `Infinity` if either is `null`. OSRM measures between the
+  caches' nearest points on the path network, so the straight way from each
+  cache to its point (`sources[].distance`) is added, the two together at
+  most the straight line between the caches. Anything but `code: 'Ok'` with a
+  square table and one source per cache, all metres finite and not negative,
+  throws.
 
 ### `lib/trails/pickups.ts`
 
@@ -458,21 +482,22 @@ ones defaulted, numbers clamped and rounded), `saveSettings(settings)`,
 `updateIgnored(change)`, `loadWalk()`, `saveWalk(state | undefined)`,
 `loadPreferences()` (over `DEFAULT_PREFERENCES`), `savePreferences(p)`,
 `loadImportInfo()`, `saveImportInfo(info)`, `loadWalkingDistances()` (only
-string keys with non-negative or infinite metres), `saveWalkingDistances(map)`,
-`clearAllData()`. A stored walk,
+string keys with non-negative or infinite metres), `addWalkingDistances(entries)`,
+`clearAllData()`, `dropRetiredData()`. A stored walk,
 code list or preference in the wrong shape (an older build's included) is
 dropped rather than breaking the app; a refused write rejects, and the app
 shows a notice.
 
-### `data/walkingRoutes.ts` and `useWalkingDistances.ts`
+### `data/walkingRoutes.ts`, `useWalkingDistances.ts` and `useHeldDuringWalk.ts`
 
 `fetchWalkingDistances(caches, signal)` fetches `tableUrl(caches)` and
-returns `parseTable`'s entries; a non-OK status or a bad answer rejects.
-`useWalkingDistances({ caches, settings, locallyFound, maxWalkMinutes, enabled })` loads the
-stored distances, then while `enabled` asks for `routingBatches(...)[0]`,
+returns `parseTable`'s entries; a non-OK status, a bad answer or none within
+`REQUEST_TIMEOUT_MS` (20 s) rejects.
+`useWalkingDistances({ caches, settings, locallyFound, maxWalkMinutes, enabled, paused })` loads the
+stored distances, then while `enabled` and not `paused` (a walk is on) asks for `routingBatches(...)[0]`,
 one request at a time and at least a second apart, at most `MAX_REQUESTS`
-(60) per page load, merges each answer and adds it to the stored ones in one
-transaction (`addWalkingDistances`, so another tab's answers stay), and
+(60) per page load, merges each answer and stores it under a key of its own
+(`addWalkingDistances`), and
 returns `{ walkingDistances, check, clear }`. It plans in a deferred render,
 as `useTrails` finds trails, so no found mark or settings change waits for the
 planner; a request is keyed by its URL, so a new plan with the same first
@@ -481,11 +506,25 @@ has. Once sent, a request is answered and used even if the input changes, and
 no other is sent meanwhile; only turning routes off, leaving the page or
 `clear()` aborts it. `walkingDistances` is empty while off.
 `check` is `off`, `checking` (with the batches left), `done`, `limited` (the
-cap was reached) or `failed` (a request, a read or a write failed; turning it
-off and on tries again); it stays `off` until a plan with routes on exists.
+cap was reached), `failed` or `unsaved`; it stays `off` until a plan with
+routes on exists. `failed` stands from a failed request until one is answered
+or nothing is left to ask: the same batch is tried again after 5, 20 and 80 s,
+then no more, until routes
+are turned off and on or the browser is back online. Every try counts towards
+the cap, and a readable `Retry-After` is waited out whatever starts the next
+try. The store is only a cache here: if it cannot be read or written, all is
+asked for and used all the same, and `unsaved` instead of `done` says at the
+end that nothing was kept.
 `clear()` cancels the stored-distance read and the request in flight, drops
 its answer and forgets every distance in memory; the Shell calls it before
 `clearData`, so no answer routed before Clear all data is stored again.
+
+A walk hides the trails, so the Shell passes `useTrails` and
+`useWalkingDistances` the found and ignored codes as they were when it began
+(`useHeldDuringWalk(value, walkKey)`, keyed by the walk's `startedAt`): a find
+starts no search and no planning, and one of each catches up at the walk's
+end. While paused, routed distances stay available, an answer on its way is
+still kept, and `check` is `off`.
 
 ### `data/sharedFiles.ts`
 
@@ -506,17 +545,20 @@ Everything the app keeps, all in the user's browser, all per origin.
 | same                                                       | `walk`                             | `WalkState` of the walk in progress                                                                                                                                    | `data/store.ts`                                  |
 | same                                                       | `preferences`                      | `{ sort, showOtherCaches, walkingRoutes }`: the trail list's sort, whether caches outside trails are drawn, whether walking routes are on                              | `data/store.ts`                                  |
 | same                                                       | `last-import`                      | `{ at, cacheCount, fileNames }` of the latest import                                                                                                                   | `data/store.ts`                                  |
-| same                                                       | `walking-distances`                | `Map<string, number>` of routed walking metres by cache pair (`Infinity` where no path)                                                                                | `data/store.ts`                                  |
+| same                                                       | `path-walking-distances/<UUID>`    | one key per answer of the router: `Map<string, number>` of routed walking metres by cache pair, the way to the path included (`Infinity`: no path)                     | `data/store.ts`                                  |
 | Cache Storage                                              | `powertrailbuddy-shell-<build id>` | The app shell and hashed assets of one build; the current build's and the one it replaced are kept                                                                     | `public/sw.js`                                   |
 | Cache Storage                                              | `powertrailbuddy-shared-files`     | Files received by the share target until the page imports them                                                                                                         | `public/sw.js`, emptied by `data/sharedFiles.ts` |
 | Cache Storage                                              | `powertrailbuddy-tiles`            | Up to 5,000 OpenStreetMap tiles the map showed, each with the time it was kept                                                                                         | `public/sw.js`                                   |
 | `localStorage`                                             | `lang`                             | `de` or `en`                                                                                                                                                           | `i18n/I18nProvider.tsx`                          |
 
-`clearAllData()` removes the eight IndexedDB keys; the language choice and
-the caches of the service worker stay. The routed distances held in memory
+`clearAllData()` empties the IndexedDB object store, what older builds left included;
+the language choice and the caches of the service worker stay. The routed distances held in memory
 are forgotten first and a routing request in flight is cancelled
-(`useWalkingDistances`' `clear`), so none is written back. A new stored value is added
-to this table in the same change.
+(`useWalkingDistances`' `clear`), so none is written back. `walking-distances`,
+where older builds kept routed distances without the way to the path, is
+never read: `useWalkingDistances` drops it at every start
+(`dropRetiredData()`), walking routes on or off, and the pairs are asked for
+again. A new stored value is added to this table in the same change.
 
 **Two open instances** (the installed app and a browser tab) share this
 storage, each with its own copy in memory. So `caches`, `locally-found` and
@@ -530,8 +572,11 @@ reopened. If the merge is refused, the import is merged into the copy in
 memory and the app shows the save notice. The other
 keys hold one value the user set as a whole (`settings`, `preferences`, the
 `walk`, `last-import`) and are written whole: the later write wins.
-`walking-distances` is written whole too; a pair one instance's write drops
-is only fetched again.
+Each routing answer is stored under a key of its own (`addWalkingDistances`),
+so both instances' answers stay, and storing one never rewrites the others,
+which come to several MB after a few visits. After an import
+(`mergeIntoStoredCaches`) the pairs of caches no longer stored, or no longer
+where they were, are dropped; one that comes back is asked for again.
 
 ## Service worker
 

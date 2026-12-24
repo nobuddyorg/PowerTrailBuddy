@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Coordinates } from '../geocache/types';
-import { pathMeters } from './geo';
+import { distanceMeters, pathMeters } from './geo';
 import { orderPath, shortenLoop } from './orderPath';
 import {
   DEGREES_PER_METER,
@@ -63,12 +63,11 @@ describe('orderPath', () => {
       [70, 30],
       [20, 90],
     ]);
-    const improved = orderPath(points, { maxMoveEvaluations: 1 });
+    const improved = orderPath(points);
     expect(labelsOf(improved)).toEqual([3, 1, 0, 4, 2]);
     expect(pathMeters(improved)).toBeLessThan(
       pathMeters(orderPath(points, { maxMoveEvaluations: 0 })),
     );
-    expect(labelsOf(orderPath(points))).toEqual([3, 1, 0, 4, 2]);
   });
 
   it('reverses an inner segment to remove a detour', () => {
@@ -83,31 +82,6 @@ describe('orderPath', () => {
       2, 4, 1, 0, 3,
     ]);
     expect(labelsOf(orderPath(points))).toEqual([2, 0, 1, 4, 3]);
-  });
-
-  it('examines exactly maxMoveEvaluations candidate moves, applying each improvement as found', () => {
-    const points = onEquator([
-      [90, 10],
-      [90, 20],
-      [0, 10],
-      [80, 90],
-      [80, 40],
-    ]);
-    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 3 }))).toEqual([
-      2, 4, 1, 0, 3,
-    ]);
-    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 4 }))).toEqual([
-      2, 4, 0, 1, 3,
-    ]);
-    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 5 }))).toEqual([
-      2, 1, 0, 4, 3,
-    ]);
-    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 11 }))).toEqual([
-      2, 1, 0, 4, 3,
-    ]);
-    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 12 }))).toEqual([
-      2, 0, 1, 4, 3,
-    ]);
   });
 
   it('starts at the earlier of two points equally far from the center', () => {
@@ -148,7 +122,7 @@ describe('orderPath', () => {
     ]);
   });
 
-  it('keeps improving after the first improvement until no reversal helps', () => {
+  it('goes on improving while its counted steps last', () => {
     const points = onEquator([
       [20, 30],
       [50, 60],
@@ -161,7 +135,13 @@ describe('orderPath', () => {
     expect(labelsOf(orderPath(points, { maxMoveEvaluations: 0 }))).toEqual([
       0, 5, 4, 2, 6, 3, 1,
     ]);
-    expect(labelsOf(orderPath(points))).toEqual([0, 5, 4, 2, 1, 6, 3]);
+    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 1 }))).toEqual([
+      0, 5, 4, 2, 3, 6, 1,
+    ]);
+    expect(labelsOf(orderPath(points, { maxMoveEvaluations: 6 }))).toEqual([
+      0, 5, 4, 2, 1, 6, 3,
+    ]);
+    expect(labelsOf(orderPath(points))).toEqual([4, 5, 0, 1, 2, 6, 3]);
   });
 
   it('orders a chain that crosses the antimeridian without a jump around the world', () => {
@@ -185,15 +165,17 @@ describe('orderPath', () => {
 });
 
 describe('shortenLoop', () => {
+  const straight = { legMeters: distanceMeters };
+
   it('keeps a lone point, and two or three points, as they are', () => {
     const three = onEquator([
       [0, 0],
       [50, 0],
       [0, 50],
     ]);
-    expect(labelsOf(shortenLoop(three.slice(0, 1)))).toEqual([0]);
-    expect(labelsOf(shortenLoop(three.slice(0, 2)))).toEqual([0, 1]);
-    expect(labelsOf(shortenLoop(three))).toEqual([0, 1, 2]);
+    expect(labelsOf(shortenLoop(three.slice(0, 1), straight))).toEqual([0]);
+    expect(labelsOf(shortenLoop(three.slice(0, 2), straight))).toEqual([0, 1]);
+    expect(labelsOf(shortenLoop(three, straight))).toEqual([0, 1, 2]);
   });
 
   it('uncrosses a round trip into a ring, from the first point', () => {
@@ -203,10 +185,10 @@ describe('shortenLoop', () => {
       [50, 0],
       [0, 50],
     ]);
-    expect(labelsOf(shortenLoop(crossed, { maxMoveEvaluations: 0 }))).toEqual([
-      0, 1, 2, 3,
-    ]);
-    expect(labelsOf(shortenLoop(crossed))).toEqual([0, 2, 1, 3]);
+    expect(
+      labelsOf(shortenLoop(crossed, { ...straight, maxMoveEvaluations: 0 })),
+    ).toEqual([0, 1, 2, 3]);
+    expect(labelsOf(shortenLoop(crossed, straight))).toEqual([0, 2, 1, 3]);
   });
 
   it('turns a zigzag into a ring', () => {
@@ -216,6 +198,6 @@ describe('shortenLoop', () => {
       [0, 10],
       [100, 10],
     ]);
-    expect(labelsOf(shortenLoop(zigzag))).toEqual([0, 2, 3, 1]);
+    expect(labelsOf(shortenLoop(zigzag, straight))).toEqual([0, 1, 3, 2]);
   });
 });

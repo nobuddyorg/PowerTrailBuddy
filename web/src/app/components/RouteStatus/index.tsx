@@ -15,6 +15,8 @@ function statusText(
       return tCount('routes.checking', { count: check.remaining });
     case 'done':
       return t('routes.done');
+    case 'unsaved':
+      return t('routes.unsaved');
     case 'limited':
       return t('routes.limited');
     case 'failed':

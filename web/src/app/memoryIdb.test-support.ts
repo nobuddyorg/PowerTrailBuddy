@@ -35,6 +35,22 @@ export function get(name: string, store: unknown): Promise<unknown> {
   );
 }
 
+export async function getMany(names: string[], store: unknown) {
+  return Promise.all(names.map((name) => get(name, store)));
+}
+
+export function keys(store: unknown): Promise<string[]> {
+  if (memoryIdb.refuseReads) {
+    return Promise.reject(new DOMException('broken', 'UnknownError'));
+  }
+  const prefix = key(store, '');
+  return Promise.resolve(
+    [...memoryIdb.values.keys()]
+      .filter((name) => name.startsWith(prefix))
+      .map((name) => name.slice(prefix.length)),
+  );
+}
+
 export function set(name: string, value: unknown, store: unknown) {
   return write(() =>
     memoryIdb.values.set(key(store, name), structuredClone(value)),
@@ -63,6 +79,14 @@ export function del(name: string, store: unknown) {
 export function delMany(names: string[], store: unknown) {
   return write(() => {
     for (const name of names) memoryIdb.values.delete(key(store, name));
+  });
+}
+
+export function clear(store: unknown) {
+  return write(() => {
+    for (const name of [...memoryIdb.values.keys()]) {
+      if (name.startsWith(key(store, ''))) memoryIdb.values.delete(name);
+    }
   });
 }
 

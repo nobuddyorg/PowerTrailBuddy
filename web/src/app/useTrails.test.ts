@@ -85,7 +85,7 @@ describe('useTrails', () => {
   });
 
   it('follows the time the user has: walks longer than it are split', async () => {
-    // Three caches 150 m apart take about 21 minutes there and back; two can't make a trail of three.
+    // Three caches 150 m apart take about 21 minutes there and back, two of them 12: a piece of a trail, though too few for one.
     const locallyFound = new Set<string>();
     const { result, rerender } = renderHook(
       ({ maxWalkMinutes }) =>
@@ -100,6 +100,13 @@ describe('useTrails', () => {
     );
     await waitFor(() => expect(result.current.trails).toHaveLength(1));
     rerender({ maxWalkMinutes: 15 });
+    await waitFor(() =>
+      expect(result.current.trails.map((trail) => trail.id)).toEqual([
+        'GCHOOK1-2',
+        'GCHOOK3-2',
+      ]),
+    );
+    rerender({ maxWalkMinutes: 5 });
     await waitFor(() => expect(result.current.trails).toEqual([]));
   });
 });

@@ -1,6 +1,8 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { makeCache } from '../trails/trails.test-support';
+import { distanceMeters } from '../trails/geo';
+import { makeCache, pointsNear } from '../trails/trails.test-support';
 import { pairKey } from '../trails/walkingDistances';
 import { parseTable, ROUTER_ORIGIN, tableUrl } from './osrmTable';
 
@@ -13,7 +15,7 @@ describe('tableUrl', () => {
     expect(tableUrl([a, b, c])).toBe(
       `${ROUTER_ORIGIN}/routed-foot/table/v1/foot/` +
         '11.500000,48.100000;11.500000,48.101235;-70.600000,-33.900000' +
-        '?annotations=distance',
+        '?annotations=distance&generate_hints=false',
     );
   });
 
@@ -21,6 +23,10 @@ describe('tableUrl', () => {
     expect(ROUTER_ORIGIN).toBe('https://routing.openstreetmap.de');
   });
 });
+
+/** Every cache right on the path. */
+const onPath = (size: number) =>
+  Array.from({ length: size }, () => ({ distance: 0 }));
 
 describe('parseTable', () => {
   it('reads every pair once, in meters', () => {
@@ -31,6 +37,7 @@ describe('parseTable', () => {
         [140.5, 0, 800],
         [900, 800, 0],
       ],
+      sources: onPath(3),
     };
     expect(parseTable([a, b, c], body)).toEqual([
       [pairKey(a, b), 140.5],
@@ -46,6 +53,7 @@ describe('parseTable', () => {
         [0, 100],
         [130, 0],
       ],
+      sources: onPath(2),
     };
     expect(parseTable([a, b], body)).toEqual([[pairKey(a, b), 130]]);
     const reversed = {
@@ -54,6 +62,7 @@ describe('parseTable', () => {
         [0, 130],
         [100, 0],
       ],
+      sources: onPath(2),
     };
     expect(parseTable([a, b], reversed)).toEqual([[pairKey(a, b), 130]]);
   });
@@ -66,6 +75,7 @@ describe('parseTable', () => {
           [0, null],
           [50, 0],
         ],
+        sources: onPath(2),
       }),
     ).toEqual([[pairKey(a, b), Infinity]]);
     expect(
@@ -75,6 +85,7 @@ describe('parseTable', () => {
           [0, 50],
           [null, 0],
         ],
+        sources: onPath(2),
       }),
     ).toEqual([[pairKey(a, b), Infinity]]);
   });
@@ -90,34 +101,110 @@ describe('parseTable', () => {
     expect(() => parseTable([a, b], [])).toThrow('Routing failed: no answer');
   });
 
-  it('refuses a table that does not fit the caches', () => {
-    const tooFewRows = { code: 'Ok', distances: [[0, 1]] };
-    const shortRow = { code: 'Ok', distances: [[0, 1], [1]] };
-    const notNumbers = {
+  it('adds the way from both caches to the path', () => {
+    const body = {
       code: 'Ok',
       distances: [
+        [0, 150],
+        [150, 0],
+      ],
+      sources: [{ distance: 40 }, { distance: 25 }],
+    };
+    expect(parseTable([a, b], body)).toEqual([[pairKey(a, b), 215]]);
+  });
+
+  it('adds no more than the straight line where the path is further off', () => {
+    const body = {
+      code: 'Ok',
+      distances: [
+        [0, 10],
+        [10, 0],
+      ],
+      sources: [{ distance: 300 }, { distance: 200 }],
+    };
+    expect(parseTable([a, b], body)).toEqual([
+      [pairKey(a, b), 10 + distanceMeters(a, b)],
+    ]);
+  });
+
+  it('never makes a walk shorter than the straight line, wherever the caches meet the path', () => {
+    const fourPoints = pointsNear({
+      minLength: 4,
+      maxLength: 4,
+      spanMeters: 1000,
+    });
+    fc.assert(
+      fc.property(
+        fourPoints,
+        fc.double({ min: 1, max: 3, noNaN: true }),
+        ([fromAt, toAt, fromPath, toPath], detour) => {
+          const from = makeCache({ code: 'GCRA', ...fromAt });
+          const to = makeCache({ code: 'GCRB', ...toAt });
+          const along = distanceMeters(fromPath, toPath) * detour;
+          const [[, meters]] = parseTable([from, to], {
+            code: 'Ok',
+            distances: [
+              [0, along],
+              [along, 0],
+            ],
+            sources: [
+              { distance: distanceMeters(from, fromPath) },
+              { distance: distanceMeters(to, toPath) },
+            ],
+          });
+          expect(meters).toBeGreaterThanOrEqual(
+            distanceMeters(from, to) - 1e-3,
+          );
+        },
+      ),
+    );
+  });
+
+  it('refuses a table that does not fit the caches', () => {
+    const fits = [
+      [0, 1],
+      [1, 0],
+    ];
+    const sources = onPath(2);
+    expect(
+      parseTable([a, b], { code: 'Ok', distances: fits, sources }),
+    ).toHaveLength(1);
+    for (const distances of [
+      undefined,
+      [[0, 1]],
+      [[0, 1], [1]],
+      [[0, 1], 'x'],
+      [
         [0, '1'],
         [1, 0],
       ],
-    };
-    const notFinite = {
-      code: 'Ok',
-      distances: [
+      [
         [0, Infinity],
         [1, 0],
       ],
-    };
-    const rowNotList = { code: 'Ok', distances: [[0, 1], 'x'] };
-    for (const body of [
-      { code: 'Ok' },
-      tooFewRows,
-      shortRow,
-      notNumbers,
-      notFinite,
-      rowNotList,
+      [
+        [0, -3],
+        [1, 0],
+      ],
     ])
-      expect(() => parseTable([a, b], body)).toThrow(
-        'Routing answer without a distance table',
-      );
+      expect(() =>
+        parseTable([a, b], { code: 'Ok', distances, sources }),
+      ).toThrow('Routing answer without a distance table');
+    for (const badSources of [
+      undefined,
+      onPath(1),
+      onPath(3),
+      [{ distance: 0 }, {}],
+      [{ distance: 0 }, null],
+      [{ distance: 0 }, { distance: -1 }],
+      [{ distance: 0 }, { distance: '4' }],
+    ])
+      expect(() =>
+        parseTable([a, b], {
+          code: 'Ok',
+          distances: fits,
+          sources: badSources,
+        }),
+      ).toThrow('Routing answer without a distance table');
   });
 });

@@ -109,10 +109,12 @@ means a walk started now would end after sunset, or starts in the dark.
 
 - **Time**: how long you have, from 1 to 4 hours. Longer chains are then cut
   into walks that fit, the walk back included, so a long trail still offers
-  a piece you can do; a walk with fewer caches than the
-  [fewest caches per trail](#change-the-trail-settings) is left out, and the
-  list says when none fits. **Any** shows the trails as the settings make
-  them. The choice lasts until the app is closed.
+  a piece you can do. A walk with fewer caches than the
+  [fewest caches per trail](#change-the-trail-settings) is left out, unless
+  the time is too short for any other walk of that trail: then pieces with at
+  least half as many caches are offered. The list says when none fits.
+  **Any** shows the trails as the settings make them. The choice lasts until
+  the app is closed.
 - **Sort** by best rate, most caches, nearest to you or shortest.
 - **Filter** to walks of at most 5 km, or within 10 km of you. The heading
   then says how many of the trails are left.
@@ -230,7 +232,8 @@ trail; the longest single walk, the highest difficulty and terrain, which
 cache types count, and the walking speed, minutes per cache and detour factor
 used for the time estimate. Tick **Round trips only** to have every walk end
 near where it starts, which makes parking easy: the order is rearranged into
-a loop, and walks whose last cache is farther from the first than the
+a loop (along a road, out on every other cache and back on the rest), and
+walks whose last cache is farther from the first than the
 **longest way back to the start** are left out. Nothing changes until **Apply**; **Reset to
 defaults** restores the defaults. Values and ranges:
 [Configuration](../reference/configuration.md).
@@ -247,7 +250,8 @@ your candidate trails, nothing else, to the routing server of FOSSGIS e. V.
 (`routing.openstreetmap.de`, using OpenStreetMap's paths), one request a
 second at most. With the answers:
 
-- Distances, times and caches per hour follow real footpaths.
+- Distances, times and caches per hour follow real footpaths, the way from
+  the path to each cache included.
 - Two caches with no path between them, or only a very long one, no longer
   link, so a trail splits at the barrier (and may disappear if neither part
   is big enough). Every pair of caches close enough to link is checked, also
@@ -257,10 +261,14 @@ second at most. With the answers:
   instead of zig-zagging across.
 
 A line below the trail list shows the progress ("Checking walking routes …"),
-then "Distances follow real footpaths." The answers are kept in this browser,
-so nothing already known is asked for on its own again. If the server can't be reached, the
-line says so and the straight-line estimates stay. A very large import is
-checked in part per visit; reload to check more. Untick the box to go back to
+then "Distances follow real footpaths." The answers are kept in this browser
+as long as their caches are, so nothing already known is asked for on its own
+again. If the server can't be reached, the
+line says so and the straight-line estimates stay; the app tries again a few
+times, and whenever your phone is back online. Unticking and ticking the box
+tries at once. A very large import is
+checked in part per visit, the trails with the most caches per hour first;
+reload to check more. Untick the box to go back to
 straight lines; nothing is sent while it is off. A wrong route is usually a
 missing path on OpenStreetMap: the **Fix the map** link explains how to
 report or add it.

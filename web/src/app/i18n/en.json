@@ -126,6 +126,7 @@
     "checking": "Checking walking routes … ({count} requests left)",
     "checking_one": "Checking walking routes … ({count} request left)",
     "done": "Distances follow real footpaths.",
+    "unsaved": "Distances follow real footpaths, but couldn't be kept in this browser; the next visit asks again.",
     "limited": "Walking routes are checked for some trails only; the rest are estimated. Reload to check more.",
     "failed": "Walking routes couldn't be checked; distances are estimated.",
     "attribution": "Walking routes: FOSSGIS routing, map data © OpenStreetMap contributors",

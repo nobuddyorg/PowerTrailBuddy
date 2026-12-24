@@ -2,11 +2,18 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { CacheType, Geocache } from '../geocache/types';
-import { findTrails, orderedGroups } from './findTrails';
+import { findTrails, linkedGroups } from './findTrails';
 import { distanceMeters } from './geo';
+import { orderPath } from './orderPath';
 import { makeCache, pointsNear } from './trails.test-support';
 import type { TrailSettings } from './types';
-import { pairKey, type LegMeters } from './walkingDistances';
+import {
+  legMetersFor,
+  NO_WALKING_DISTANCES,
+  pairKey,
+  type LegMeters,
+  type WalkingDistances,
+} from './walkingDistances';
 
 const codesOf = (caches: readonly Geocache[]) =>
   caches.map((cache) => cache.code);
@@ -85,6 +92,19 @@ const anySettings: fc.Arbitrary<TrailSettings> = fc.record({
   detourFactor: fc.double({ min: 1, max: 2, noNaN: true }),
 });
 
+/** Every pair routed, one to three times the straight line, some without any path. */
+function unevenRoutes(caches: readonly Geocache[]): WalkingDistances {
+  return new Map(
+    caches.flatMap((cache, index) =>
+      caches.slice(index + 1).map((other, step) => {
+        const roll = (index * 31 + step * 17) % 7;
+        const factor = roll === 0 ? Infinity : 1 + roll / 3;
+        return [pairKey(cache, other), distanceMeters(cache, other) * factor];
+      }),
+    ),
+  );
+}
+
 const anyLocallyFound = (caches: readonly Geocache[]) =>
   fc
     .subarray(
@@ -147,22 +167,38 @@ describe('findTrails, for random caches and settings', () => {
     );
   });
 
-  it('keeps every trail within maxWalkKilometers and at least minCaches, unless it is a single cache', () => {
+  it('keeps every trail within the longest walk, the time and the fewest caches, round trips and routed legs included', () => {
     fc.assert(
-      fc.property(anyInput, ([caches, settings, locallyFound]) => {
-        for (const trail of findTrails(caches, {
-          settings,
-          locallyFound,
-        })) {
-          expect(trail.caches.length).toBeGreaterThanOrEqual(
-            settings.minCaches,
-          );
-          if (trail.caches.length > 1)
+      fc.property(
+        anyInput,
+        fc.option(fc.integer({ min: 5, max: 240 }), { nil: Infinity }),
+        fc.boolean(),
+        ([caches, settings, locallyFound], maxWalkMinutes, isRouted) => {
+          const trails = findTrails(caches, {
+            settings,
+            locallyFound,
+            maxWalkMinutes,
+            walkingDistances: isRouted
+              ? unevenRoutes(caches)
+              : NO_WALKING_DISTANCES,
+          });
+          const fewest =
+            maxWalkMinutes === Infinity
+              ? settings.minCaches
+              : Math.min(
+                  settings.minCaches,
+                  Math.max(2, settings.minCaches / 2),
+                );
+          for (const trail of trails) {
+            expect(trail.caches.length).toBeGreaterThanOrEqual(fewest);
             expect(trail.walkMeters).toBeLessThanOrEqual(
               settings.maxWalkKilometers * 1000,
             );
-        }
-      }),
+            expect(trail.durationMinutes).toBeLessThanOrEqual(maxWalkMinutes);
+          }
+        },
+      ),
+      { numRuns: 300 },
     );
   });
 
@@ -178,34 +214,6 @@ describe('findTrails, for random caches and settings', () => {
             trail.returnMeters * settings.detourFactor,
           ).toBeLessThanOrEqual(settings.maxReturnMeters);
         }
-      }),
-    );
-  });
-
-  it('closes round trips no longer than the same caches walked in the open order', () => {
-    fc.assert(
-      fc.property(anyInput, ([caches, settings, locallyFound]) => {
-        const walkMetersByCodes = (loopsOnly: boolean) =>
-          new Map(
-            findTrails(caches, {
-              settings: { ...settings, loopsOnly, maxReturnMeters: 10_000 },
-              locallyFound,
-            }).map((trail) => [
-              trail.caches
-                .map((cache) => cache.code)
-                .sort()
-                .join(),
-              trail.walkMeters,
-            ]),
-          );
-        const open = walkMetersByCodes(false);
-        const loops = walkMetersByCodes(true);
-        expect([...loops.keys()]).toEqual(
-          expect.arrayContaining([...open.keys()]),
-        );
-        // A round trip started elsewhere adds the same legs in another order: a micrometre of rounding.
-        for (const [codes, walkMeters] of loops)
-          expect(walkMeters).toBeLessThanOrEqual((open.get(codes) ?? 0) + 1e-6);
       }),
     );
   });
@@ -235,20 +243,18 @@ describe('findTrails, for random caches and settings', () => {
               ]),
           ),
         );
-        const routed = orderedGroups(caches, {
+        const routed = linkedGroups(caches, {
           settings,
           locallyFound,
           walkingDistances: asEstimated,
         });
-        const estimated = orderedGroups(caches, { settings, locallyFound });
-        const codeSets = (groups: readonly Geocache[][]) =>
-          groups.map((group) => codesOf(group).sort());
-        expect(codeSets(routed.groups)).toEqual(codeSets(estimated.groups));
-        routed.groups.forEach((group, index) =>
-          expect(lengthOf(group, routed.legMeters)).toBeLessThanOrEqual(
-            lengthOf(estimated.groups[index], routed.legMeters) + 1e-6,
-          ),
-        );
+        const estimated = linkedGroups(caches, { settings, locallyFound });
+        expect(routed.map(codesOf)).toEqual(estimated.map(codesOf));
+        const legMeters = legMetersFor(asEstimated, settings.detourFactor);
+        for (const group of routed)
+          expect(
+            lengthOf(orderPath(group, { legMeters }), legMeters),
+          ).toBeLessThanOrEqual(lengthOf(orderPath(group), legMeters) + 1e-6);
       }),
     );
   });

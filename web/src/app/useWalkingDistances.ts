@@ -9,16 +9,23 @@ import {
   useState,
 } from 'react';
 
-import { addWalkingDistances, loadWalkingDistances } from './data/store';
+import {
+  addWalkingDistances,
+  dropRetiredData,
+  loadWalkingDistances,
+} from './data/store';
 import { fetchWalkingDistances } from './data/walkingRoutes';
 import type { Geocache } from './lib/geocache/types';
 import { routingBatches } from './lib/routing/planRouting';
 import {
+  afterFailure,
   belowRequestCap,
   checkOf,
+  mayRetry,
   nextRequest,
   nextRequestDelay,
   NO_REQUEST,
+  NO_REQUEST_YET,
   type RouteCheck,
 } from './lib/routing/requestPolicy';
 import { DEFAULT_TRAIL_SETTINGS, type TrailSettings } from './lib/trails/types';
@@ -26,6 +33,7 @@ import {
   NO_WALKING_DISTANCES,
   type WalkingDistances,
 } from './lib/trails/walkingDistances';
+import { useOnline } from './useBrowserState';
 
 export type { RouteCheck } from './lib/routing/requestPolicy';
 
@@ -37,6 +45,8 @@ interface RouteInput {
   maxWalkMinutes: number;
   /** The user opted in to sending trail caches' coordinates to the routing server. */
   enabled: boolean;
+  /** Plans and asks for nothing, as while a walk hides the trails; what is known, or on its way, is still kept. */
+  paused: boolean;
 }
 
 interface PlanInput extends RouteInput {
@@ -50,6 +60,7 @@ const NO_PLAN_INPUT: PlanInput = {
   locallyFound: new Set(),
   maxWalkMinutes: Infinity,
   enabled: false,
+  paused: false,
   distances: NO_WALKING_DISTANCES,
 };
 
@@ -60,6 +71,7 @@ export function useWalkingDistances({
   locallyFound,
   maxWalkMinutes,
   enabled,
+  paused,
 }: RouteInput): {
   walkingDistances: WalkingDistances;
   check: RouteCheck;
@@ -68,12 +80,17 @@ export function useWalkingDistances({
   const [distances, setDistances] =
     useState<WalkingDistances>(NO_WALKING_DISTANCES);
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // Failed requests in a row; each one puts the next try off for longer.
+  const [failures, setFailures] = useState(0);
+  // The store is only a cache here: without it the check goes on, and says at its end that nothing was kept.
+  const [unsaved, setUnsaved] = useState(false);
   const [requestCount, setRequestCount] = useState(0);
   const [inFlight, setInFlight] = useState(false);
   const [wasEnabled, setWasEnabled] = useState(enabled);
   const [request, setRequest] = useState(NO_REQUEST);
-  const lastRequestAt = useRef(-Infinity);
+  const online = useOnline();
+  const [wasOnline, setWasOnline] = useState(online);
+  const times = useRef(NO_REQUEST_YET);
   // An answer merges into the latest distances, which the deferred plan may lag behind.
   const latest = useRef(NO_WALKING_DISTANCES);
   // Aborted by a clear, so stored pairs it overtakes never come back.
@@ -86,10 +103,17 @@ export function useWalkingDistances({
     setDistances(next);
   }, []);
 
-  // Turning it on again is a fresh try after a failure.
+  // Turning it on again, or a connection that is back, is a fresh try after failures.
   if (wasEnabled !== enabled) {
     setWasEnabled(enabled);
-    if (enabled) setFailed(false);
+    if (enabled) {
+      setFailures(0);
+      setUnsaved(false);
+    }
+  }
+  if (wasOnline !== online) {
+    setWasOnline(online);
+    if (online) setFailures(0);
   }
 
   useEffect(() => {
@@ -103,11 +127,18 @@ export function useWalkingDistances({
         setLoaded(true);
       },
       () => {
-        if (!signal.aborted) setFailed(true);
+        if (signal.aborted) return;
+        setUnsaved(true);
+        setLoaded(true);
       },
     );
     return () => controller.abort();
   }, [keep]);
+
+  useEffect(() => {
+    // Nothing reads it, so a refusal needs no notice: the next start tries again.
+    dropRetiredData().catch(() => {});
+  }, []);
 
   // A request already sent is answered even if the input moves on; only turning routes off or leaving drops it.
   useEffect(() => {
@@ -127,14 +158,24 @@ export function useWalkingDistances({
       locallyFound,
       maxWalkMinutes,
       enabled,
+      paused,
       distances,
     }),
-    [caches, settings, locallyFound, maxWalkMinutes, enabled, distances],
+    [
+      caches,
+      settings,
+      locallyFound,
+      maxWalkMinutes,
+      enabled,
+      paused,
+      distances,
+    ],
   );
   const deferred = useDeferredValue(input, NO_PLAN_INPUT);
+  const planning = deferred.enabled && !deferred.paused;
   const batches = useMemo(
     () =>
-      deferred.enabled
+      planning
         ? routingBatches(deferred.caches, {
             settings: deferred.settings,
             locallyFound: deferred.locallyFound,
@@ -142,15 +183,16 @@ export function useWalkingDistances({
             maxWalkMinutes: deferred.maxWalkMinutes,
           })
         : [],
-    [deferred],
+    [deferred, planning],
   );
 
   const next = nextRequest({
     // Until the stored distances are in, the batches are an estimate to show, not requests to send.
     mayRequest:
       enabled &&
+      !paused &&
       loaded &&
-      !failed &&
+      mayRetry(failures) &&
       !inFlight &&
       belowRequestCap(requestCount),
     planned: deferred === input,
@@ -165,19 +207,28 @@ export function useWalkingDistances({
       () => {
         const controller = sent.current;
         const { signal } = controller;
-        lastRequestAt.current = performance.now();
+        times.current = {
+          ...times.current,
+          lastRequestAt: performance.now(),
+        };
         setRequestCount((count) => count + 1);
         setInFlight(true);
         fetchWalkingDistances(request.caches, signal)
           .then(
             (entries) => {
               if (signal.aborted) return;
-              keep(new Map([...latest.current, ...entries]));
-              addWalkingDistances(entries).catch(() => setFailed(true));
+              const merged = new Map(latest.current);
+              for (const [pair, meters] of entries) merged.set(pair, meters);
+              keep(merged);
+              setFailures(0);
+              addWalkingDistances(entries).catch(() => setUnsaved(true));
             },
-            () => {
+            (error: unknown) => {
               // An abort is routes turned off, the page left or a clear, not a failure.
-              if (!signal.aborted) setFailed(true);
+              if (signal.aborted) return;
+              const now = performance.now();
+              times.current = afterFailure(times.current, { error, now });
+              setFailures((count) => count + 1);
             },
           )
           .finally(() => {
@@ -185,14 +236,11 @@ export function useWalkingDistances({
             if (sent.current === controller) setInFlight(false);
           });
       },
-      nextRequestDelay({
-        lastRequestAt: lastRequestAt.current,
-        now: performance.now(),
-      }),
+      nextRequestDelay(times.current, { failures, now: performance.now() }),
     );
     // Only a request not yet sent gives way to newer input; one sent is answered.
     return () => clearTimeout(timer);
-  }, [request, keep]);
+  }, [request, failures, keep]);
 
   const clear = useCallback(() => {
     loading.current.abort();
@@ -202,15 +250,17 @@ export function useWalkingDistances({
     // The cancelled request is not pending any more: the same batch, planned again, is sent again.
     setRequest(NO_REQUEST);
     keep(NO_WALKING_DISTANCES);
+    setUnsaved(false);
     setLoaded(true);
   }, [keep]);
 
   return {
     walkingDistances: enabled ? distances : NO_WALKING_DISTANCES,
-    // Off until a plan with routes on exists, so turning them on never flashes "done".
+    // Off until a plan with routes on exists, so neither turning them on nor the end of a walk flashes "done".
     check: checkOf({
-      enabled: enabled && deferred.enabled,
-      failed,
+      enabled: enabled && planning,
+      failures,
+      unsaved,
       remaining: batches.length,
       requestCount,
     }),

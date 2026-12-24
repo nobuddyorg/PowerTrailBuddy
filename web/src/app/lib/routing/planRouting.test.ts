@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Geocache } from '../geocache/types';
+import { findTrails } from '../trails/findTrails';
 import { distanceMeters } from '../trails/geo';
 import {
   DEGREES_PER_METER,
@@ -9,12 +10,8 @@ import {
 } from '../trails/trails.test-support';
 import { DEFAULT_TRAIL_SETTINGS, type TrailSettings } from '../trails/types';
 import { pairKey } from '../trails/walkingDistances';
-import {
-  BATCH_OVERLAP,
-  BATCH_SIZE,
-  packPairs,
-  routingBatches,
-} from './planRouting';
+import { BATCH_SIZE } from './coverPairs';
+import { routingBatches } from './planRouting';
 
 function chain(prefix: string, count: number, latitude = 48): Geocache[] {
   return eastwardChain(
@@ -47,23 +44,35 @@ const settings = {
   maxWalkKilometers: 100,
 };
 
-function codesOf(batches: readonly Geocache[][]): string[][] {
+function codesOf(batches: readonly (readonly Geocache[])[]): string[][] {
   return batches.map((batch) => batch.map((cache) => cache.code));
+}
+
+/** The answers to everything the planner asks for at first. */
+function answeredOnce(
+  caches: readonly Geocache[],
+  { settings }: { settings: TrailSettings },
+): Map<string, number> {
+  return new Map(
+    routingBatches(caches, { settings, locallyFound: nothingFound }).flatMap(
+      (batch) => [...routedAll(batch)],
+    ),
+  );
 }
 
 /** Every pair the planner asks for, answered one request at a time as useWalkingDistances does. */
 function routeUntilDone(
   caches: readonly Geocache[],
   { settings }: { settings: TrailSettings },
-): Map<string, number> {
+): { routed: Map<string, number>; requests: number } {
   const routed = new Map<string, number>();
-  for (;;) {
+  for (let requests = 0; ; requests++) {
     const [batch] = routingBatches(caches, {
       settings,
       locallyFound: nothingFound,
       walkingDistances: routed,
     });
-    if (batch === undefined) return routed;
+    if (batch === undefined) return { routed, requests };
     for (const [key, meters] of routedAll(batch)) routed.set(key, meters);
   }
 }
@@ -75,17 +84,60 @@ describe('routingBatches', () => {
     ).toEqual([]);
   });
 
-  it('asks for one batch for a group that fits, in walking order', () => {
+  it('asks for one batch for a group that fits', () => {
     const caches = chain('GCA', 12);
-    const [batch, ...rest] = routingBatches([...caches].reverse(), {
+    const batches = routingBatches([...caches].reverse(), {
       settings,
       locallyFound: nothingFound,
     });
-    expect(rest).toEqual([]);
-    expect([
-      caches.map((cache) => cache.code),
-      caches.map((cache) => cache.code).reverse(),
-    ]).toContainEqual(batch.map((cache) => cache.code));
+    expect(codesOf(batches).map((batch) => batch.sort())).toEqual(
+      codesOf([caches]),
+    );
+  });
+
+  it('puts several small groups into one request', () => {
+    const caches = [40, 44, 48].flatMap((latitude) =>
+      chain(`GC${latitude}X`, 12, latitude),
+    );
+    const batches = routingBatches(caches, {
+      settings,
+      locallyFound: nothingFound,
+    });
+    expect(codesOf(batches).map((batch) => batch.sort())).toEqual(
+      codesOf([caches]),
+    );
+  });
+
+  it('routes sixty small groups in few requests', () => {
+    const caches = Array.from({ length: 60 }, (_, index) =>
+      chain(`GC${index + 10}X`, 11, index),
+    ).flat();
+    // 660 caches fill at least 14 requests; one a group would be 60.
+    expect(routeUntilDone(caches, { settings }).requests).toBeLessThanOrEqual(
+      16,
+    );
+  });
+
+  it('asks for the best trail first, whatever the codes', () => {
+    const sparse = eastwardChain(
+      { latitude: 47, longitude: 11 },
+      { count: 40, spacingMeters: 250 },
+    ).map((position, index) =>
+      makeCache({ code: `GCA${index + 10}`, ...position }),
+    );
+    const dense = chain('GCZ', 40);
+    const caches = [...sparse, ...dense];
+    const [best] = findTrails(caches, { settings, locallyFound: nothingFound });
+    expect(best.caches.map((cache) => cache.code).sort()).toEqual(
+      codesOf([dense])[0],
+    );
+    const [first] = routingBatches(caches, {
+      settings,
+      locallyFound: nothingFound,
+    });
+    expect(codesOf([first.slice(0, 40)])[0].sort()).toEqual(
+      codesOf([dense])[0],
+    );
   });
 
   it('leaves out groups too small for a trail, and keeps one exactly minCaches big', () => {
@@ -99,35 +151,37 @@ describe('routingBatches', () => {
     ).toHaveLength(1);
   });
 
-  it('covers a long group with overlapping windows, the last one shorter', () => {
+  it('holds every link of a long group in some request of at most BATCH_SIZE caches', () => {
     const caches = chain('GCW', 2 * BATCH_SIZE);
     const batches = routingBatches(caches, {
       settings,
       locallyFound: nothingFound,
     });
-    const step = BATCH_SIZE - BATCH_OVERLAP;
-    expect(batches.map((batch) => batch.length)).toEqual([
-      BATCH_SIZE,
-      BATCH_SIZE,
-      2 * BATCH_SIZE - 2 * step,
-    ]);
-    const order = batches.flat().map((cache) => cache.code);
-    expect(order.slice(step, BATCH_SIZE)).toEqual(
-      order.slice(BATCH_SIZE, BATCH_SIZE + BATCH_OVERLAP),
+    for (const batch of batches)
+      expect(batch.length).toBeLessThanOrEqual(BATCH_SIZE);
+    const held = new Set(
+      batches.flatMap((batch) => [...routedAll(batch).keys()]),
     );
-    expect(new Set(order).size).toBe(caches.length);
+    // Caches 100 m apart, linked under 300 m: each to the next two.
+    for (const apart of [1, 2])
+      caches
+        .slice(apart)
+        .forEach((cache, index) =>
+          expect(held).toContain(pairKey(caches[index], cache)),
+        );
+    expect(batches.length).toBeLessThanOrEqual(3);
   });
 
-  it('ends with a window exactly reaching the last cache', () => {
+  it('asks once for a group of exactly BATCH_SIZE caches', () => {
     const caches = chain('GCE', BATCH_SIZE);
     expect(
       routingBatches(caches, { settings, locallyFound: nothingFound }),
     ).toHaveLength(1);
   });
 
-  it('skips a window whose pairs are all routed', () => {
+  it('leaves out a request once its pairs are all routed', () => {
     const caches = chain('GCK', 2 * BATCH_SIZE);
-    const [first] = routingBatches(caches, {
+    const [first, ...rest] = routingBatches(caches, {
       settings,
       locallyFound: nothingFound,
     });
@@ -136,26 +190,26 @@ describe('routingBatches', () => {
       locallyFound: nothingFound,
       walkingDistances: routedAll(first),
     });
+    expect(batches).toHaveLength(rest.length);
     expect(codesOf(batches)).not.toContainEqual(codesOf([first])[0]);
-    expect(batches).toHaveLength(2);
   });
 
-  it('asks for a window again when one pair close enough to link is missing', () => {
+  it('asks for one missing pair close enough to link, with the rest of the group around it', () => {
     const caches = chain('GCM', 8);
     const routed = routedAll(caches);
     routed.delete(pairKey(caches[2], caches[4]));
-    expect(
-      codesOf(
-        routingBatches(caches, {
-          settings,
-          locallyFound: nothingFound,
-          walkingDistances: routed,
-        }),
-      ).map((batch) => batch.sort()),
-    ).toEqual(codesOf([caches]));
+    const batches = routingBatches(caches, {
+      settings,
+      locallyFound: nothingFound,
+      walkingDistances: routed,
+    });
+    expect(codesOf(batches).map((batch) => batch.slice(0, 2).sort())).toEqual([
+      ['GCM002', 'GCM004'],
+    ]);
+    expect(codesOf(batches)[0].sort()).toEqual(codesOf([caches])[0]);
   });
 
-  it('asks no window for a missing pair too far apart to link, a gap exactly the largest included', () => {
+  it('asks for no missing pair too far apart to link, a gap exactly the largest included', () => {
     const caches = chain('GCF', 8);
     const routed = routedAll(caches);
     routed.delete(pairKey(caches[0], caches[3]));
@@ -172,24 +226,45 @@ describe('routingBatches', () => {
     ).toEqual([]);
   });
 
-  it('asks only for the way back once its window is routed but for that far pair', () => {
+  it('asks for a way back alone, then fills up with the caches nearest to its ends', () => {
+    const caches = chain('GCW', 2 * BATCH_SIZE);
+    const routed = routedAll(caches);
+    routed.delete(pairKey(caches[0], caches[2 * BATCH_SIZE - 1]));
+    const batches = codesOf(
+      routingBatches(caches, {
+        settings,
+        locallyFound: nothingFound,
+        walkingDistances: routed,
+      }),
+    );
+    expect(batches.map((batch) => batch.slice(0, 2).sort())).toEqual([
+      ['GCW000', 'GCW099'],
+    ]);
+    const codes = codesOf([caches])[0];
+    expect(batches[0].sort()).toEqual([
+      ...codes.slice(0, BATCH_SIZE / 2),
+      ...codes.slice(-BATCH_SIZE / 2),
+    ]);
+  });
+
+  it('never fills up with a cache of a group too small for a trail', () => {
     const caches = chain('GCW', 8);
     const routed = routedAll(caches);
     routed.delete(pairKey(caches[0], caches[7]));
-    expect(
-      codesOf(
-        routingBatches(caches, {
-          settings,
-          locallyFound: nothingFound,
-          walkingDistances: routed,
-        }),
-      ).map((batch) => batch.sort()),
-    ).toEqual([['GCW000', 'GCW007']]);
+    const nearby = chain('GCX', 4, 48 + 400 * DEGREES_PER_METER);
+    const batches = routingBatches([...caches, ...nearby], {
+      settings,
+      locallyFound: nothingFound,
+      walkingDistances: routed,
+    });
+    expect(codesOf(batches).map((batch) => batch.sort())).toEqual(
+      codesOf([caches]),
+    );
   });
 
   it('asks nothing again when a cache of a routed trail is marked found', () => {
     const caches = chain('GCN', 3 * BATCH_SIZE);
-    const routed = routeUntilDone(caches, { settings });
+    const { routed } = routeUntilDone(caches, { settings });
     expect(
       routingBatches(caches, {
         settings,
@@ -199,9 +274,9 @@ describe('routingBatches', () => {
     ).toEqual([]);
   });
 
-  it('asks only for the windows holding a cache added to a routed trail', () => {
+  it('asks once more for a cache added to a routed trail', () => {
     const caches = chain('GCI', 3 * BATCH_SIZE);
-    const routed = routeUntilDone(caches, { settings });
+    const { routed } = routeUntilDone(caches, { settings });
     const added = makeCache({
       code: 'GCI999',
       latitude: caches[5].latitude + 30 * DEGREES_PER_METER,
@@ -216,56 +291,34 @@ describe('routingBatches', () => {
     expect(codesOf(batches)[0]).toContain('GCI999');
   });
 
-  it('then asks for the way back of each trail longer than one window, in pairs', () => {
-    const caches = chain('GCB', BATCH_SIZE + 20);
-    const routed = new Map(
-      routingBatches(caches, { settings, locallyFound: nothingFound }).flatMap(
-        (batch) => [...routedAll(batch)],
-      ),
+  it('asks for a missing link before any way back', () => {
+    const caches = chain('GCL', 2 * BATCH_SIZE);
+    const routed = routedAll(caches);
+    routed.delete(pairKey(caches[0], caches[2 * BATCH_SIZE - 1]));
+    routed.delete(pairKey(caches[30], caches[31]));
+    const [batch, ...rest] = codesOf(
+      routingBatches(caches, {
+        settings,
+        locallyFound: nothingFound,
+        walkingDistances: routed,
+      }),
     );
-    const batches = routingBatches(caches, {
-      settings,
-      locallyFound: nothingFound,
-      walkingDistances: routed,
-    });
-    expect(batches).toHaveLength(1);
-    expect(batches[0]).toHaveLength(2);
-    const [last, first] = batches[0];
-    expect([first.code, last.code].sort()).toEqual(['GCB000', 'GCB069']);
+    expect(rest).toEqual([]);
+    expect(batch.slice(0, 2).sort()).toEqual(['GCL030', 'GCL031']);
+    expect(batch).not.toContain('GCL099');
   });
 
-  it('then asks for every link no window held, each cache once, before any leg', () => {
-    // Two rows 250 m apart: a cache links to the one across, far from it in walking order.
-    const caches = [
-      ...chain('GCU', BATCH_SIZE / 2 + 10),
-      ...chain('GCV', BATCH_SIZE / 2 + 10, 48 + 250 * DEGREES_PER_METER),
-    ];
-    const routed = new Map(
-      routingBatches(caches, { settings, locallyFound: nothingFound }).flatMap(
-        (batch) => [...routedAll(batch)],
-      ),
-    );
-    const links = caches.flatMap((cache, index) =>
-      caches
-        .slice(index + 1)
-        .filter(
-          (other) =>
-            distanceMeters(cache, other) < settings.maxGapMeters &&
-            !routed.has(pairKey(cache, other)),
-        )
-        .map((other) => [cache.code, other.code]),
-    );
-    expect(links.length).toBeGreaterThan(BATCH_SIZE / 2);
-
+  it('then asks for the way back of a trail longer than one request', () => {
+    const caches = chain('GCB', BATCH_SIZE + 20);
     const batches = routingBatches(caches, {
       settings,
       locallyFound: nothingFound,
-      walkingDistances: routed,
+      walkingDistances: answeredOnce(caches, { settings }),
     });
-    const linked = new Set(links.flat());
-    expect(linked.size).toBeLessThanOrEqual(BATCH_SIZE);
-    expect(codesOf(batches).map((batch) => batch.sort())).toEqual([
-      [...linked].sort(),
+    expect(batches).toHaveLength(1);
+    expect(codesOf(batches)[0].slice(0, 2).sort()).toEqual([
+      'GCB000',
+      'GCB069',
     ]);
   });
 
@@ -280,12 +333,8 @@ describe('routingBatches', () => {
       maxGapMeters: distanceMeters(west[west.length - 1], east[0]),
     };
     const caches = [...west, ...east];
-    const routed = new Map(
-      routingBatches(caches, {
-        settings: apart,
-        locallyFound: nothingFound,
-      }).flatMap((batch) => [...routedAll(batch)]),
-    );
+    const routed = routedAll(caches);
+    routed.delete(pairKey(west[west.length - 1], east[0]));
     expect(
       routingBatches(caches, {
         settings: apart,
@@ -295,7 +344,7 @@ describe('routingBatches', () => {
     ).toEqual([]);
   });
 
-  it('then asks for a round trip leg no window held, even where it is not the way back', () => {
+  it('then asks for a round trip leg too long to be a link, even where it is not the way back', () => {
     // Out along one row, north at its end and back along another 400 m north: too far to link, near enough to close the loop.
     const out = chain('GCU', BATCH_SIZE / 2 + 10);
     const caches = [
@@ -310,11 +359,17 @@ describe('routingBatches', () => {
       ...chain('GCV', BATCH_SIZE / 2 + 10, 48 + 400 * DEGREES_PER_METER),
     ];
     const loops = { ...settings, loopsOnly: true };
+    // Every link is routed, and nothing further apart is.
     const routed = new Map(
-      routingBatches(caches, {
-        settings: loops,
-        locallyFound: nothingFound,
-      }).flatMap((batch) => [...routedAll(batch)]),
+      caches.flatMap((cache, index) =>
+        caches
+          .slice(index + 1)
+          .map((other): [string, number] => [
+            pairKey(cache, other),
+            distanceMeters(cache, other) * 1.2,
+          ])
+          .filter(([, meters]) => meters < settings.maxGapMeters * 1.2),
+      ),
     );
     const batches = routingBatches(caches, {
       settings: loops,
@@ -322,7 +377,7 @@ describe('routingBatches', () => {
       walkingDistances: routed,
     });
     expect([[['GCU000', 'GCV000']], [['GCU034', 'GCV034']]]).toContainEqual(
-      codesOf(batches).map((batch) => batch.sort()),
+      codesOf(batches).map((batch) => batch.slice(0, 2).sort()),
     );
   });
 
@@ -349,51 +404,22 @@ describe('routingBatches', () => {
     ).toEqual([]);
   });
 
-  it('packs many ways back into batches of BATCH_SIZE caches', () => {
-    // More trails than one batch holds ways back for, each longer than a window.
-    const trails = Array.from({ length: BATCH_SIZE / 2 + 1 }, (_, index) =>
+  it('packs many ways back into requests of BATCH_SIZE caches', () => {
+    // More trails than one request holds ways back for, each longer than a request.
+    const caches = Array.from({ length: BATCH_SIZE / 2 + 1 }, (_, index) =>
       chain(
         `GC${index.toString(36).toUpperCase()}X`,
         BATCH_SIZE + 5,
         40 + index,
       ),
-    );
-    const caches = trails.flat();
-    const routed = new Map(
-      routingBatches(caches, { settings, locallyFound: nothingFound }).flatMap(
-        (batch) => [...routedAll(batch)],
-      ),
-    );
+    ).flat();
     const batches = routingBatches(caches, {
       settings,
       locallyFound: nothingFound,
-      walkingDistances: routed,
+      walkingDistances: answeredOnce(caches, { settings }),
     });
     expect(batches.map((batch) => batch.length)).toEqual([BATCH_SIZE, 2]);
-  });
-});
-
-describe('packPairs', () => {
-  const caches = chain('GCP', BATCH_SIZE + 1);
-  const steps = caches
-    .slice(1)
-    .map((cache, index): [Geocache, Geocache] => [caches[index], cache]);
-
-  it('packs nothing into no batch', () => {
-    expect(packPairs([])).toEqual([]);
-  });
-
-  it('counts a cache two pairs share once', () => {
-    expect(packPairs(steps)).toEqual([
-      caches.slice(0, BATCH_SIZE),
-      caches.slice(BATCH_SIZE - 1),
-    ]);
-  });
-
-  it('adds a pair already in a full batch to it', () => {
-    const full = steps.slice(0, BATCH_SIZE - 1);
-    expect(packPairs([...full, [caches[0], caches[BATCH_SIZE - 1]]])).toEqual([
-      caches.slice(0, BATCH_SIZE),
-    ]);
-  });
+    for (const code of codesOf(batches).flat())
+      expect(code).toMatch(/(000|054)$/);
+  }, 30_000);
 });

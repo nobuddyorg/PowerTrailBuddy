@@ -81,18 +81,29 @@ sends the trail caches' coordinates to a third party:
   link beside the trails. The limits and the request decisions live in pure
   functions (`lib/routing/requestPolicy.ts`) under mutation testing, not in
   the hook.
-- **What gets asked, in which order.** Windows of 50 consecutive caches in
-  each group's straight-line walking order first: one request answers 1,225
-  pairs, most of them the legs. The routed order would shift with every
-  answer and move the windows over pairs already known; the straight-line
-  one stays put. A window is asked for only while a pair close enough to
-  link lacks a route, so marking caches found on a walk costs no requests. A
-  link between caches far apart in that order, such as across a river two
-  parallel rows of caches run along, no window holds; leaving it on its
-  estimate would keep both banks one trail. So every remaining link of a
-  group big enough for a trail, found through the spatial grid rather than
-  all pairs, is asked next, packed so a cache two links share is sent once.
-  Trail legs come last, because the links may still split the trails.
+- **When a request fails.** Outdoors a dead spot is normal and an installed
+  app stays open for days, so a failure must not end the check. The same batch
+  is asked again after 5, 20 and 80 seconds, then not until the browser is
+  back online or the user turns routes off and on: a server that is down is
+  not kept busy by phones in pockets. Each try counts as one of the visit's
+  60, and a `Retry-After` the browser lets the app read is always waited out.
+- **What gets asked, in which order.** Every link first: each pair of caches
+  close enough to link, in a group big enough for a trail, found through the
+  spatial grid rather than all pairs. Leaving any link on its estimate could
+  keep both banks of a river one trail. Trail legs come last, the ways back
+  among them, because the links may still split the trails. One request
+  answers 1,225 pairs, so the pairs are packed greedily: a batch starts at
+  the best trail and takes whichever cache closes the most open pairs, then
+  goes on with the next best trail, so small trails share a request, and the
+  trails at the top of the list are checked long before the cap. The best
+  trail is the one with the most caches per hour, not the sort the user
+  chose, so a new sort never changes what is asked. A batch with places left
+  takes the nearest other caches of those groups: a routed leg longer than
+  its estimate shifts the order to a neighbouring leg, and asking for each of
+  those alone makes a long tail of tiny requests. A pair once routed is never
+  asked for again, so marking a cache found needs no new links; in a group
+  long enough for several walks it can shift where they are cut, and then the
+  new legs and ways back are asked for.
 - **Off the urgent render.** Planning runs the link, order and split stages
   again, as long as finding the trails itself; it runs in a deferred render
   like `useTrails`, and a request is named by its URL, so a found mark that
@@ -100,6 +111,11 @@ sends the trail caches' coordinates to a third party:
   that batch. A request once sent is never thrown away for newer input: the
   server has done the work; only turning routes off, leaving the page or
   Clear all data drops it.
+- **Not during a walk.** Every find changes which trails are left, and in a
+  2D area the order with them, so each could start a search that holds up a
+  phone in the hand, and new requests, for a trail list that is not on
+  screen. The trails and the planning keep the marks from the walk's start
+  and catch up once at its end.
 - **What a route changes.** Trail finding still links caches closer than
   `maxGapMeters` in a straight line; a routed gap longer than
   `2 × maxGapMeters × detourFactor` (or unroutable) is a barrier and does not
@@ -111,6 +127,13 @@ sends the trail caches' coordinates to a third party:
   Ordered by legs, it goes along each bank and crosses on the bridges, and it
   is never a longer walk than the straight-line order. Until any leg is
   routed the order is the straight-line one, exactly as without routes.
+- **The way to the path counts.** OSRM measures from the point on the path
+  nearest to each cache, not from the cache. Caches lie off the path, so its
+  figure alone comes out shorter than the straight line, and caches that meet
+  the path at one spot would be 0 m apart. The straight way from both caches
+  to the path is added, together at most the straight line between them: where
+  the nearest mapped path is far off, the caches are not all cut apart for a
+  path the map lacks, while a real detour still counts as a barrier.
 - **Determinism.** `findTrails` takes the routed distances as an input, so
   the same distances give the same trails; only the hook that fetches them is
   asynchronous.
@@ -141,26 +164,44 @@ of cells `maxGapMeters` wide — each cache compares only with the 3×3 cells
 around it — so linking is near-linear and 10,000 caches stay fast on a phone,
 where all-pairs would be 50 million distance computations.
 
-## Why an open path, 2-opt, and a greedy split
+## Why an open path, 2-opt, and the best cut along it
 
 A trail is walked once, start to end, so each component is ordered as an
 **open path**: start at an extreme point (an end of the chain), extend by
 nearest neighbour, then improve with **2-opt with free endpoints** (reverse
-segments while that shortens the path). Nearest neighbour alone leaves
-crossings that 2-opt removes; anything heavier (Lin–Kernighan, exact TSP)
-buys little for chains of tens to hundreds of caches. The improvement loop has
-a fixed iteration cap — a count, never a time limit — so the result is
-deterministic and testable. Nearest neighbour compares a cache only with
-those a sweep from west to east meets before they are farther east or west
-than the nearest so far, which is the same answer as all pairs at a fraction
-of the work, under its own count cap. Long chains are then **split greedily** along the
-order into walks that fit `maxWalkKilometers` including the walk back to the
-start, which is how people actually walk long trails: one section per outing.
+segments while that shortens the path) and **swaps of neighbouring stretches**
+(exchange two, repair around them with 2-opt, keep it only if shorter). Nearest
+neighbour alone leaves crossings that 2-opt removes; 2-opt alone leaves side
+branches and corners of a grid for a long way back, on average 4–6 % over the
+best known order for 100 to 300 caches and over 20 % on trails with many side
+branches, where the swaps come within about 0.5 %. Anything heavier
+(Lin–Kernighan, exact TSP) buys little beyond that. 2-opt looks only at moves
+that join a cache to one of its nearest, so it finishes even on the largest
+group, where measuring every move ran out of its budget near the start. The
+swaps follow a fixed sequence, and all of it has a fixed cap — a count, never a
+time limit — so the result is deterministic and testable. Looking only at the
+nearest has a price: where more caches than that share one spot or a very
+tight cluster, an order can come out a little longer than it could be.
+Nearest neighbour compares a cache only with those a sweep from west to east
+meets before they are farther east or west than the nearest so far, which is
+the same answer as all pairs at a fraction of the work, under its own count
+cap.
+
+Long chains are then **cut along the order** into walks that fit
+`maxWalkKilometers` including the walk back to the start, which is how people
+actually walk long trails: one section per outing. Filling each walk to the
+limit from the first cache on is simpler, but leaves a rest too small for a
+trail that a slightly earlier cut would have saved, and cuts wherever the
+limit runs out, not at the longest gap. So the cut is found by a dynamic
+programme, which weighs the cuts in near-linear, counted work: the most
+caches in the fewest walks, then the least walking. Another walk must add more
+than half of `minCaches`: a chain of 26 with room for 25 stays one good walk
+and leaves one cache out, rather than becoming 16 and 10.
 
 ## Why a cap on caches per import, and no Web Worker
 
 Trail finding runs on the main thread, on every launch, over everything
-stored. The ordering is the costly part: 2-opt is capped per group, nearest
+stored. The ordering is the costly part: improving is capped per group, nearest
 neighbour is a sweep, but the whole still grows with the import. So an import
 holds at most 20,000 caches (twenty full Pocket Queries), which keeps a
 start-up trail search within the budget `findTrails.performance.test.ts`
@@ -173,30 +214,44 @@ whatever the size, but it adds a second bundle, a message protocol and a
 loading state for every result; that is a design change of its own, not a
 bound on work.
 
-## Why round trips are opt-in, and closed after the split
+## Why round trips are opt-in, and cut as round trips
 
 A walk is already scored with its way back, but in an open order that way
 back is a long walk past caches already found, and the car is at the start.
-**Round trips only** reorders each walk so it ends next to where it starts:
-2-opt over the closed tour, which minimises exactly the walk the score
-counts, then the start moves to just after the shortest leg. A chain along a
-road becomes out along it and back to the car, no longer than before. It
-works on each walk after the greedy split, not on the whole group, so the
-round trips still fit `maxWalkKilometers`; the setting adds a limit on the
-way back, and walks that cannot meet it are dropped. It is off by default so
-the open walks people know, starting at one end of a chain, stay as they are.
+**Round trips only** reorders each walk so it ends next to where it starts,
+then starts it just after its shortest leg. The shortest tour alone is not
+enough: along a road, walking all the way out and kilometres straight back
+past caches already found is exactly as short as going out on every other
+cache and back on the rest, and only the second is a round trip anyone wants.
+So a leg's metres beyond the longest way back count twice, and the search
+starts from whichever of the two is cheaper.
+
+The cut along the order already measures each piece as the cheaper of the
+two, so every round trip fits `maxWalkKilometers` and the time without being
+closed, shortened and closed again. Filling walks from the first cache on,
+closing each and dropping caches until it fits kept 1–2 % fewer caches over
+ten shapes of trail and took twice as long; cutting by out and back alone kept
+0.2 % more, but in 10 % more and shorter walks. The setting also limits the
+way back itself, and walks that cannot meet it are dropped. It is off by
+default so the open walks people know, starting at one end of a chain, stay as
+they are.
 
 ## Why the time you have re-cuts the trails instead of filtering them
 
 "How much can I do in the 90 minutes I have?" is the question at the
 trailhead. A filter that hides every trail longer than that answers it badly:
 a long chain, the best one around, disappears instead of offering a piece of
-itself. So the time is a second limit on the greedy split, beside
+itself. So the time is a second limit on the cut, beside
 `maxWalkKilometers`: each walk, its way back included, must also fit the
-time, by the same estimate the trail shows. It is a choice in the trail list,
-not a trail setting, because it changes with every outing: it is kept for the
-visit only and not stored. A walk already started does not depend on it.
-It replaces the earlier fixed "≤ 2 h" filter, which it covers.
+time, by the same estimate the trail shows. An hour often holds no walk of
+`minCaches`, though the chain clearly is a power trail; only then may its
+pieces hold half as many, so that a short outing still gets an offer, while
+wherever a full walk fits nothing smaller crowds the list, and no time offers
+a piece of a chain that makes no trail without one. The time is a
+choice in the trail list, not a trail setting, because it changes with every
+outing: it is kept for the visit only and not stored. A walk already started
+does not depend on it. It replaces the earlier fixed "≤ 2 h" filter, which it
+covers.
 
 ## Why caches close by are only some types, out and back
 

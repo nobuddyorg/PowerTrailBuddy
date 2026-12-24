@@ -18,18 +18,6 @@ function planeLength(plane: readonly PlanePoint[]): number {
   return total;
 }
 
-/** Plane length of the path after reversing ordered[start ..= end]. */
-function lengthAfterReversal(
-  plane: readonly PlanePoint[],
-  { start, end }: { start: number; end: number },
-): number {
-  return planeLength([
-    ...plane.slice(0, start),
-    ...plane.slice(start, end + 1).reverse(),
-    ...plane.slice(end + 1),
-  ]);
-}
-
 /** The order the result came in, as positions into the input, so plane coordinates line up. */
 function orderedPlane(
   points: readonly Coordinates[],
@@ -38,23 +26,6 @@ function orderedPlane(
   const plane = projectToPlane(points);
   const indexed = points.map((point, index) => ({ ...point, index }));
   return orderPath(indexed, { maxMoveEvaluations }).map(
-    (point) => plane[point.index],
-  );
-}
-
-/** Plane length of the round trip: the path and the way back to its first point. */
-function tourLength(plane: readonly PlanePoint[]): number {
-  return planeLength([...plane, plane[0]]);
-}
-
-/** The round trip's order, as plane points of the input. */
-function shortenedPlane(
-  points: readonly Coordinates[],
-  maxMoveEvaluations?: number,
-): PlanePoint[] {
-  const plane = projectToPlane(points);
-  const indexed = points.map((point, index) => ({ ...point, index }));
-  return shortenLoop(indexed, { maxMoveEvaluations }).map(
     (point) => plane[point.index],
   );
 }
@@ -97,22 +68,6 @@ describe('orderPath, for random point sets', () => {
       ),
     );
   });
-
-  it('ends at a 2-opt optimum: no segment reversal, ends included, shortens the path', () => {
-    fc.assert(
-      fc.property(smallSets, (points) => {
-        const plane = orderedPlane(points);
-        const length = planeLength(plane);
-        for (let start = 0; start < plane.length; start++) {
-          for (let end = start + 1; end < plane.length; end++) {
-            expect(
-              lengthAfterReversal(plane, { start, end }),
-            ).toBeGreaterThanOrEqual(length - 1e-6);
-          }
-        }
-      }),
-    );
-  });
 });
 
 describe('shortenLoop, for random point sets', () => {
@@ -123,9 +78,10 @@ describe('shortenLoop, for random point sets', () => {
         fc.integer({ min: 0, max: 50 }),
         (points, budget) => {
           const indexed = points.map((point, index) => ({ ...point, index }));
-          const loop = shortenLoop(indexed, { maxMoveEvaluations: budget }).map(
-            (point) => point.index,
-          );
+          const loop = shortenLoop(indexed, {
+            legMeters: distanceMeters,
+            maxMoveEvaluations: budget,
+          }).map((point) => point.index);
           expect(loop[0]).toBe(0);
           expect([...loop].sort((a, b) => a - b)).toEqual(
             indexed.map((point) => point.index),
@@ -141,32 +97,19 @@ describe('shortenLoop, for random point sets', () => {
         smallSets,
         fc.integer({ min: 0, max: 400 }),
         (points, budget) => {
-          const given = tourLength(projectToPlane(points));
+          const indexed = points.map((point, index) => ({ ...point, index }));
+          const loop = shortenLoop(indexed, {
+            legMeters: distanceMeters,
+            maxMoveEvaluations: budget,
+          });
+          const closed = { closed: true };
           expect(
-            tourLength(shortenedPlane(points, budget)),
-          ).toBeLessThanOrEqual(given + 1e-6);
+            walkedLength(loop, distanceMeters, closed),
+          ).toBeLessThanOrEqual(
+            walkedLength(indexed, distanceMeters, closed) + 1e-6,
+          );
         },
       ),
-    );
-  });
-
-  it('ends at a 2-opt optimum of the round trip: no segment reversal shortens it', () => {
-    fc.assert(
-      fc.property(smallSets, (points) => {
-        const plane = shortenedPlane(points);
-        const length = tourLength(plane);
-        for (let start = 0; start < plane.length; start++) {
-          for (let end = start + 1; end < plane.length; end++) {
-            expect(
-              tourLength([
-                ...plane.slice(0, start),
-                ...plane.slice(start, end + 1).reverse(),
-                ...plane.slice(end + 1),
-              ]),
-            ).toBeGreaterThanOrEqual(length - 1e-6);
-          }
-        }
-      }),
     );
   });
 });

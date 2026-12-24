@@ -1,70 +1,18 @@
 import type { Geocache } from '../geocache/types';
 import {
   findTrails,
-  orderedGroups,
+  linkedGroups,
   type TrailInput,
 } from '../trails/findTrails';
 import { distanceMeters } from '../trails/geo';
 import { gridNeighbourhood } from '../trails/linkComponents';
-import { orderPath } from '../trails/orderPath';
+import type { Trail } from '../trails/types';
 import {
   NO_WALKING_DISTANCES,
   pairKey,
   type WalkingDistances,
 } from '../trails/walkingDistances';
-
-/** Caches per routing request: one request answers every pair among them. */
-export const BATCH_SIZE = 50;
-
-/** Caches each window shares with the next, so legs across a window's edge are routed too. */
-export const BATCH_OVERLAP = 10;
-
-type Pair = readonly [Geocache, Geocache];
-
-/** Whether two caches close enough to link, as linkComponentsWhere tests them, still lack a routed distance. */
-function hasUnroutedLink(
-  batch: readonly Geocache[],
-  {
-    distances,
-    maxGapMeters,
-  }: { distances: WalkingDistances; maxGapMeters: number },
-): boolean {
-  const neighbourhood = gridNeighbourhood(batch, maxGapMeters);
-  return batch.some((cache, index) =>
-    neighbourhood(index).some(
-      (other) =>
-        other !== index &&
-        distanceMeters(cache, batch[other]) < maxGapMeters &&
-        !distances.has(pairKey(cache, batch[other])),
-    ),
-  );
-}
-
-/** Overlapping runs of BATCH_SIZE along the walking order, the last one possibly shorter. */
-function windows(group: readonly Geocache[]): Geocache[][] {
-  const step = BATCH_SIZE - BATCH_OVERLAP;
-  const runs: Geocache[][] = [];
-  for (let start = 0; ; start += step) {
-    runs.push(group.slice(start, start + BATCH_SIZE));
-    if (start + BATCH_SIZE >= group.length) return runs;
-  }
-}
-
-/** The pairs in order, packed into batches of at most BATCH_SIZE distinct caches, a cache shared by two pairs counted once. */
-export function packPairs(pairs: readonly Pair[]): Geocache[][] {
-  const batches: Geocache[][] = [];
-  let batch = new Set<Geocache>();
-  for (const pair of pairs) {
-    const added = pair.filter((cache) => !batch.has(cache)).length;
-    if (batch.size + added > BATCH_SIZE) {
-      batches.push([...batch]);
-      batch = new Set();
-    }
-    pair.forEach((cache) => batch.add(cache));
-  }
-  if (batch.size > 0) batches.push([...batch]);
-  return batches;
-}
+import { coverPairs, filledUp, type Pair } from './coverPairs';
 
 /** Every unrouted pair closer than maxGapMeters, through the grid: each one links on its estimate alone. */
 function unroutedLinks(
@@ -95,44 +43,35 @@ function legsOf(caches: readonly Geocache[]): Pair[] {
 
 /** Every leg of every trail, way back included, that is still unrouted. */
 function unroutedLegs(
-  caches: readonly Geocache[],
-  input: TrailInput,
+  trails: readonly Trail[],
   distances: WalkingDistances,
 ): Pair[] {
-  return findTrails(caches, input)
+  return trails
     .flatMap((trail) => legsOf(trail.caches))
     .filter(([from, to]) => !distances.has(pairKey(from, to)));
 }
 
-/** The requests still needed to route the gaps, links and legs of every group big enough for a trail; none once all are known. */
+/** The requests still needed to route the links and legs of every group big enough for a trail, the best trails first; none once all are known. */
 export function routingBatches(
   caches: readonly Geocache[],
   input: TrailInput,
-): Geocache[][] {
+): (readonly Geocache[])[] {
   const distances = input.walkingDistances ?? NO_WALKING_DISTANCES;
-  const { settings } = input;
-  const groups = orderedGroups(caches, input).groups.filter(
-    (group) => group.length >= settings.minCaches,
+  const trails = findTrails(caches, input);
+  const bestFirst = [
+    ...new Set([
+      ...trails.flatMap((trail) => trail.caches),
+      ...linkedGroups(caches, input).flat(),
+    ]),
+  ];
+  const links = unroutedLinks(bestFirst, {
+    maxGapMeters: input.settings.maxGapMeters,
+    distances,
+  });
+  // Trail legs wait for the links: until they are routed, the trails they would join may still split.
+  const pairs = links.length > 0 ? links : unroutedLegs(trails, distances);
+  // Only the first is sent before the next plan, so only it is worth the search for its nearest caches.
+  return coverPairs(pairs).map((batch, position) =>
+    position === 0 ? filledUp(batch, bestFirst) : batch,
   );
-  // The routed walking order shifts with every answer; windows cut from it would ask again for pairs already known.
-  const along = groups
-    .map((group) => orderPath(group))
-    .flatMap(windows)
-    .filter((batch) =>
-      hasUnroutedLink(batch, {
-        distances,
-        maxGapMeters: settings.maxGapMeters,
-      }),
-    );
-  if (along.length > 0) return along;
-  // A link between caches far apart in walking order can cross a barrier no window held.
-  const links = packPairs(
-    unroutedLinks(groups.flat(), {
-      maxGapMeters: settings.maxGapMeters,
-      distances,
-    }),
-  );
-  if (links.length > 0) return links;
-  // Trail legs wait for the gaps and links: until they are routed, the trails they would join may still split.
-  return packPairs(unroutedLegs(caches, input, distances));
 }
