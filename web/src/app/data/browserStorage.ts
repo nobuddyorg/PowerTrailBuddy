@@ -12,3 +12,10 @@ export function writeStoredValue(key: string, value: string): void {
     window.localStorage.setItem(key, value);
   } catch {}
 }
+
+/** Asks the browser not to evict this app's data when space runs low; a refusal or a missing API changes nothing. */
+export async function requestPersistentStorage(): Promise<void> {
+  try {
+    await navigator.storage.persist();
+  } catch {}
+}

@@ -47,7 +47,14 @@ made of Traditionals, and a smaller file imports faster on a phone.
 There is no account to protect and no server to breach: the imported caches,
 the settings, the caches marked found and the walk in progress live in
 IndexedDB (through idb-keyval, the smallest wrapper that does the job), the
-language in `localStorage`. Losing the data costs a re-import, never more. The
+language in `localStorage`. A re-import brings lost caches back, but not the
+caches marked found or ignored in the app, nor a walk in progress: those are
+in no Pocket Query. So after an import of the user's own files the app asks
+the browser to keep its data when the device runs short of space
+(`navigator.storage.persist()`), then because there is something to lose and
+Firefox shows a prompt, which belongs after an action of the user's, not on
+page load. The answer changes nothing: without it the storage stays best
+effort. The
 privacy guarantee is enforced, not promised: the CSP's `connect-src` names
 only the app's own origin and the opt-in routing server, and the browser suite
 fails on any request to another origin. Map tiles come from outside, and a

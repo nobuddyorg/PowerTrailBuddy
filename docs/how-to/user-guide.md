@@ -270,6 +270,12 @@ field notes before adding a log text? **Load field notes** reads the
 already in the file is replaced, and only Found it and Didn't find it entries
 are read. Nothing of the file is kept.
 
+After you import your own files, the app asks the browser to keep this data
+even when the device runs short of space, since your marks and a walk in
+progress exist nowhere else. Firefox passes the question on to you; other
+browsers decide by themselves, more readily for an installed app. The app works
+the same if the answer is no, but the browser may then delete its data one day.
+
 **Clear all data** removes every imported cache, your settings, the caches you
 marked found or ignored, any walk in progress and the stored walking routes
 from this browser, after asking; a walking-route answer still on its way is

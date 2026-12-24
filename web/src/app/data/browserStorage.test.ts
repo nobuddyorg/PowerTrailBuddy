@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readStoredValue, writeStoredValue } from './browserStorage';
+import {
+  readStoredValue,
+  requestPersistentStorage,
+  writeStoredValue,
+} from './browserStorage';
 import { refuseStorage } from './browserStorage.test-support';
 
 function refuseStorageAccess() {
@@ -59,6 +63,34 @@ describe('browser storage', () => {
       refuseStorageAccess();
 
       expect(() => writeStoredValue('key', 'value')).not.toThrow();
+    });
+  });
+
+  describe('asking to keep the data', () => {
+    function stubPersist(persist: () => Promise<boolean>) {
+      vi.stubGlobal('navigator', { storage: { persist } });
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('asks the browser to keep it', async () => {
+      const persist = vi.fn(() => Promise.resolve(true));
+      stubPersist(persist);
+
+      await requestPersistentStorage();
+
+      expect(persist).toHaveBeenCalledOnce();
+    });
+
+    it('takes a refusal, an error or a browser without the API without an error', async () => {
+      stubPersist(() => Promise.resolve(false));
+      await expect(requestPersistentStorage()).resolves.toBeUndefined();
+      stubPersist(() => Promise.reject(new TypeError('blocked')));
+      await expect(requestPersistentStorage()).resolves.toBeUndefined();
+      vi.stubGlobal('navigator', {});
+      await expect(requestPersistentStorage()).resolves.toBeUndefined();
     });
   });
 });
