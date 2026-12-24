@@ -98,10 +98,14 @@ export function useWalkActions({ current, update, persist }: DataCore) {
     ) => {
       let walk = startWalk({ ...trail, caches: [...caches] }, now());
       if (reversed) walk = reverseWalk(walk);
-      if (fromCode) walk = orientWalk(walk, fromCode);
+      if (fromCode) {
+        // A round trip goes on from any of its caches; the last one of an open trail is its other end.
+        const closes = trail.returnMeters <= current().settings.maxGapMeters;
+        walk = closes ? headFor(walk, fromCode) : orientWalk(walk, fromCode);
+      }
       setWalk(walk);
     },
-    [setWalk],
+    [current, setWalk],
   );
 
   const record = useCallback(

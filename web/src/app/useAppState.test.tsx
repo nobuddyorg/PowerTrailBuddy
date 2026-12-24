@@ -477,6 +477,22 @@ describe('walking', () => {
     expect(storedValue('walk')).toEqual(result.current.walk);
   });
 
+  it('goes on in the order shown from any cache of a round trip, its last one too', async () => {
+    const { result } = await renderReady();
+    const { maxGapMeters } = result.current.settings;
+    const loop = { ...TRAIL, returnMeters: maxGapMeters };
+    act(() =>
+      result.current.startWalk(loop, { reversed: true, fromCode: 'GCAPP1' }),
+    );
+    expect(codes(result.current.walk)).toEqual(['GCAPP1', 'GCAPP3', 'GCAPP2']);
+    act(() => result.current.startWalk(loop, { fromCode: 'GCAPP3' }));
+    expect(codes(result.current.walk)).toEqual(['GCAPP3', 'GCAPP1', 'GCAPP2']);
+
+    const open = { ...TRAIL, returnMeters: maxGapMeters + 1 };
+    act(() => result.current.startWalk(open, { fromCode: 'GCAPP3' }));
+    expect(codes(result.current.walk)).toEqual(['GCAPP3', 'GCAPP2', 'GCAPP1']);
+  });
+
   it("starts on the caches given, in place of the trail's own", async () => {
     const { result } = await renderReady();
     const [first, ...others] = TRAIL.caches;

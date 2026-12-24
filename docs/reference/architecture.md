@@ -548,7 +548,9 @@ export interface WalkState {
 
 All pure, time passed in as an ISO string: `startWalk(trail, at)`;
 `orientWalk(state, code)` (start the open part at `code`: reversed when it is
-the last open cache, else rotated); `reverseWalk(state)` (the open caches the
+the last open cache, else rotated; a trail whose way back is a normal step
+starts through `headFor` instead, so its walk keeps its direction);
+`reverseWalk(state)` (the open caches the
 other way round); `recordOutcome(state, code, outcome, at)` (a later outcome
 replaces an earlier one; a code outside the walk is ignored);
 `withoutOutcome(state, code)` (open again where it stands);
