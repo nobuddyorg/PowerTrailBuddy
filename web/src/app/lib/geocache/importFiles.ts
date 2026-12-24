@@ -1,5 +1,7 @@
 import JSZip from 'jszip';
 
+import { listsMoreEntriesThan } from './archiveDirectory';
+import { decodeXml } from './decodeXml';
 import { sourcesOf } from './mergeCaches';
 import { withParking, type ParkingArea } from './parking';
 import { GpxParseError, parseGpx } from './parseGpx';
@@ -10,11 +12,13 @@ export type ImportFileError = 'unsupported' | 'unreadable' | 'too-large';
 export interface ImportedFile {
   name: string;
   cacheCount: number;
+  /** Caches left out for unusable coordinates or ratings; absent when none was. */
+  skippedCount?: number;
   error?: ImportFileError;
 }
 
 export interface ImportResult {
-  /** Deduplicated by code, a later file winning, each with every query that had it; parking areas match across every file given. */
+  /** Deduplicated by code, the newer document winning by its own date, else the later file, each with every query that had it; parking areas match across every file given. */
   caches: Geocache[];
   /** One entry per file given, in the order given. */
   files: ImportedFile[];
@@ -55,13 +59,16 @@ interface EntryStream {
   resume(): EntryStream;
 }
 
+/** With the number a browser puts before the last extension of a repeated `x.gpx.xml`: `x.gpx (1).xml`. */
+const GPX_NAME_ENDING = /(?:\.gpx(?: ?\(\d+\))?)?\.(?:xml|txt)$|\.gpx$/i;
+
 /** A query's name as its GPX file gives it, the same across a zip's renaming and a browser's ` (1)` for a repeated download. */
 export function sourceName(fileName: string): string {
   const baseName = fileName.slice(
     Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\')) + 1,
   );
   return baseName
-    .replace(/\.gpx$/i, '')
+    .replace(GPX_NAME_ENDING, '')
     .replace(/\(\d+\)$/, '')
     .trim()
     .toLowerCase();
@@ -72,8 +79,8 @@ function extensionOf(name: string): string {
   return /\.([^./\\]+)$/.exec(name)?.[1].toLowerCase() ?? '';
 }
 
-/** '' stands for no extension at all: shared files from Android can arrive without one. */
-const SUPPORTED_EXTENSIONS = ['zip', 'gpx', ''];
+/** '' stands for no extension at all, as shared files from Android can arrive; phones save a GPX as `.gpx.xml` or `.gpx.txt`. */
+const SUPPORTED_EXTENSIONS = ['zip', 'gpx', 'xml', 'txt', ''];
 
 function assertSupportedName(name: string): void {
   if (!SUPPORTED_EXTENSIONS.includes(extensionOf(name))) {
@@ -81,31 +88,45 @@ function assertSupportedName(name: string): void {
   }
 }
 
-/** Zip or GPX by extension, else by the first bytes. */
+/** Zip or XML by the first bytes, else by the extension, so that a damaged file is told from one of another kind. */
 function isArchive(name: string, bytes: Uint8Array): boolean {
-  const extension = extensionOf(name);
-  if (extension !== '') return extension === 'zip';
   if (ZIP_SIGNATURE.every((byte, index) => bytes[index] === byte)) return true;
-  const head = new TextDecoder().decode(bytes.subarray(0, SNIFF_BYTES));
+  const head = decodeXml(bytes.subarray(0, SNIFF_BYTES));
   if (head.trimStart().startsWith('<')) return false;
-  throw new ImportFailure('unsupported');
+  const extension = extensionOf(name);
+  if (extension !== 'zip' && extension !== 'gpx') {
+    throw new ImportFailure('unsupported');
+  }
+  return extension === 'zip';
+}
+
+/** A cache as one document lists it, and when that document was written: NaN when it does not say. */
+interface DatedCache {
+  cache: Geocache;
+  writtenAt: number;
 }
 
 /** What GPX documents contribute: their caches, their parking areas and the queries they are. */
 interface GpxContent {
-  caches: Geocache[];
+  caches: DatedCache[];
   parkingAreas: ParkingArea[];
   sources: string[];
+  unreadableCaches: number;
 }
 
 function contentOf(text: string, fileName: string): GpxContent {
   const source = sourceName(fileName);
   try {
-    const { caches, parkingAreas } = parseGpx(text);
+    const { caches, parkingAreas, writtenAt, unreadableCaches } =
+      parseGpx(text);
     return {
-      caches: caches.map((cache) => ({ ...cache, sources: [source] })),
+      caches: caches.map((cache) => ({
+        cache: { ...cache, sources: [source] },
+        writtenAt,
+      })),
       parkingAreas,
       sources: [source],
+      unreadableCaches,
     };
   } catch (error) {
     if (!(error instanceof GpxParseError)) throw error;
@@ -115,13 +136,22 @@ function contentOf(text: string, fileName: string): GpxContent {
   }
 }
 
+function joined(chunks: readonly Uint8Array[], length: number): Uint8Array {
+  const bytes = new Uint8Array(length);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.length;
+  }
+  return bytes;
+}
+
 /** Inflates and decodes one entry, stopping the moment it inflates past its declared size. */
 function textOf(entry: ArchiveEntry): Promise<string> {
   const declared = entry._data.uncompressedSize;
   return new Promise((resolve, reject) => {
-    const decoder = new TextDecoder();
+    const chunks: Uint8Array[] = [];
     let inflated = 0;
-    let text = '';
     const stream = entry.internalStream('uint8array');
     stream
       .on('data', (chunk) => {
@@ -130,10 +160,10 @@ function textOf(entry: ArchiveEntry): Promise<string> {
           stream.pause();
           reject(new ImportFailure('too-large'));
         }
-        text += decoder.decode(chunk, { stream: true });
+        chunks.push(chunk);
       })
       .on('error', () => reject(new ImportFailure('unreadable')))
-      .on('end', () => resolve(text + decoder.decode()))
+      .on('end', () => resolve(decodeXml(joined(chunks, inflated))))
       .resume();
   });
 }
@@ -160,10 +190,14 @@ async function archiveOf(bytes: Uint8Array): Promise<JSZip> {
   }
 }
 
-/** Every GPX entry of an archive, refusing one whose directory promises too much before inflating anything. */
+/** Every GPX entry of an archive, refusing one whose directory promises too much before inflating anything, and too many entries before JSZip reads each. */
 async function contentOfArchive(bytes: Uint8Array): Promise<GpxContent> {
+  if (listsMoreEntriesThan(MAX_ARCHIVE_ENTRIES, bytes)) {
+    throw new ImportFailure('too-large');
+  }
   const archive = await archiveOf(bytes);
   const entries = Object.values(archive.files) as unknown as ArchiveEntry[];
+  // A Zip64 directory is only counted here.
   if (entries.length > MAX_ARCHIVE_ENTRIES)
     throw new ImportFailure('too-large');
   const gpxEntries = entries.filter(isGpxEntry);
@@ -173,15 +207,18 @@ async function contentOfArchive(bytes: Uint8Array): Promise<GpxContent> {
     0,
   );
   if (declared > MAX_IMPORT_BYTES) throw new ImportFailure('too-large');
-  const content: GpxContent = { caches: [], parkingAreas: [], sources: [] };
+  const content: GpxContent = {
+    caches: [],
+    parkingAreas: [],
+    sources: [],
+    unreadableCaches: 0,
+  };
   for (const entry of gpxEntries) {
-    const { caches, parkingAreas, sources } = contentOf(
-      await textOf(entry),
-      entry.name,
-    );
-    content.caches.push(...caches);
-    content.parkingAreas.push(...parkingAreas);
-    content.sources.push(...sources);
+    const read = contentOf(await textOf(entry), entry.name);
+    content.caches.push(...read.caches);
+    content.parkingAreas.push(...read.parkingAreas);
+    content.sources.push(...read.sources);
+    content.unreadableCaches += read.unreadableCaches;
   }
   return content;
 }
@@ -200,7 +237,7 @@ async function contentOfFile(file: File): Promise<GpxContent> {
   const bytes = await bytesOf(file);
   return isArchive(file.name, bytes)
     ? contentOfArchive(bytes)
-    : contentOf(new TextDecoder().decode(bytes), file.name);
+    : contentOf(decodeXml(bytes), file.name);
 }
 
 type ImportedContent = GpxContent & { report: ImportedFile };
@@ -210,6 +247,7 @@ function refused(file: File, error: ImportFileError): ImportedContent {
     caches: [],
     parkingAreas: [],
     sources: [],
+    unreadableCaches: 0,
     report: { name: file.name, cacheCount: 0, error },
   };
 }
@@ -217,7 +255,12 @@ function refused(file: File, error: ImportFileError): ImportedContent {
 async function importFile(file: File): Promise<ImportedContent> {
   try {
     const content = await contentOfFile(file);
-    const report = { name: file.name, cacheCount: content.caches.length };
+    const skippedCount = content.unreadableCaches;
+    const report = {
+      name: file.name,
+      cacheCount: content.caches.length,
+      ...(skippedCount > 0 && { skippedCount }),
+    };
     return { ...content, report };
   } catch (error) {
     if (!(error instanceof ImportFailure)) throw error;
@@ -227,11 +270,21 @@ async function importFile(file: File): Promise<ImportedContent> {
 
 /** How many caches the import would hold with these added, each code once. */
 function cacheCountWith(
-  byCode: ReadonlyMap<string, Geocache>,
-  caches: readonly Geocache[],
+  byCode: ReadonlyMap<string, DatedCache>,
+  caches: readonly DatedCache[],
 ): number {
-  const added = caches.filter((cache) => !byCode.has(cache.code));
-  return byCode.size + new Set(added.map((cache) => cache.code)).size;
+  const added = caches
+    .map(({ cache }) => cache.code)
+    .filter((code) => !byCode.has(code));
+  return byCode.size + new Set(added).size;
+}
+
+/** Of one cache listed twice, the newer document's data, the later one's when they do not say, with the queries of both. */
+function newerOf(present: DatedCache, incoming: DatedCache): DatedCache {
+  // NaN, an unknown date, compares false.
+  const newer = present.writtenAt > incoming.writtenAt ? present : incoming;
+  const sources = sourcesOf(present.cache.sources, incoming.cache.sources);
+  return { ...newer, cache: { ...newer.cache, sources } };
 }
 
 /** Reads Pocket Query `.zip` archives and `.gpx` files into caches, one after another, refusing a file that would take the import past maxCaches. */
@@ -239,7 +292,7 @@ export async function importFiles(
   files: readonly File[],
   { maxCaches = MAX_IMPORT_CACHES }: { maxCaches?: number } = {},
 ): Promise<ImportResult> {
-  const byCode = new Map<string, Geocache>();
+  const byCode = new Map<string, DatedCache>();
   const parkingAreas: ParkingArea[] = [];
   const reports: ImportedFile[] = [];
   const sources: string[] = [];
@@ -250,19 +303,20 @@ export async function importFiles(
       cacheCountWith(byCode, read.caches) > maxCaches
         ? refused(file, 'too-large')
         : read;
-    for (const cache of imported.caches) {
-      const earlier = byCode.get(cache.code)?.sources ?? [];
-      byCode.set(cache.code, {
-        ...cache,
-        sources: sourcesOf(earlier, cache.sources),
-      });
+    for (const incoming of imported.caches) {
+      const { code } = incoming.cache;
+      const present = byCode.get(code);
+      byCode.set(code, present ? newerOf(present, incoming) : incoming);
     }
     parkingAreas.push(...imported.parkingAreas);
     reports.push(imported.report);
     sources.push(...imported.sources);
   }
   return {
-    caches: withParking([...byCode.values()], parkingAreas),
+    caches: withParking(
+      [...byCode.values()].map(({ cache }) => cache),
+      parkingAreas,
+    ),
     files: reports,
     sources: sourcesOf(sources),
   };

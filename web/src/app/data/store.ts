@@ -1,4 +1,14 @@
-import { createStore, del, delMany, get, set, update } from 'idb-keyval';
+import {
+  clear,
+  createStore,
+  del,
+  delMany,
+  get,
+  getMany,
+  keys,
+  set,
+  update,
+} from 'idb-keyval';
 
 import {
   mergeCaches,
@@ -7,7 +17,10 @@ import {
 } from '../lib/geocache/mergeCaches';
 import type { Geocache } from '../lib/geocache/types';
 import type { TrailSettings } from '../lib/trails/types';
-import type { WalkingDistances } from '../lib/trails/walkingDistances';
+import {
+  isPairAmong,
+  type WalkingDistances,
+} from '../lib/trails/walkingDistances';
 import { TRAIL_SORTS, type TrailSort } from '../lib/ui-logic/trailSort';
 import type { WalkState } from '../lib/walk/walk';
 import { sanitizeSettings } from './sanitizeSettings';
@@ -25,8 +38,12 @@ const KEYS = {
   ignored: 'ignored',
   preferences: 'preferences',
   lastImport: 'last-import',
-  walkingDistances: 'walking-distances',
+  // The start of the keys, one for each answer of the router.
+  walkingDistances: 'path-walking-distances',
 } as const;
+
+// Written by older builds: 'walking-distances' left out the way from each cache to the path.
+const RETIRED_KEYS = ['walking-distances'];
 
 export interface UiPreferences {
   sort: TrailSort;
@@ -47,6 +64,8 @@ export interface ImportInfo {
   at: string;
   cacheCount: number;
   fileNames: string[];
+  /** ISO date-time of the latest removal of a query since. */
+  removedAt?: string;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -113,7 +132,7 @@ export async function loadCaches(): Promise<Geocache[]> {
   return cachesOf(await get(KEYS.caches, store));
 }
 
-/** Merges an import into the stored caches in one transaction, so an import from another open window is kept too. */
+/** Merges an import into the stored caches in one transaction, so an import from another open window is kept too; the routed distances of caches gone or moved go after it. */
 export async function mergeIntoStoredCaches(
   incoming: IncomingCaches,
 ): Promise<MergedCaches> {
@@ -127,6 +146,8 @@ export async function mergeIntoStoredCaches(
     },
     store,
   );
+  // Left over, they only take space, so a refusal needs no notice: the next import tries again.
+  pruneWalkingDistances(merged.caches).catch(() => {});
   return merged;
 }
 
@@ -161,9 +182,12 @@ export function updateIgnored(
   return updateCodes(KEYS.ignored, change);
 }
 
-export async function loadWalk(): Promise<WalkState | undefined> {
-  const stored: unknown = await get(KEYS.walk, store);
+function walkOf(stored: unknown): WalkState | undefined {
   return isWalkState(stored) ? stored : undefined;
+}
+
+export async function loadWalk(): Promise<WalkState | undefined> {
+  return walkOf(await get(KEYS.walk, store));
 }
 
 /** undefined ends the walk and removes it. */
@@ -173,9 +197,25 @@ export function saveWalk(state: WalkState | undefined): Promise<void> {
     : set(KEYS.walk, state, store);
 }
 
-/** The stored list preferences, each one that is missing or unreadable at its default. */
-export async function loadPreferences(): Promise<UiPreferences> {
-  const stored: unknown = await get(KEYS.preferences, store);
+/** Changes the stored walk in one transaction, so what another open window recorded is kept; answers what is stored now. */
+export async function updateWalk(
+  change: (stored: WalkState | undefined) => WalkState | undefined,
+): Promise<WalkState | undefined> {
+  // Set by the updater, which idb-keyval runs before the write it resolves on.
+  let changed: WalkState | undefined;
+  await update(
+    KEYS.walk,
+    (stored: unknown) => {
+      changed = change(walkOf(stored));
+      return changed;
+    },
+    store,
+  );
+  return changed;
+}
+
+/** Each preference that is missing or unreadable at its default. */
+function preferencesOf(stored: unknown): UiPreferences {
   const value = isRecord(stored) ? stored : {};
   return {
     sort: (TRAIL_SORTS as readonly unknown[]).includes(value.sort)
@@ -192,8 +232,19 @@ export async function loadPreferences(): Promise<UiPreferences> {
   };
 }
 
-export function savePreferences(preferences: UiPreferences): Promise<void> {
-  return set(KEYS.preferences, preferences, store);
+export async function loadPreferences(): Promise<UiPreferences> {
+  return preferencesOf(await get(KEYS.preferences, store));
+}
+
+/** Stores only what changed, so an outdated window never turns walking routes back on. */
+export function updatePreferences(
+  change: Partial<UiPreferences>,
+): Promise<void> {
+  return update(
+    KEYS.preferences,
+    (stored: unknown) => ({ ...preferencesOf(stored), ...change }),
+    store,
+  );
 }
 
 export async function loadImportInfo(): Promise<ImportInfo | undefined> {
@@ -210,11 +261,22 @@ export async function loadImportInfo(): Promise<ImportInfo | undefined> {
       ? (stored.cacheCount as number)
       : 0,
     fileNames: stored.fileNames,
+    ...(isString(stored.removedAt) && { removedAt: stored.removedAt }),
   };
 }
 
 export function saveImportInfo(info: ImportInfo): Promise<void> {
   return set(KEYS.lastImport, info, store);
+}
+
+/** Tells another open window, on the record stored now, that caches went; none is made where another window cleared everything. */
+export function markQueryRemoved(removedAt: string): Promise<void> {
+  return update(
+    KEYS.lastImport,
+    (stored: unknown) =>
+      isRecord(stored) ? { ...stored, removedAt } : undefined,
+    store,
+  );
 }
 
 const isWalkingMeters = (value: unknown): value is number =>
@@ -230,23 +292,54 @@ function walkingDistancesFrom(stored: unknown): Map<string, number> {
   );
 }
 
-/** Routed walking distances kept from earlier answers; Infinity, which IndexedDB keeps, where no path joins a pair. */
-export async function loadWalkingDistances(): Promise<WalkingDistances> {
-  return walkingDistancesFrom(await get(KEYS.walkingDistances, store));
+async function answerKeys(): Promise<string[]> {
+  return (await keys<string>(store)).filter((key) =>
+    key.startsWith(KEYS.walkingDistances),
+  );
 }
 
-/** Adds routed distances to the kept ones in one transaction, so what another tab added meanwhile stays. */
+/** Routed walking distances kept from earlier answers; Infinity, which IndexedDB keeps, where no path joins a pair. */
+export async function loadWalkingDistances(): Promise<WalkingDistances> {
+  const answers = await getMany<unknown>(await answerKeys(), store);
+  return new Map(
+    answers.flatMap((stored) => [...walkingDistancesFrom(stored)]),
+  );
+}
+
+/** Keeps one answer's distances under a key of their own, so storing them never rewrites the ones kept before. */
 export function addWalkingDistances(
   entries: readonly [string, number][],
 ): Promise<void> {
-  return update(
-    KEYS.walkingDistances,
-    (stored: unknown) => new Map([...walkingDistancesFrom(stored), ...entries]),
+  return set(
+    `${KEYS.walkingDistances}/${crypto.randomUUID()}`,
+    new Map(entries),
     store,
   );
 }
 
-/** Everything this app stored: caches, settings, found and ignored marks, the walk, preferences, the import record, the routed distances. */
+/** Forgets the routed distances of caches no longer stored, or no longer where they were. */
+async function pruneWalkingDistances(
+  caches: readonly Geocache[],
+): Promise<void> {
+  const isKept = isPairAmong(caches);
+  const keptOf = (stored: unknown) =>
+    new Map([...walkingDistancesFrom(stored)].filter(([pair]) => isKept(pair)));
+  const names = await answerKeys();
+  const answers = await getMany<unknown>(names, store);
+  const stale = names.filter(
+    (_name, index) =>
+      keptOf(answers[index]).size < walkingDistancesFrom(answers[index]).size,
+  );
+  // Read again in the transaction that writes, so a clear in between brings nothing back.
+  await Promise.all(stale.map((name) => update(name, keptOf, store)));
+}
+
+/** Everything this app stored, which is all this object store holds. */
 export function clearAllData(): Promise<void> {
-  return delMany(Object.values(KEYS), store);
+  return clear(store);
+}
+
+/** Drops what older builds stored and this one never reads. */
+export function dropRetiredData(): Promise<void> {
+  return delMany(RETIRED_KEYS, store);
 }

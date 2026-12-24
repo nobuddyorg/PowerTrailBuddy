@@ -1,6 +1,6 @@
 import { expect, test } from '../fixture';
 
-import { pocketQueryZip } from '../pocketQuery';
+import { LONG_TRAIL, pocketQueryZip } from '../pocketQuery';
 
 test.use({ locale: 'en-GB' });
 
@@ -73,6 +73,16 @@ test.describe('the trail settings', () => {
     await app.settings.do.apply();
     await expect(app.trails.locators.count).toHaveText('2 trails');
 
+    // Out along the road on every other cache, and back on the ones passed.
+    await app.trails.do.openTrail(1);
+    await expect(app.trail.locators.rows).toHaveCount(LONG_TRAIL.length);
+    await expect(app.trail.row(0)()).toContainText(LONG_TRAIL[0].name);
+    await expect(app.trail.row(1)()).toContainText(LONG_TRAIL[2].name);
+    await expect(app.trail.row(LONG_TRAIL.length - 1)()).toContainText(
+      LONG_TRAIL[1].name,
+    );
+    await app.trail.do.back();
+
     await app.settings.do.open();
     await app.settings.do.change({ maxReturnMeters: '10' });
     await app.settings.do.apply();
@@ -84,6 +94,21 @@ test.describe('the trail settings', () => {
     await expect(app.settings.locators.loopsOnly).toBeChecked();
     await expect(app.settings.locators.field('maxReturnMeters')).toHaveValue(
       '10',
+    );
+  });
+
+  test('reads a grouped number the way its own limits are written', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.settings.do.open();
+    await app.settings.do.change({ maxReturnMeters: '10,000' });
+    await app.settings.do.apply();
+
+    await app.settings.do.open();
+    await expect(app.settings.locators.field('maxReturnMeters')).toHaveValue(
+      '10000',
     );
   });
 

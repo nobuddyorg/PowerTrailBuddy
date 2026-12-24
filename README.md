@@ -54,11 +54,11 @@ replaced by invented ones; only the coordinates are real.
 - **The time you have**: pick 1 to 4 hours and long chains are cut into
   walks that fit, the walk back included.
 - **Ranked trails** with distance, time, caches per hour, line or area, how
-  far away they are, and warnings for caches with recent DNFs, maintenance
-  requests or a disabled listing, and for a walk that would end after dark;
-  sort, filter and search.
-- **Daylight**: when you are back if you start now, against sunset at the
-  trail, worked out on the device.
+  far away they are, and warnings for caches with recent DNFs or maintenance
+  requests, and for a walk that would end after dark; sort, filter and
+  search.
+- **Daylight**: when you are back, before you start and during the walk, against
+  sunset at the trail, and when to start to stay in daylight, worked out on the device.
 - **Caches close by**: caches your settings leave off a trail but within
   reach of it, each with its detour, to add to the walk.
 - **Trail and cache details**: the nearest parking, the caches in walking
@@ -67,8 +67,9 @@ replaced by invented ones; only the coordinates are real.
   trail says why.
 - **Guided walk**, from either end or any cache you pick: the next cache
   with distance, a compass arrow and a "you're close" alert; found, not
-  found, skip and undo; reverse or finish early; progress kept if you close
-  the app.
+  found, skip and undo; tap another cache on the map to go there first, fetch
+  the skipped ones at the end; reverse or finish early; the way back to the
+  start at the end; progress kept if you close the app.
 - **Exports**: field notes to log a whole walk at once through
   geocaching.com's Drafts upload, and a trail as GPX for another navigation
   app.

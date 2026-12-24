@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   useApplePlatform,
+  useHomeScreenHint,
   useMediaQuery,
   useNow,
   useOnline,
@@ -14,6 +15,7 @@ import {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('useOnline', () => {
@@ -82,8 +84,31 @@ describe('useApplePlatform', () => {
   });
 });
 
+describe('useHomeScreenHint', () => {
+  const hintWith = (standalone: boolean | undefined, touchPoints: number) => {
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, {
+        standalone: { value: standalone },
+        maxTouchPoints: { value: touchPoints },
+      }),
+    );
+    return renderHook(() => useHomeScreenHint()).result.current;
+  };
+
+  it.each([
+    ['a tab on an iPhone', false, 5, true],
+    ['a device with a single touch point', false, 1, true],
+    ['the app on the Home Screen', true, 5, false],
+    ['Safari on a Mac', false, 0, false],
+    ['a browser that is not WebKit', undefined, 5, false],
+  ])('for %s: %s, %i touch points', (_, standalone, touchPoints, hint) => {
+    expect(hintWith(standalone, touchPoints)).toBe(hint);
+  });
+});
+
 describe('useNow', () => {
-  it('ticks while active and stands still otherwise', () => {
+  it('ticks while active, stands still otherwise, and catches up when active again', () => {
     vi.useFakeTimers({ now: 1_000_000 });
     const { result, rerender } = renderHook(
       ({ active }) => useNow(5_000, active),
@@ -101,14 +126,16 @@ describe('useNow', () => {
       vi.advanceTimersByTime(20_000);
     });
     expect(result.current).toBe(1_005_000);
+    rerender({ active: true });
+    expect(result.current).toBe(1_025_000);
   });
 });
 
 describe('the static prerender', () => {
-  it('assumes online, a query that does not match, and no Apple device', () => {
+  it('assumes online, a query that does not match, no Apple device and no hint', () => {
     function Probe() {
-      return `${useOnline()} ${useMediaQuery('(min-width: 1px)')} ${useApplePlatform()}`;
+      return `${useOnline()} ${useMediaQuery('(min-width: 1px)')} ${useApplePlatform()} ${useHomeScreenHint()}`;
     }
-    expect(renderToString(createElement(Probe))).toBe('true false false');
+    expect(renderToString(createElement(Probe))).toBe('true false false false');
   });
 });

@@ -50,6 +50,8 @@
     "fileFailed": "{name}: {reason}",
     "removed": "{count} Caches entfernt, die die Queries nicht mehr enthalten.",
     "removed_one": "{count} Cache entfernt, den die Query nicht mehr enthält.",
+    "skipped": "{count} Caches ausgelassen: ohne brauchbare Koordinaten oder Wertung.",
+    "skipped_one": "{count} Cache ausgelassen: ohne brauchbare Koordinaten oder Wertung.",
     "error": {
       "unsupported": "keine Geocache-.zip- oder -.gpx-Datei",
       "unreadable": "die Datei ist beschädigt und ließ sich nicht lesen",
@@ -62,6 +64,11 @@
     "saveFailed": "Speichern in diesem Browser ist fehlgeschlagen, deine letzten Änderungen gehen beim Neuladen vielleicht verloren.",
     "sampleFailed": "Die Beispieldaten ließen sich nicht laden. Bist du offline?",
     "shareEmpty": "Beim Teilen ist keine Datei angekommen. Teile eine Pocket-Query-.zip oder -.gpx mit höchstens 100 MB und 20 Dateien, oder importiere sie hier."
+  },
+  "crash": {
+    "title": "Etwas ist schiefgelaufen",
+    "message": "Diese Ansicht ließ sich nicht darstellen. Was auf diesem Gerät gespeichert wurde, ist noch da: deine Caches, Markierungen und eine laufende Tour.",
+    "reload": "Neu laden"
   },
   "main": {
     "cacheCount": "{count} Caches importiert",
@@ -81,11 +88,14 @@
   "trails": {
     "title": "{count} Trails",
     "title_one": "{count} Trail",
+    "titleFiltered": "{shown} von {count} Trails",
+    "titleFiltered_one": "{shown} von {count} Trail",
     "updating": "Wird aktualisiert …",
     "none": "Mit diesen Einstellungen gibt es keine Powertrails. Erlaube einen größeren Abstand, weniger Caches pro Trail oder mehr Cachetypen.",
     "noneFiltered": "Kein Trail passt zu diesen Filtern.",
     "noneInTime": "Kein Powertrail passt in diese Zeit. Wähle mehr Zeit oder „Beliebig“.",
     "openSettings": "Einstellungen öffnen",
+    "usePosition": "Meine Position verwenden",
     "name": "Trail #{rank}",
     "caches": "{count} Caches",
     "caches_one": "{count} Cache",
@@ -116,15 +126,14 @@
       "dnf": "{count} mit DNF-Serie",
       "dnf_one": "{count} mit DNF-Serie",
       "maintenance": "{count} brauchen Wartung",
-      "maintenance_one": "{count} braucht Wartung",
-      "disabled": "{count} deaktiviert",
-      "disabled_one": "{count} deaktiviert"
+      "maintenance_one": "{count} braucht Wartung"
     }
   },
   "routes": {
     "checking": "Laufwege werden geprüft … (noch {count} Anfragen)",
     "checking_one": "Laufwege werden geprüft … (noch {count} Anfrage)",
     "done": "Die Strecken folgen echten Fußwegen.",
+    "unsaved": "Die Strecken folgen echten Fußwegen, ließen sich aber nicht in diesem Browser speichern; der nächste Besuch fragt neu.",
     "limited": "Laufwege sind nur für einen Teil der Trails geprüft, der Rest ist geschätzt. Lade neu, um mehr zu prüfen.",
     "failed": "Laufwege ließen sich nicht prüfen, die Strecken sind geschätzt.",
     "attribution": "Laufwege: FOSSGIS-Routing, Kartendaten © OpenStreetMap-Mitwirkende",
@@ -139,12 +148,14 @@
       "shape": "Form",
       "away": "Von dir"
     },
-    "doubtful": "{count} Caches wirken fraglich (DNF-Serie, Wartung oder deaktiviert). Prüfe sie vor dem Losgehen.",
-    "doubtful_one": "{count} Cache wirkt fraglich (DNF-Serie, Wartung oder deaktiviert). Prüfe ihn vor dem Losgehen.",
+    "doubtful": "{count} Caches wirken fraglich (DNF-Serie oder Wartung). Prüfe sie vor dem Losgehen.",
+    "doubtful_one": "{count} Cache wirkt fraglich (DNF-Serie oder Wartung). Prüfe ihn vor dem Losgehen.",
     "parking": "Nächster Parkplatz",
+    "parkingDistance": "{distance} vom ersten Cache",
     "parkingLabel": "Parkplatz, Trail #{rank}",
     "startWalk": "Tour starten",
     "startNearest": "Am nächsten Ende starten ({distance} entfernt)",
+    "startNearestCache": "Am nächsten Cache starten ({distance} entfernt)",
     "reverse": "Umdrehen",
     "exportGpx": "GPX exportieren",
     "cacheList": "Caches in Laufreihenfolge",
@@ -155,11 +166,13 @@
       "afterSunset": "Die Sonne ist um {sunset} untergegangen: Diese Tour liegt im Dunkeln.",
       "beforeSunrise": "Bis zum Sonnenaufgang um {sunrise} ist es dunkel.",
       "midnightSun": "Startest du jetzt, bist du gegen {back} zurück. Die Sonne geht hier heute nicht unter.",
-      "polarNight": "Die Sonne geht hier heute nicht auf: Diese Tour liegt im Dunkeln."
+      "polarNight": "Die Sonne geht hier heute nicht auf: Diese Tour liegt im Dunkeln.",
+      "startBy": "Starte bis {latest}, um vor Sonnenuntergang zurück zu sein.",
+      "startBetween": "Für eine Tour bei Tageslicht starte zwischen {earliest} und {latest}."
     },
     "pickups": {
       "title": "In der Nähe, abseits des Trails",
-      "help": "Caches bis {distance} neben dem Trail, die deine Einstellungen auslassen oder die in keine Tour passen. Fügst du einen hinzu, führt dich die Tour vom nächsten Trail-Cache hin und zurück.",
+      "help": "Caches bis {distance} neben dem Trail, die deine Einstellungen auslassen oder die in keine Tour passen. Fügst du einen hinzu, holt ihn die Tour direkt vor oder nach dem nächstgelegenen Trail-Cache, je nachdem, was kürzer ist.",
       "detour": "+{distance}, +{duration}",
       "add": "{name} zur Tour hinzufügen",
       "addShort": "Hinzufügen",
@@ -191,7 +204,7 @@
     "startWalkHere": "Tour hier starten",
     "leftOut": {
       "title": "In keinem Trail",
-      "type": "{type} gehört nicht zu deinen Cache-Typen für Trails.",
+      "type": "{type} gehört nicht zu deinen Cachetypen für Trails.",
       "difficulty": "Schwierigkeit {rating} liegt über deiner Grenze von {limit}.",
       "terrain": "Gelände {rating} liegt über deiner Grenze von {limit}.",
       "disabled": "Er ist deaktiviert.",
@@ -265,6 +278,11 @@
     "locallyFound": "In der App als gefunden markiert",
     "resetLocallyFound": "{count} als gefunden markierte Caches vergessen",
     "resetLocallyFound_one": "{count} als gefunden markierten Cache vergessen",
+    "forget": {
+      "title": "Gefundene Caches vergessen?",
+      "message": "Alle Caches, die du hier als gefunden markiert oder auf einer Tour geloggt hast, kommen in deine Trails zurück, sofern deine Pocket Query sie nicht als gefunden führt. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Vergessen"
+    },
     "ignored": "Ignorierte Caches ({count})",
     "ignored_one": "Ignorierter Cache ({count})",
     "noneIgnored": "Du ignorierst keinen Cache.",
@@ -272,7 +290,7 @@
     "routes": {
       "title": "Laufwege",
       "toggle": "Trails auf echten Fußwegen prüfen",
-      "help": "Sendet die Koordinaten der Trail-Caches an den Routing-Server der FOSSGIS (routing.openstreetmap.de). Dann folgen die Strecken echten Fußwegen, und Trails werden getrennt, wo eine Autobahn, ein Fluss oder ein anderes Hindernis zwischen zwei Caches liegt. Ausgeschaltet bleibt alles auf diesem Gerät, und Strecken sind Luftlinie mal Umwegfaktor."
+      "help": "Sendet die Koordinaten der Trail-Caches an den Routing-Server des FOSSGIS e. V. (routing.openstreetmap.de). Dann folgen die Strecken echten Fußwegen, und Trails werden getrennt, wo eine Autobahn, ein Fluss oder ein anderes Hindernis zwischen zwei Caches liegt. Ausgeschaltet bleibt alles auf diesem Gerät, und Strecken sind Luftlinie mal Umwegfaktor."
     },
     "language": {
       "title": "Sprache",
@@ -282,7 +300,8 @@
     "install": {
       "title": "App",
       "button": "App installieren",
-      "help": "Legt PowerTrailBuddy auf deinen Startbildschirm; dort öffnet es im Vollbild und funktioniert offline."
+      "help": "Legt PowerTrailBuddy auf deinen Startbildschirm; dort öffnet es im Vollbild und funktioniert offline.",
+      "homeScreen": "Wähle im Teilen-Menü deines Browsers „Zum Home-Bildschirm“. Safari löscht die Daten dieser App vielleicht, wenn du sie etwa eine Woche nicht benutzt; Apps auf dem Home-Bildschirm nimmt es davon aus. Dort startet die App leer, importiere deine Dateien also dort."
     }
   },
   "cacheType": {
@@ -296,6 +315,15 @@
     "webcam": "Webcam",
     "event": "Event",
     "other": "Sonstige"
+  },
+  "container": {
+    "micro": "Mikro",
+    "small": "Klein",
+    "regular": "Normal",
+    "large": "Groß",
+    "other": "Andere",
+    "virtual": "Virtuell",
+    "unknown": "Nicht angegeben"
   },
   "data": {
     "title": "Deine Daten",
@@ -317,6 +345,16 @@
     },
     "privacy": "Alles wird nur in diesem Browser gespeichert.",
     "clear": "Alle Daten löschen"
+  },
+  "queries": {
+    "title": "Importierte Queries",
+    "holds": "{count} Caches, zum Beispiel „{example}“",
+    "holds_one": "{count} Cache: „{example}“",
+    "remove": "{query} entfernen",
+    "confirmTitle": "{query} entfernen?",
+    "confirmMessage": "{count} Caches werden von diesem Gerät entfernt. Caches, die auch eine andere Query enthält, bleiben, ebenso deine Einstellungen und die als gefunden oder ignoriert markierten Caches.",
+    "confirmMessage_one": "{count} Cache wird von diesem Gerät entfernt. Caches, die auch eine andere Query enthält, bleiben, ebenso deine Einstellungen und die als gefunden oder ignoriert markierten Caches.",
+    "confirm": "Entfernen"
   },
   "clear": {
     "title": "Alle Daten löschen?",
@@ -350,8 +388,10 @@
   "walk": {
     "title": "Tour",
     "next": "Nächster Cache",
+    "headingFor": "Als Nächstes: {name}",
     "direction": "{direction}, {degrees}°",
     "accuracy": "±{accuracy}",
+    "fixAge": "Position {duration} alt",
     "close": "Du bist nah dran – such los!",
     "found": "Gefunden",
     "dnf": "Nicht gefunden",
@@ -365,7 +405,12 @@
       "foundDnf": "Fund / DNF",
       "elapsed": "Zeit",
       "rate": "Pro Stunde",
-      "remaining": "Noch"
+      "remaining": "Noch",
+      "back": "Zurück gegen"
+    },
+    "light": {
+      "before": "Zurück vor Sonnenuntergang um {sunset}.",
+      "late": "Zurück gegen {back}, nach Sonnenuntergang um {sunset}. Beende die Tour früher oder halte eine Lampe bereit."
     },
     "compass": {
       "facing": "Pfeil zum Cache, {degrees}° im Uhrzeigersinn von deiner Blickrichtung",
@@ -390,7 +435,20 @@
     "notesLink": "Entwürfe hochladen",
     "share": "Teilen",
     "resume": "Tour fortsetzen",
+    "skipped": "{count} übersprungene Caches holen",
+    "skipped_one": "Übersprungenen Cache holen",
     "done": "Zurück zu den Trails",
+    "wayBack": {
+      "start": "Zurück zum Start (erster Cache)",
+      "parking": "Zurück zum eingetragenen Parkplatz",
+      "startLabel": "Start der Tour",
+      "parkingLabel": "Parkplatz am Start"
+    },
+    "leave": {
+      "title": "Tour ohne Field Notes beenden?",
+      "message": "Du hast die Field Notes dieser Tour nicht exportiert. Die Funde bleiben markiert, aber Uhrzeiten und Nicht-gefunden-Einträge sind dann endgültig weg.",
+      "confirm": "Trotzdem beenden"
+    },
     "shareTextShort": "Powertrail-Tour mit PowerTrailBuddy: {found} von {total} Caches gefunden in {duration}."
   },
   "direction": {

@@ -3,7 +3,10 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixture';
 
 import {
+  hasCloseWatchers,
+  NEEDS_CLOSE_WATCHERS,
   placeDevice,
+  pressSystemBack,
   SW_ONLY_IN_CHROMIUM,
   WORKER_MAP_ONLY_IN_CHROMIUM,
 } from '../helpers';
@@ -109,6 +112,22 @@ test.describe('sharing a Pocket Query to the app', () => {
     await app.home.do.reload();
     await expect(app.sharedImport()).toBeHidden();
     await expect(app.emptyState()).toBeVisible();
+  });
+
+  test("imports nothing when the phone's Back answers", async ({
+    on,
+    page,
+  }) => {
+    test.skip(!(await hasCloseWatchers(page)), NEEDS_CLOSE_WATCHERS);
+    await share(page, [{ name: 'unexpected.gpx', text: pocketQueryGpx() }]);
+    const app = on(page);
+    await expect(app.sharedImport()).toBeVisible();
+
+    await pressSystemBack(page);
+
+    await expect(app.sharedImport()).toBeHidden();
+    await expect(app.emptyState()).toBeVisible();
+    expect(await sharedFileCount(page)).toBe(0);
   });
 
   // A Pocket Query shared from the field, where there is no signal.

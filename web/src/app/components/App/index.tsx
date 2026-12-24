@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { maxWalkMinutes, type TimeBudget } from '../../lib/ui-logic/trailSort';
 import { useAppState, type AppState } from '../../useAppState';
 import { useGeolocation } from '../../useGeolocation';
+import { useHeldDuringWalk } from '../../useHeldDuringWalk';
 import { useInstallPrompt } from '../../useInstallPrompt';
 import { useTrails } from '../../useTrails';
 import { useWalkingDistances } from '../../useWalkingDistances';
@@ -13,7 +14,7 @@ import { CacheMarksProvider } from '../CacheDetails/marks';
 import { DataDialog } from '../DataDialog';
 import { EmptyState } from '../EmptyState';
 import { Header } from '../Header';
-import { ImportSummary } from '../ImportSummary';
+import { ImportStatus } from '../ImportStatus';
 import { MainView } from '../MainView';
 import { ErrorNotice } from '../Notice';
 import { SettingsDialog } from '../SettingsDialog';
@@ -46,12 +47,17 @@ function Shell() {
   const [dialog, setDialog] = useState<OpenDialog>('none');
   // For this visit only: the time the user has today says nothing about tomorrow's.
   const [timeBudget, setTimeBudget] = useState<TimeBudget>('any');
+  // The caches stay until the store is empty: no route is asked for them meanwhile.
+  const [clearing, setClearing] = useState(false);
   const close = () => setDialog('none');
   // Ignored caches leave the trails the same way found ones do.
   const excluded = useMemo(
     () => new Set([...app.locallyFound, ...app.ignored]),
     [app.locallyFound, app.ignored],
   );
+  const walking = app.walk !== undefined;
+  // A find on a walk changes no trail on screen: searching them all again for it would only block the walk.
+  const heldExcluded = useHeldDuringWalk(excluded, app.walk?.startedAt ?? '');
   const {
     walkingDistances,
     check,
@@ -59,18 +65,18 @@ function Shell() {
   } = useWalkingDistances({
     caches: app.caches,
     settings: app.settings,
-    locallyFound: excluded,
+    locallyFound: heldExcluded,
     maxWalkMinutes: maxWalkMinutes(timeBudget),
     enabled: app.preferences.walkingRoutes,
+    paused: walking || clearing,
   });
   const { trails, pending } = useTrails({
     caches: app.caches,
     settings: app.settings,
-    locallyFound: excluded,
+    locallyFound: heldExcluded,
     walkingDistances,
     maxWalkMinutes: maxWalkMinutes(timeBudget),
   });
-  const walking = app.walk !== undefined;
 
   // A walk, started here or resumed after a reload, needs the position.
   useEffect(() => {
@@ -90,14 +96,25 @@ function Shell() {
     void app.importFiles(files);
   };
 
+  const clearEverything = async () => {
+    close();
+    // Before the store empties, so no answer in flight writes a routed pair back into it.
+    clearWalkingDistances();
+    setClearing(true);
+    await app.clearData();
+    setClearing(false);
+  };
+
   const screen = () => {
     if (!app.ready) return <Loading />;
     if (app.walk) {
       return (
         <WalkView
+          key={app.walk.startedAt}
           walk={app.walk}
           caches={app.caches}
           settings={app.settings}
+          walkingDistances={walkingDistances}
           location={location}
           startLocation={start}
           showOtherCaches={app.preferences.showOtherCaches}
@@ -109,6 +126,8 @@ function Shell() {
           onRecord={app.recordOutcome}
           onUndo={app.undoOutcome}
           onReverse={app.reverseWalk}
+          onHeadFor={app.headForCache}
+          onReopenSkipped={app.reopenSkipped}
           onEnd={app.endWalk}
         />
       );
@@ -126,11 +145,13 @@ function Shell() {
     }
     return (
       <MainView
-        key={app.importInfo?.at ?? ''}
+        // Other caches start the view afresh, or the map would stay where the ones before were.
+        key={`${app.importInfo?.at} ${app.importInfo?.removedAt}`}
         app={app}
         trails={trails}
         pending={pending}
         routeCheck={check}
+        walkingDistances={walkingDistances}
         timeBudget={timeBudget}
         onTimeBudgetChange={setTimeBudget}
         location={location}
@@ -154,12 +175,12 @@ function Shell() {
         {app.error && (
           <ErrorNotice error={app.error} onDismiss={app.dismissError} />
         )}
-        {app.lastImport && (
-          <ImportSummary
-            summary={app.lastImport}
-            onDismiss={app.dismissImport}
-          />
-        )}
+        <ImportStatus
+          // The first screen's own button says that an import runs.
+          showProgress={app.importing && (walking || app.caches.length > 0)}
+          summary={app.lastImport}
+          onDismiss={app.dismissImport}
+        />
         <main
           id="main-content"
           className="relative flex min-h-0 flex-1 flex-col"
@@ -192,19 +213,18 @@ function Shell() {
         )}
         {dialog === 'data' && (
           <DataDialog
-            cacheCount={app.caches.length}
+            caches={app.caches}
             trailCount={trails.length}
             locallyFoundCount={app.locallyFound.size}
             ignoredCount={app.ignored.size}
             importInfo={app.importInfo}
             importing={app.importing}
             onImport={importAndClose}
-            onClear={() => {
+            onRemoveQuery={(source) => {
               close();
-              // Before the store empties, so no answer in flight writes a routed pair back into it.
-              clearWalkingDistances();
-              void app.clearData();
+              void app.removeQuery(source);
             }}
+            onClear={() => void clearEverything()}
             onClose={close}
           />
         )}

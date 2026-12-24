@@ -29,6 +29,20 @@ describe('readFieldNotes', () => {
     });
   });
 
+  it("reads the codes of other platforms, as the app's own export writes them", () => {
+    expect(
+      readFieldNotes(
+        fileOf(
+          'GC0FN1,2001-02-03T04:05Z,Found it,""\r\n' +
+            'OC0FN2,2001-02-03T04:01Z,Found it,""\r\n' +
+            '7-X,2001-02-03T04:02Z,Found it,""\r\n',
+        ),
+      ),
+    ).toMatchObject({
+      entries: [{ code: 'GC0FN1' }, { code: 'OC0FN2' }, { code: '7-X' }],
+    });
+  });
+
   it('accepts lines ended by a bare line feed and skips blank lines', () => {
     expect(
       readFieldNotes(
@@ -45,6 +59,8 @@ describe('readFieldNotes', () => {
     for (const bytes of [
       new TextEncoder().encode('GC0FN1,2001-02-03T04:05Z,Found it,""\r\n'),
       Uint8Array.from([0xfe, 0xff, 0x00, 0x47]),
+      Uint8Array.from([0xff, 0x00, 0x47, 0x00]),
+      Uint8Array.from([0x47, 0xfe, 0x47, 0x00]),
       Uint8Array.of(),
       Uint8Array.of(0xff),
     ]) {
@@ -85,7 +101,8 @@ describe('readFieldNotes', () => {
 
   it.each([
     ['a lowercase code', 'gc0fn1,2001-02-03T04:05Z,Found it,""'],
-    ['a code not from geocaching.com', 'AB0FN1,2001-02-03T04:05Z,Found it,""'],
+    ['an empty code', ',2001-02-03T04:05Z,Found it,""'],
+    ['a code led by a hyphen', '-GC0FN1,2001-02-03T04:05Z,Found it,""'],
     ['a code with a trailing part', 'GC0FN1x!,2001-02-03T04:05Z,Found it,""'],
     ['a time with seconds', 'GC0FN1,2001-02-03T04:05:06Z,Found it,""'],
     ['a time without the Z', 'GC0FN1,2001-02-03T04:05,Found it,""'],
@@ -93,6 +110,10 @@ describe('readFieldNotes', () => {
     ['an unknown log type', 'GC0FN1,2001-02-03T04:05Z,Archive,""'],
     ['a log text without quotes', 'GC0FN1,2001-02-03T04:05Z,Found it,hello'],
     ['a log text left open', 'GC0FN1,2001-02-03T04:05Z,Found it,"hello'],
+    [
+      'something after the log text',
+      'GC0FN1,2001-02-03T04:05Z,Found it,"hello" more',
+    ],
     ['something before the code', ' GC0FN1,2001-02-03T04:05Z,Found it,""'],
   ])('refuses %s', (_name, line) => {
     expect(readFieldNotes(fileOf(line))).toEqual({
@@ -101,9 +122,9 @@ describe('readFieldNotes', () => {
     });
   });
 
-  it('reads back what buildFieldNotes wrote, oldest first, to the minute', () => {
+  it('reads back what buildFieldNotes wrote, geocaching.com first and oldest first, to the minute', () => {
     const entry = fc.record({
-      code: fc.stringMatching(/^GC[0-9A-Z]{1,6}$/),
+      code: fc.stringMatching(/^(GC|OC)[0-9A-Z]{1,6}$/),
       outcome: fc.constantFrom<FieldNoteEntry['outcome']>('found', 'dnf'),
       at: fc
         .integer({ min: Date.UTC(2000, 0, 1), max: Date.UTC(2099, 0, 1) })
@@ -114,8 +135,13 @@ describe('readFieldNotes', () => {
         fc.array(entry, { minLength: 1, maxLength: 10 }),
         fc.string(),
         (entries, message) => {
-          const written = [...entries]
-            .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+          const oldestFirst = [...entries].sort(
+            (a, b) => Date.parse(a.at) - Date.parse(b.at),
+          );
+          const written = ['GC', 'OC']
+            .flatMap((platform) =>
+              oldestFirst.filter((each) => each.code.startsWith(platform)),
+            )
             .map((each) => ({
               ...each,
               at: `${new Date(each.at).toISOString().slice(0, 16)}Z`,

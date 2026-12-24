@@ -1,4 +1,5 @@
 import { compareCodes } from '../trails/compareCodes';
+import { isSampleOnly } from './sample';
 import type { Geocache } from './types';
 
 /** What an import brings: its caches, and every query it read in full, whose earlier caches it replaces. */
@@ -18,6 +19,17 @@ export function sourcesOf(...lists: readonly (readonly string[])[]): string[] {
   return [...new Set(lists.flat())].sort(compareCodes);
 }
 
+/** The caches an import merges into: without the bundled sample once the import brings a cache of the user's own. */
+function withoutOutgrownSample(
+  existing: readonly Geocache[],
+  incoming: readonly Geocache[],
+): readonly Geocache[] {
+  // By caches, not queries: a file without caches, or a query's removal, must not empty the app.
+  return incoming.every(isSampleOnly)
+    ? existing
+    : existing.filter((cache) => !isSampleOnly(cache));
+}
+
 /** Union by code, `incoming` winning; a query imported again drops what it no longer lists and no other query has. */
 export function mergeCaches(
   existing: readonly Geocache[],
@@ -25,7 +37,12 @@ export function mergeCaches(
 ): MergedCaches {
   const replaced = new Set(incoming.sources);
   const notReplaced = (source: string) => !replaced.has(source);
-  const byCode = new Map(existing.map((cache) => [cache.code, cache]));
+  const byCode = new Map(
+    withoutOutgrownSample(existing, incoming.caches).map((cache) => [
+      cache.code,
+      cache,
+    ]),
+  );
   const delivered = new Set<string>();
   for (const cache of incoming.caches) {
     const earlier = byCode.get(cache.code)?.sources ?? [];

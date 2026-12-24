@@ -24,7 +24,7 @@ export const ICON_BUTTON_CLASSES =
   'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50';
 
 export const FIELD_CLASSES =
-  'w-full min-h-11 rounded-xl px-3 py-2 bg-card text-card-foreground ring-1 ring-inset ring-border focus:outline-2 focus:outline-primary aria-[invalid=true]:ring-destructive';
+  'w-full min-h-11 rounded-xl px-3 py-2 bg-card text-card-foreground placeholder:text-muted-foreground ring-1 ring-inset ring-field-border focus:outline-2 focus:outline-primary aria-[invalid=true]:ring-destructive';
 
 /** A toggle chip; `aria-pressed` styles the pressed state. */
 export const CHIP_CLASSES =

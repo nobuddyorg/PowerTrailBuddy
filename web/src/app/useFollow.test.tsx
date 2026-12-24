@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, renderHook, screen } from '@testing-library/react';
+import { act, fireEvent, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,11 +17,21 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 function renderFollow(location: GeolocationState, initiallyFollowing = false) {
   const start = vi.fn();
   const view = renderHook(
-    () => useFollow({ location, start, initiallyFollowing }),
-    { wrapper },
+    (props: { location: GeolocationState }) =>
+      useFollow({ ...props, start, initiallyFollowing }),
+    { wrapper, initialProps: { location } },
   );
   return { start, ...view };
 }
+
+const LOCATED: GeolocationState = {
+  status: 'located',
+  position: { latitude: 47.5, longitude: 9.5 },
+  accuracyMeters: 8,
+  gpsHeading: null,
+  speed: null,
+  fixedAt: 0,
+};
 
 beforeEach(() => localStorage.setItem('lang', 'en'));
 
@@ -41,18 +51,36 @@ describe('useFollow', () => {
     expect(result.current.following).toBe(true);
   });
 
-  it('explains a blocked or missing position instead of following', () => {
-    for (const status of ['denied', 'unavailable'] as const) {
-      const { result, start, unmount } = renderFollow({ status });
+  it.each([
+    ['denied', /Location access is blocked/],
+    ['unavailable', 'Your position is not available right now.'],
+  ] as const)(
+    'explains a position that turns out %s after one locate, and asks again on the next',
+    (status, message) => {
+      const { result, start, rerender } = renderFollow({ status: 'idle' });
       act(() => result.current.locate());
-      expect(start).not.toHaveBeenCalled();
-      expect(result.current.following).toBe(false);
-      expect(screen.getByTestId('toast')).toHaveTextContent(
-        status === 'denied'
-          ? /Location access is blocked/
-          : 'Your position is not available right now.',
-      );
-      unmount();
-    }
+      rerender({ location: { status: 'waiting' } });
+      expect(screen.queryByTestId('toast')).not.toBeInTheDocument();
+      rerender({ location: { status } });
+      expect(screen.getByTestId('toast')).toHaveTextContent(message);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+      act(() => result.current.locate());
+      expect(start).toHaveBeenCalledTimes(2);
+      // A browser without geolocation answers with the same status at once.
+      rerender({ location: { status } });
+      expect(screen.getByTestId('toast')).toHaveTextContent(message);
+    },
+  );
+
+  it('says nothing about a refusal nobody asked about', () => {
+    const { result, rerender } = renderFollow({ status: 'waiting' }, true);
+    rerender({ location: { status: 'denied' } });
+    expect(screen.queryByTestId('toast')).not.toBeInTheDocument();
+
+    act(() => result.current.locate());
+    rerender({ location: LOCATED });
+    rerender({ location: { status: 'denied' } });
+    expect(screen.queryByTestId('toast')).not.toBeInTheDocument();
   });
 });

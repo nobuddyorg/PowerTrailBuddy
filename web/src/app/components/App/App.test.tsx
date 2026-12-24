@@ -12,18 +12,16 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { loadWalkingDistances } from '../../data/store';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { fileOf, gpxOf } from '../../lib/geocache/gpx.test-support';
+import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
 import { startWalk } from '../../lib/walk/walk';
-import {
-  memoryIdb,
-  storedValue,
-  storeValue,
-} from '../../memoryIdb.test-support';
+import { memoryIdb, storeValue } from '../../data/memoryIdb.test-support';
 import { makeCaches, makeTrail } from '../fixtures.test-support';
 import { App } from '.';
 
-vi.mock('idb-keyval', () => import('../../memoryIdb.test-support'));
+vi.mock('idb-keyval', () => import('../../data/memoryIdb.test-support'));
 vi.mock('../Map', () => import('../Map/mapStub.test-support'));
 const shared = vi.hoisted(() => ({ files: [] as File[] }));
 vi.mock('../../data/sharedFiles', () => ({
@@ -46,6 +44,34 @@ const watchPosition = vi.fn(() => 1);
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
+/** The routing server's answer to a table request: every pair 200 m apart. */
+function answerTable(url: string): Promise<Response> {
+  const caches = url.split('/').at(-1)!.split(';');
+  return Promise.resolve(
+    Response.json({
+      code: 'Ok',
+      distances: caches.map(() => caches.map(() => 200)),
+      sources: caches.map(() => ({ distance: 0 })),
+    }),
+  );
+}
+
+/** Moves the clock on, so that a further routing request may go at once. */
+function letASecondPass() {
+  const now = performance.now.bind(performance);
+  vi.spyOn(performance, 'now').mockImplementation(() => now() + 1000);
+}
+
+function clearEverything() {
+  fireEvent.click(button('Your data'));
+  fireEvent.click(button('Clear all data'));
+  fireEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', {
+      name: 'Clear data',
+    }),
+  );
+}
+
 beforeEach(() => {
   shared.files = [];
   window.history.replaceState(null, '', '/');
@@ -59,6 +85,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('App', () => {
@@ -181,7 +208,8 @@ describe('App', () => {
       const distances = Array.from({ length: size }, (_, row) =>
         Array.from({ length: size }, (_, column) => (row === column ? 0 : 200)),
       );
-      return Promise.resolve(Response.json({ code: 'Ok', distances }));
+      const sources = distances.map(() => ({ distance: 0 }));
+      return Promise.resolve(Response.json({ code: 'Ok', distances, sources }));
     });
     vi.stubGlobal('fetch', router);
     storeValue('caches', CACHES);
@@ -218,13 +246,15 @@ describe('App', () => {
           const distances = Array.from({ length: size }, () =>
             Array.from({ length: size }, () => 200),
           );
-          answer = () => resolve(Response.json({ code: 'Ok', distances }));
+          const sources = distances.map(() => ({ distance: 0 }));
+          answer = () =>
+            resolve(Response.json({ code: 'Ok', distances, sources }));
         }),
     );
     vi.stubGlobal('fetch', router);
     storeValue('caches', CACHES);
     storeValue('preferences', { walkingRoutes: true });
-    storeValue('walking-distances', new Map([['GCOLD1|GCOLD2', 150]]));
+    storeValue('path-walking-distances', new Map([['GCOLD1|GCOLD2', 150]]));
     renderApp();
     await waitFor(() => expect(router).toHaveBeenCalledTimes(1));
 
@@ -239,7 +269,41 @@ describe('App', () => {
     );
     expect(await screen.findByTestId('empty-state')).toBeInTheDocument();
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    expect(storedValue('walking-distances')).toBeUndefined();
+    expect(await loadWalkingDistances()).toEqual(new Map());
+  });
+
+  it('asks for no route while Clear all data empties the store, so no answer is stored after it', async () => {
+    const router = vi.fn(answerTable);
+    vi.stubGlobal('fetch', router);
+    storeValue('caches', CACHES);
+    storeValue('preferences', { walkingRoutes: true });
+    renderApp();
+    await screen.findByText('Distances follow real footpaths.');
+    letASecondPass();
+    let emptied = () => {};
+    memoryIdb.clearAnswersAfter = new Promise((resolve) => (emptied = resolve));
+
+    clearEverything();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(router).toHaveBeenCalledTimes(1);
+    emptied();
+    expect(await screen.findByTestId('empty-state')).toBeInTheDocument();
+    expect(await loadWalkingDistances()).toEqual(new Map());
+  });
+
+  it('checks the walking routes again when nothing could be cleared', async () => {
+    const router = vi.fn(answerTable);
+    vi.stubGlobal('fetch', router);
+    storeValue('caches', CACHES);
+    storeValue('preferences', { walkingRoutes: true });
+    renderApp();
+    await screen.findByText('Distances follow real footpaths.');
+    letASecondPass();
+    memoryIdb.refuseWrites = true;
+
+    clearEverything();
+    await waitFor(() => expect(router).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId('trail-card')).toBeInTheDocument();
   });
 
   it('merges a further import from the data panel, and clears everything after asking', async () => {
@@ -291,7 +355,23 @@ describe('App', () => {
     expect(await screen.findByTestId('trail-card')).toBeInTheDocument();
   });
 
-  it('cuts the trails to the time the user has, and offers more time when none fits', async () => {
+  it('guides the next walk another window began, though the one before was finished here', async () => {
+    const trail = makeTrail({ caches: CACHES });
+    storeValue('caches', CACHES);
+    storeValue('walk', startWalk(trail, '2026-06-01T10:00:00Z'));
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+    expect(button('Back to trails')).toBeInTheDocument();
+
+    storeValue('walk', startWalk(trail, '2026-06-01T12:00:00Z'));
+    fireEvent(document, new Event('visibilitychange'));
+
+    expect(
+      await screen.findByRole('button', { name: 'Finish' }),
+    ).toBeInTheDocument();
+  });
+
+  it('cuts the trails to the time the user has, into smaller pieces where the time is short', async () => {
     storeValue('caches', CACHES);
     renderApp();
     expect(await screen.findByTestId('trail-card')).toHaveTextContent(
@@ -305,14 +385,33 @@ describe('App', () => {
       expect(screen.getByTestId('trail-card')).toHaveTextContent('10 caches'),
     );
 
+    // At most 7 fit in an hour, too few for a trail of its own, but enough for a piece of one.
     fireEvent.change(time(), { target: { value: '60' } });
-    expect(
-      await screen.findByText(/No power trail fits into this time/),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByTestId('trail-card')
+          .map((card) => /(\d+) caches/.exec(card.textContent)?.[1]),
+      ).toEqual(['6', '6']),
+    );
+
     fireEvent.change(time(), { target: { value: 'any' } });
     await waitFor(() =>
       expect(screen.getByTestId('trail-card')).toHaveTextContent('12 caches'),
     );
+  });
+
+  it('offers more time when no trail fits the time the user has', async () => {
+    storeValue('caches', CACHES);
+    storeValue('settings', { ...DEFAULT_TRAIL_SETTINGS, minutesPerCache: 20 });
+    renderApp();
+    await screen.findByTestId('trail-card');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Time' }), {
+      target: { value: '60' },
+    });
+    expect(
+      await screen.findByText(/No power trail fits into this time/),
+    ).toBeInTheDocument();
   });
 
   it('starts a walk from a trail', async () => {

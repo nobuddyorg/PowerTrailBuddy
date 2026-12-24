@@ -16,7 +16,7 @@ dialog refuses values outside the same ranges before Apply.
 | `maxDifficulty`     | `2`               | 1–5 (0.5)         | Highest difficulty rating a trail cache may have                                                                             |
 | `maxTerrain`        | `2`               | 1–5 (0.5)         | Highest terrain rating a trail cache may have                                                                                |
 | `maxGapMeters`      | `300`             | 10–2000 (1)       | Two caches closer than this, straight line, are linked into one group                                                        |
-| `minCaches`         | `10`              | 2–1000 (1)        | Groups and walks with fewer caches are not trails                                                                            |
+| `minCaches`         | `10`              | 2–1000 (1)        | Groups and walks with fewer caches are not trails; half as many are enough where the time chosen allows no other walk        |
 | `maxWalkKilometers` | `10`              | 1–100             | Longer chains are split into several walks no longer than this (walking distance, return included)                           |
 | `loopsOnly`         | `false`           | on or off         | Round trips only: each walk is reordered to end next to its start, and kept only if its way back is within `maxReturnMeters` |
 | `maxReturnMeters`   | `500`             | 10–10000 (1)      | With `loopsOnly`, the longest walking distance from a walk's last cache back to its first                                    |
@@ -45,15 +45,21 @@ archived, and caches marked found or ignored in the app, never count.
 A preference, not a trail setting: `walkingRoutes` in IndexedDB under
 `preferences`, default `false`, switched in Settings at once (no Apply).
 
-| Constant              | Where                            | Value                              | Effect                                                                                                           |
-| --------------------- | -------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `BARRIER_FACTOR`      | `lib/trails/walkingDistances.ts` | 2                                  | A routed gap longer than this × `maxGapMeters` × `detourFactor` (or with no path) does not link two caches       |
-| `NEAR_COUNT`          | `lib/trails/orderPath.ts`        | 8                                  | Once any leg is routed, each ordering step and each 2-opt move looks at a cache's this many plane-nearest caches |
-| `BATCH_SIZE`          | `lib/routing/planRouting.ts`     | 50 caches                          | Caches per routing request; one request answers every pair among them                                            |
-| `BATCH_OVERLAP`       | same                             | 10 caches                          | Caches each window along a trail shares with the next                                                            |
-| `REQUEST_INTERVAL_MS` | `lib/routing/requestPolicy.ts`   | 1,000 ms                           | At least this long between two requests (FOSSGIS's policy)                                                       |
-| `MAX_REQUESTS`        | same                             | 60                                 | Requests per page load; past it the rest stays estimated until a reload                                          |
-| `ROUTER_ORIGIN`       | `lib/routing/osrmTable.ts`       | `https://routing.openstreetmap.de` | FOSSGIS's OSRM server, foot graph under `/routed-foot`                                                           |
+| Constant              | Where                            | Value                              | Effect                                                                                                            |
+| --------------------- | -------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `BARRIER_FACTOR`      | `lib/trails/walkingDistances.ts` | 2                                  | A routed gap longer than this × `maxGapMeters` × `detourFactor` (or with no path) does not link two caches        |
+| `NEAR_COUNT`          | `lib/trails/orderPath.ts`        | 8                                  | Each 2-opt move and, once any leg is routed, each ordering step looks at a cache's this many plane-nearest caches |
+| `SWAPS_PER_POINT`     | `lib/trails/improveTour.ts`      | 2                                  | Swaps of neighbouring stretches tried from each cache while ordering                                              |
+| `LONGEST_STRETCH`     | same                             | 15                                 | The most caches in a stretch a swap moves                                                                         |
+| `CUTS_COMPARED`       | `lib/trails/splitWalks.ts`       | 25                                 | From each cache, the longest walk that fits and those up to this many caches shorter are compared as cuts         |
+| `BATCH_SIZE`          | `lib/routing/coverPairs.ts`      | 50 caches                          | Caches per routing request; one request answers every pair among them                                             |
+| `REQUEST_INTERVAL_MS` | `lib/routing/requestPolicy.ts`   | 1,000 ms                           | At least this long between two requests (FOSSGIS's policy)                                                        |
+| `MAX_REQUESTS`        | same                             | 60                                 | Requests per page load, retries included; past it the rest stays estimated until a reload                         |
+| `MAX_FAILURES`        | same                             | 4                                  | Failed requests in a row, then none until routes are turned off and on or the browser is back online              |
+| `RETRY_DELAY_MS`      | same                             | 5,000 ms                           | Wait after a failed request; each further one in a row waits `RETRY_GROWTH` (4) times as long                     |
+| `MAX_SERVER_WAIT_MS`  | same                             | 1 day                              | Longest wait taken from the server's `Retry-After`                                                                |
+| `REQUEST_TIMEOUT_MS`  | `data/walkingRoutes.ts`          | 20,000 ms                          | A request not answered in full by then has failed                                                                 |
+| `ROUTER_ORIGIN`       | `lib/routing/osrmTable.ts`       | `https://routing.openstreetmap.de` | FOSSGIS's OSRM server, foot graph under `/routed-foot`                                                            |
 
 ## Fixed thresholds in the UI
 
@@ -62,6 +68,9 @@ A preference, not a trail setting: `walkingRoutes` in IndexedDB under
 | `SHORT_WALK_METERS` | `lib/ui-logic/trailCards.ts` | 5,000 m                                             | The "≤ 5 km" filter                                                                 |
 | `NEAR_METERS`       | same                         | 10,000 m                                            | The "Near me" filter: a trail's nearest cache within this                           |
 | `CLOSE_METERS`      | `lib/ui-logic/walkStats.ts`  | 30 m                                                | On a walk, closer than this shows "You're close" and vibrates once                  |
+| `STALE_FIX_MS`      | same                         | 60 s                                                | On a walk, a position at least this old shows its age instead of its accuracy       |
+| `SETTLE_MS`         | `WalkView/useSettling.ts`    | 600 ms                                              | How long a double tap's second tap is ignored: starting a walk, logging, its end    |
+| `PARKING_METERS`    | `lib/ui-logic/wayBack.ts`    | 400 m                                               | After a walk, the way back leads to parking listed this close to its first cache    |
 | `MAX_RECENT_LOGS`   | `lib/geocache/recentLogs.ts` | 5                                                   | Logs kept per cache                                                                 |
 | `TIME_BUDGETS`      | `lib/ui-logic/trailSort.ts`  | Any, 60, 90, 120, 180, 240 min                      | The trail list's **Time**: walks are split to fit it (`maxWalkMinutes`); not stored |
 | `PICKUP_TYPES`      | `lib/trails/pickups.ts`      | Traditional, Letterbox, EarthCache, Virtual, Webcam | Types offered as caches close by; closer than `maxGapMeters` to the trail           |
@@ -108,7 +117,14 @@ never lowered to make a change fit. `autoUpdate` is off in Vitest.
 Stryker runs the unit suite through `web/vitest.mutation.config.mts`, which
 leaves out `*.performance.test.ts`: their wall-clock bounds hold for the plain
 code, not under Stryker's instrumentation, and a timing assertion kills no
-mutant. They run in `npm test` as usual. `vitest.related` is off: no test
+mutant. They run in `npm test` as usual. For the same reason a test may take
+15 s there (`testTimeout`), not Vitest's default 5 s.
+
+A mutant in a module-level constant runs against every test, until one fails.
+So the file that caught the last mutant runs first, then the quick files before
+the long ones (`QuickFilesFirst`). `timeoutFactor` is 3: four runners at once
+are slower than the first run alone, and at the default 1.5 a mutant that every
+test let live was counted as caught by a timeout. `vitest.related` is off: no test
 imports `public/sw.js` (its tests read it as text, which in Stryker's sandbox
 is the instrumented copy), so Vitest's related-file lookup would run none of
 them.

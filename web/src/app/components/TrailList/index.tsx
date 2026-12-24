@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { formatDuration } from '../../lib/format/format';
@@ -16,13 +16,14 @@ import {
 import { useNow } from '../../useBrowserState';
 import type { Translate } from '../labels';
 import { buttonClasses, CHIP_CLASSES } from '../ui/classes';
+import { PositionNotice, type LocationStatus } from './PositionNotice';
 import { TrailCard } from './TrailCard';
 
-// Often enough for "after dark" to appear as the evening comes.
+// Often enough for "after dark" to appear as sunset nears.
 const CLOCK_TICK_MS = 60_000;
 
 const SELECT_CLASSES =
-  'min-h-11 shrink-0 rounded-xl bg-card px-3 text-sm ring-1 ring-inset ring-border focus:outline-2 focus:outline-primary';
+  'min-h-11 shrink-0 rounded-xl bg-card px-3 text-sm ring-1 ring-inset ring-field-border focus:outline-2 focus:outline-primary';
 
 function sortLabel(t: Translate, sort: TrailSort): string {
   switch (sort) {
@@ -55,12 +56,39 @@ interface TrailListProps {
   timeBudget: TimeBudget;
   filters: readonly TrailFilter[];
   /** "Nearest" and "near me" need the user's position. */
-  located: boolean;
+  locationStatus: LocationStatus;
+  onNeedPosition: () => void;
   onSortChange: (sort: TrailSort) => void;
   onTimeBudgetChange: (budget: TimeBudget) => void;
   onFiltersChange: (filters: TrailFilter[]) => void;
   onSelect: (trailId: string) => void;
   onOpenSettings: () => void;
+}
+
+/** The number of trails, announced when it changes, beside whatever else the first row holds. */
+function ListHeading({
+  title,
+  note = '',
+  children,
+}: {
+  title: string;
+  /** Beside the title, but never announced: it comes and goes with every change. */
+  note?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <h2 data-testid="trail-count" className="text-base font-semibold">
+        <span role="status">{title}</span>
+        {note && (
+          <span className="ml-2 text-sm font-normal text-muted-foreground">
+            {note}
+          </span>
+        )}
+      </h2>
+      {children}
+    </div>
+  );
 }
 
 /** How much time the user has: trails are cut to walks that fit it. */
@@ -109,7 +137,8 @@ export function TrailList({
   sort,
   timeBudget,
   filters,
-  located,
+  locationStatus,
+  onNeedPosition,
   onSortChange,
   onTimeBudgetChange,
   onFiltersChange,
@@ -119,34 +148,58 @@ export function TrailList({
   const { t, tCount } = useI18n();
   const sortId = useId();
   const now = useNow(CLOCK_TICK_MS, true);
-  const toggle = (filter: TrailFilter) =>
-    onFiltersChange(
-      filters.includes(filter)
-        ? filters.filter((each) => each !== filter)
-        : [...filters, filter],
-    );
+  // Once used, the time stays, even at "any" without a trail: taken away, it would drop the focus on it.
+  const [timeUsed, setTimeUsed] = useState(false);
+  const changeTime = (budget: TimeBudget) => {
+    setTimeUsed(true);
+    onTimeBudgetChange(budget);
+  };
+  const wantsPosition = sort === 'nearest' || filters.includes('near');
+  const askForPosition = () => {
+    if (locationStatus !== 'located') onNeedPosition();
+  };
+  const changeSort = (next: TrailSort) => {
+    if (next === 'nearest') askForPosition();
+    onSortChange(next);
+  };
+  const toggle = (filter: TrailFilter) => {
+    if (filters.includes(filter)) {
+      onFiltersChange(filters.filter((each) => each !== filter));
+      return;
+    }
+    if (filter === 'near') askForPosition();
+    onFiltersChange([...filters, filter]);
+  };
 
   const emptyMessage = () => {
     if (pending) return t('trails.updating');
     return timeBudget === 'any' ? t('trails.none') : t('trails.noneInTime');
   };
 
+  const title =
+    cards.length < trailCount
+      ? tCount('trails.titleFiltered', {
+          shown: cards.length,
+          count: trailCount,
+        })
+      : tCount('trails.title', { count: trailCount });
+
+  // The keyed heading and time select stay mounted between the two trees: one is announced, the other keeps focus.
   if (trailCount === 0) {
     return (
       <section
         data-testid="trail-list"
         className="space-y-3 rounded-2xl bg-card p-4 text-sm shadow-soft"
       >
-        <h2 data-testid="trail-count" className="text-base font-semibold">
-          {tCount('trails.title', { count: 0 })}
-        </h2>
+        <ListHeading key="heading" title={title} />
         <p data-testid="trails-empty" className="text-muted-foreground">
           {emptyMessage()}
         </p>
-        {timeBudget !== 'any' && (
+        {(timeBudget !== 'any' || timeUsed) && (
           <TimeBudgetSelect
+            key="time"
             timeBudget={timeBudget}
-            onChange={onTimeBudgetChange}
+            onChange={changeTime}
           />
         )}
         <button
@@ -163,15 +216,11 @@ export function TrailList({
 
   return (
     <section data-testid="trail-list" aria-busy={pending} className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 data-testid="trail-count" className="text-base font-semibold">
-          {tCount('trails.title', { count: trailCount })}
-          {pending && (
-            <span className="ml-2 text-sm font-normal text-muted-foreground">
-              {t('trails.updating')}
-            </span>
-          )}
-        </h2>
+      <ListHeading
+        key="heading"
+        title={title}
+        note={pending ? t('trails.updating') : ''}
+      >
         <label htmlFor={sortId} className="sr-only">
           {t('trails.sort.label')}
         </label>
@@ -180,40 +229,45 @@ export function TrailList({
           data-testid="trail-sort"
           value={sort}
           onChange={(event) =>
-            onSortChange(event.currentTarget.value as TrailSort)
+            changeSort(event.currentTarget.value as TrailSort)
           }
           className={SELECT_CLASSES}
         >
           {TRAIL_SORTS.map((each) => (
-            <option
-              key={each}
-              value={each}
-              disabled={each === 'nearest' && !located}
-            >
+            <option key={each} value={each}>
               {sortLabel(t, each)}
             </option>
           ))}
         </select>
-      </div>
-      <TimeBudgetSelect timeBudget={timeBudget} onChange={onTimeBudgetChange} />
-      <div
-        role="group"
-        aria-label={t('trails.filter.label')}
-        className="flex flex-wrap gap-2"
-      >
-        {TRAIL_FILTERS.map((filter) => (
-          <button
-            key={filter}
-            type="button"
-            aria-pressed={filters.includes(filter)}
-            data-testid={`trail-filter-${filter}`}
-            disabled={filter === 'near' && !located}
-            onClick={() => toggle(filter)}
-            className={CHIP_CLASSES}
-          >
-            {filterLabel(t, filter)}
-          </button>
-        ))}
+      </ListHeading>
+      <TimeBudgetSelect
+        key="time"
+        timeBudget={timeBudget}
+        onChange={changeTime}
+      />
+      <div>
+        <div
+          role="group"
+          aria-label={t('trails.filter.label')}
+          className="flex flex-wrap gap-2"
+        >
+          {TRAIL_FILTERS.map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              aria-pressed={filters.includes(filter)}
+              data-testid={`trail-filter-${filter}`}
+              onClick={() => toggle(filter)}
+              className={CHIP_CLASSES}
+            >
+              {filterLabel(t, filter)}
+            </button>
+          ))}
+        </div>
+        <PositionNotice
+          status={wantsPosition ? locationStatus : 'located'}
+          onNeedPosition={onNeedPosition}
+        />
       </div>
       {cards.length === 0 ? (
         <p className="rounded-2xl bg-card p-4 text-sm text-muted-foreground shadow-soft">

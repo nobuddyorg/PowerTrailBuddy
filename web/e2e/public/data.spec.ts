@@ -8,6 +8,7 @@ import {
   LONG_TRAIL,
   notAPocketQuery,
   pocketQueryZip,
+  QUICK_TRAIL,
 } from '../pocketQuery';
 
 test.use({ locale: 'en-GB' });
@@ -127,6 +128,37 @@ test.describe('the data on this device', () => {
     await app.data.do.importFiles([await pocketQueryZip()]);
 
     await expect(app.trails.locators.count).toHaveText('2 trails');
+  });
+
+  test('removes one imported query and keeps the others', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    const shared = LONG_TRAIL[0];
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([
+      gpxFile('26071826.gpx', LONG_TRAIL),
+      gpxFile('26071827.gpx', [...QUICK_TRAIL, shared]),
+    ]);
+    await app.home.do.dismissImportSummary();
+    await expect(app.trails.locators.count).toHaveText('2 trails');
+
+    await app.data.do.open();
+    await expect(app.data.locators.queries).toContainText([
+      `${LONG_TRAIL.length} caches, such as “${shared.name}”`,
+      `${QUICK_TRAIL.length + 1} caches, such as “${shared.name}”`,
+    ]);
+    await app.data.do.removeQuery('26071827');
+
+    await expect(app.trails.locators.count).toHaveText('1 trail');
+    await expect(app.trails.locators.cacheCount).toHaveText(
+      `${LONG_TRAIL.length} caches imported`,
+    );
+    await app.home.do.reload();
+    await app.data.do.open();
+    await expect(app.data.locators.queries).toHaveCount(1);
+    await expect(app.data.locators.queries).toContainText('26071826');
   });
 
   test('clearing it returns to the first run, for good', async ({

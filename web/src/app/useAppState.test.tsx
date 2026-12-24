@@ -10,10 +10,14 @@ import {
   makeTrail,
 } from './lib/ui-logic/ui.test-support';
 import { DEFAULT_TRAIL_SETTINGS } from './lib/trails/types';
-import { memoryIdb, storedValue, storeValue } from './memoryIdb.test-support';
+import {
+  memoryIdb,
+  storedValue,
+  storeValue,
+} from './data/memoryIdb.test-support';
 import { useAppState } from './useAppState';
 
-vi.mock('idb-keyval', () => import('./memoryIdb.test-support'));
+vi.mock('idb-keyval', () => import('./data/memoryIdb.test-support'));
 
 const shared = vi.hoisted(() => ({ take: vi.fn<() => Promise<File[]>>() }));
 vi.mock('./data/sharedFiles', () => ({ takeSharedFiles: shared.take }));
@@ -164,6 +168,17 @@ describe('importing', () => {
     expect(result.current.error).toBeUndefined();
   });
 
+  it('does not bring back the summary of the import before one that fails', async () => {
+    const { result } = await renderReady();
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+    expect(result.current.lastImport).toBeDefined();
+    importer.fail = true;
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+    expect(result.current.error).toBe('import-failed');
+    expect(result.current.lastImport).toBeUndefined();
+    expect(result.current.caches).toHaveLength(3);
+  });
+
   it('reports a save the browser refuses', async () => {
     const { result } = await renderReady();
     memoryIdb.refuseWrites = true;
@@ -246,6 +261,22 @@ describe('the sample', () => {
     expect(result.current.caches).toHaveLength(3);
   });
 
+  it('makes way for the first query of the user', async () => {
+    const { result } = await renderReady();
+    await act(() =>
+      result.current.importFiles([pqFile(CACHES, 'powertrail-sample.gpx')]),
+    );
+    await act(() =>
+      result.current.importFiles([pqFile(makeCaches(2, 'GCOWN'))]),
+    );
+    expect(result.current.caches.map((cache) => cache.code)).toEqual([
+      'GCOWN1',
+      'GCOWN2',
+    ]);
+    expect(result.current.lastImport?.removedCount).toBe(0);
+    expect(storedValue('caches')).toHaveLength(2);
+  });
+
   it('reports a sample it cannot fetch', async () => {
     vi.stubGlobal('fetch', () =>
       Promise.resolve(new Response('', { status: 404 })),
@@ -254,6 +285,110 @@ describe('the sample', () => {
     await act(() => result.current.importSample());
     expect(result.current.error).toBe('sample-failed');
     expect(result.current.caches).toEqual([]);
+  });
+});
+
+describe('removing a query', () => {
+  const importTwo = async () => {
+    const { result } = await renderReady();
+    await act(() =>
+      result.current.importFiles([
+        pqFile(CACHES, 'old.gpx'),
+        pqFile([CACHES[2], ...makeCaches(2, 'GCKEPT')], 'kept.gpx'),
+      ]),
+    );
+    act(() => result.current.markFound('GCAPP1'));
+    return result;
+  };
+
+  it('drops the caches only it lists, here and in storage, and keeps the marks', async () => {
+    const result = await importTwo();
+    await act(() => result.current.removeQuery('old'));
+    expect(result.current.caches.map((cache) => cache.code)).toEqual([
+      'GCAPP3',
+      'GCKEPT1',
+      'GCKEPT2',
+    ]);
+    expect(storedValue('caches')).toEqual(result.current.caches);
+    expect([...result.current.locallyFound]).toEqual(['GCAPP1']);
+  });
+
+  it('reports a removal the browser refuses and keeps the caches', async () => {
+    const result = await importTwo();
+    memoryIdb.refuseWrites = true;
+    await act(() => result.current.removeQuery('old'));
+    expect(result.current.error).toBe('save-failed');
+    expect(result.current.caches).toHaveLength(5);
+  });
+});
+
+// The marks and the walk are in no Pocket Query, so the browser is asked not to evict them once there is data to lose.
+describe('asking the browser to keep the data', () => {
+  function stubPersist() {
+    // Never settles, as while Firefox waits for the user's answer.
+    const persist = vi.fn(() => new Promise<boolean>(() => {}));
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, { storage: { value: { persist } } }),
+    );
+    return persist;
+  }
+
+  it('asks after an import that was stored, without waiting for the answer', async () => {
+    const persist = stubPersist();
+    const { result } = await renderReady();
+    expect(persist).not.toHaveBeenCalled();
+
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+
+    expect(persist).toHaveBeenCalledOnce();
+    expect(result.current.importing).toBe(false);
+    expect(result.current.lastImport?.cacheCount).toBe(3);
+    expect(result.current.error).toBeUndefined();
+  });
+
+  it('asks after an accepted share', async () => {
+    const persist = stubPersist();
+    shared.take.mockResolvedValue([pqFile(CACHES, 'shared.gpx')]);
+    window.history.replaceState(null, '', '/?shared=1');
+    const { result } = await renderReady();
+    await waitFor(() => expect(result.current.pendingShare).toHaveLength(1));
+    expect(persist).not.toHaveBeenCalled();
+
+    await act(() => result.current.acceptShare());
+
+    expect(persist).toHaveBeenCalledOnce();
+  });
+
+  it('does not ask when nothing was chosen, read or stored', async () => {
+    const persist = stubPersist();
+    const { result } = await renderReady();
+    await act(() => result.current.importFiles([]));
+    await act(() => result.current.importFiles([new File(['x'], 'photo.jpg')]));
+    expect(result.current.lastImport?.files[0].error).toBe('unsupported');
+    importer.fail = true;
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+    importer.fail = false;
+    memoryIdb.refuseWrites = true;
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+
+    expect(result.current.error).toBe('save-failed');
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it('does not ask for the invented sample', async () => {
+    const persist = stubPersist();
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve({
+        ok: true,
+        blob: () => Promise.resolve(new Blob([gpxOf(CACHES)])),
+      }),
+    );
+    const { result } = await renderReady();
+    await act(() => result.current.importSample());
+
+    expect(result.current.caches).toHaveLength(3);
+    expect(persist).not.toHaveBeenCalled();
   });
 });
 
@@ -320,71 +455,6 @@ describe('marks', () => {
   });
 });
 
-// The installed app and a browser tab each hold their own copy; what either does must survive a reload.
-describe('two open windows', () => {
-  const MORE = makeCaches(2, 'GCMORE');
-  const codesOf = (caches: readonly Geocache[]) =>
-    caches.map((cache) => cache.code);
-
-  it('keeps the imports of both, and shows the other one at the next import', async () => {
-    const first = await renderReady();
-    const second = await renderReady();
-
-    await act(() => second.result.current.importFiles([pqFile(CACHES)]));
-    await act(() =>
-      first.result.current.importFiles([pqFile(MORE, 'more.gpx')]),
-    );
-
-    const all = [...codesOf(CACHES), ...codesOf(MORE)];
-    expect(codesOf(first.result.current.caches)).toEqual(all);
-    expect(first.result.current.lastImport?.cacheCount).toBe(2);
-    const reloaded = await renderReady();
-    expect(codesOf(reloaded.result.current.caches)).toEqual(all);
-  });
-
-  it('keeps the found and ignored marks of both', async () => {
-    const first = await renderReady();
-    const second = await renderReady();
-
-    act(() => {
-      second.result.current.markFound('GCAPP1');
-      second.result.current.ignore('GCAPP2');
-    });
-    act(() => {
-      first.result.current.markFound('GCMORE1');
-      first.result.current.ignore('GCMORE2');
-    });
-    await act(() => Promise.resolve());
-
-    const reloaded = await renderReady();
-    expect([...reloaded.result.current.locallyFound]).toEqual([
-      'GCAPP1',
-      'GCMORE1',
-    ]);
-    expect([...reloaded.result.current.ignored]).toEqual(['GCAPP2', 'GCMORE2']);
-  });
-
-  it('takes back one mark another window made, keeping its others', async () => {
-    const first = await renderReady();
-    const second = await renderReady();
-    act(() => {
-      second.result.current.markFound('GCAPP1');
-      second.result.current.markFound('GCAPP3');
-      second.result.current.ignore('GCAPP2');
-      second.result.current.ignore('GCMORE1');
-    });
-
-    act(() => {
-      first.result.current.unmarkFound('GCAPP1');
-      first.result.current.unignore('GCAPP2');
-    });
-    await act(() => Promise.resolve());
-
-    expect(storedValue('locally-found')).toEqual(['GCAPP3']);
-    expect(storedValue('ignored')).toEqual(['GCMORE1']);
-  });
-});
-
 describe('walking', () => {
   const TRAIL = makeTrail({ id: 'walk-trail', caches: CACHES });
   const codes = (walk: { codes: string[] } | undefined) => walk?.codes;
@@ -398,18 +468,38 @@ describe('walking', () => {
     expect(codes(result.current.walk)).toEqual(['GCAPP3', 'GCAPP2', 'GCAPP1']);
     act(() => result.current.startWalk(TRAIL, { fromCode: 'GCAPP3' }));
     expect(codes(result.current.walk)?.[0]).toBe('GCAPP3');
+    act(() =>
+      result.current.startWalk(TRAIL, { reversed: true, fromCode: 'GCAPP3' }),
+    );
+    expect(codes(result.current.walk)).toEqual(['GCAPP3', 'GCAPP2', 'GCAPP1']);
+    act(() =>
+      result.current.startWalk(TRAIL, { reversed: true, fromCode: 'GCAPP2' }),
+    );
+    expect(codes(result.current.walk)).toEqual(['GCAPP2', 'GCAPP1', 'GCAPP3']);
     expect(storedValue('walk')).toEqual(result.current.walk);
   });
 
-  it('fetches the chosen pickups on the way, each from its nearest trail cache', async () => {
+  it('goes on in the order shown from any cache of a round trip, its last one too', async () => {
     const { result } = await renderReady();
-    const pickup = {
-      cache: makeCache({ code: 'GCOFF1' }),
-      nearCode: 'GCAPP1',
-      detourMeters: 100,
-      detourMinutes: 4,
-    };
-    act(() => result.current.startWalk(TRAIL, { pickups: [pickup] }));
+    const { maxGapMeters } = result.current.settings;
+    const loop = { ...TRAIL, returnMeters: maxGapMeters };
+    act(() =>
+      result.current.startWalk(loop, { reversed: true, fromCode: 'GCAPP1' }),
+    );
+    expect(codes(result.current.walk)).toEqual(['GCAPP1', 'GCAPP3', 'GCAPP2']);
+    act(() => result.current.startWalk(loop, { fromCode: 'GCAPP3' }));
+    expect(codes(result.current.walk)).toEqual(['GCAPP3', 'GCAPP1', 'GCAPP2']);
+
+    const open = { ...TRAIL, returnMeters: maxGapMeters + 1 };
+    act(() => result.current.startWalk(open, { fromCode: 'GCAPP3' }));
+    expect(codes(result.current.walk)).toEqual(['GCAPP3', 'GCAPP2', 'GCAPP1']);
+  });
+
+  it("starts on the caches given, in place of the trail's own", async () => {
+    const { result } = await renderReady();
+    const [first, ...others] = TRAIL.caches;
+    const caches = [first, makeCache({ code: 'GCOFF1' }), ...others];
+    act(() => result.current.startWalk(TRAIL, { caches }));
     expect(codes(result.current.walk)).toEqual([
       'GCAPP1',
       'GCOFF1',
@@ -453,11 +543,48 @@ describe('walking', () => {
     await waitFor(() => expect(storedValue('walk')).toBeUndefined());
   });
 
+  it('heads for another cache, and takes that back unless the walk has moved on', async () => {
+    const { result } = await renderReady();
+    act(() => result.current.startWalk(TRAIL));
+    const started = result.current.walk;
+    let takeBack = () => {};
+    act(() => {
+      takeBack = result.current.headForCache('GCAPP2');
+    });
+    expect(codes(result.current.walk)).toEqual(['GCAPP2', 'GCAPP3', 'GCAPP1']);
+    expect(storedValue('walk')).toEqual(result.current.walk);
+    act(() => takeBack());
+    expect(result.current.walk).toEqual(started);
+    expect(storedValue('walk')).toEqual(started);
+
+    act(() => {
+      takeBack = result.current.headForCache('GCAPP2');
+    });
+    act(() => result.current.recordOutcome('GCAPP2', 'dnf'));
+    const recorded = result.current.walk;
+    act(() => takeBack());
+    expect(result.current.walk).toBe(recorded);
+  });
+
+  it('opens the skipped caches again', async () => {
+    const { result } = await renderReady();
+    act(() => result.current.startWalk(TRAIL));
+    act(() => result.current.recordOutcome('GCAPP1', 'skipped'));
+    act(() => result.current.recordOutcome('GCAPP2', 'skipped'));
+    act(() => result.current.recordOutcome('GCAPP3', 'dnf'));
+    act(() => result.current.reopenSkipped());
+    expect(codes(result.current.walk)).toEqual(['GCAPP3', 'GCAPP2', 'GCAPP1']);
+    expect(result.current.walk?.history).toEqual(['GCAPP3']);
+    expect(storedValue('walk')).toEqual(result.current.walk);
+  });
+
   it('ignores walk actions while no walk is on, and an undo with nothing to undo', async () => {
     const { result } = await renderReady();
     act(() => result.current.recordOutcome('GCAPP1', 'found'));
     act(() => result.current.undoOutcome());
     act(() => result.current.reverseWalk());
+    act(() => result.current.reopenSkipped());
+    act(() => result.current.headForCache('GCAPP1')());
     expect(result.current.walk).toBeUndefined();
     expect(result.current.locallyFound.size).toBe(0);
     act(() => result.current.startWalk(TRAIL));

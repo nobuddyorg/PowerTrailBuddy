@@ -5,3 +5,5 @@ extend-exclude = ["web/public/sample/*.gpx"]
 [default.extend-words]
 # German for "find", in the German page title the language spec expects.
 finde = "finde"
+# German for "is", in the German text the error page's test expects.
+ist = "ist"

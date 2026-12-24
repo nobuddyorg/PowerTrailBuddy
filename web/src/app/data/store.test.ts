@@ -7,9 +7,16 @@ import {
 } from '../lib/trails/types';
 import type { WalkState } from '../lib/walk/walk';
 import {
+  memoryIdb,
+  storedKeys,
+  storedValue,
+  storeValue,
+} from './memoryIdb.test-support';
+import {
   addWalkingDistances,
   clearAllData,
   DEFAULT_PREFERENCES,
+  dropRetiredData,
   loadCaches,
   loadIgnored,
   loadImportInfo,
@@ -18,69 +25,18 @@ import {
   loadSettings,
   loadWalk,
   loadWalkingDistances,
+  markQueryRemoved,
   mergeIntoStoredCaches,
   saveImportInfo,
-  savePreferences,
   saveSettings,
   saveWalk,
   updateIgnored,
   updateLocallyFound,
+  updatePreferences,
+  updateWalk,
 } from './store';
 
-// IndexedDB as idb-keyval presents it: databases of key/value stores, values structured-cloned in and out.
-const idb = vi.hoisted(() => ({
-  stores: new Map<string, Map<string, unknown>>(),
-  refuseWrites: false,
-}));
-
-vi.mock('idb-keyval', () => {
-  const storeOf = (store: unknown) => {
-    const name = String(store);
-    const existing = idb.stores.get(name);
-    if (existing) return existing;
-    const created = new Map<string, unknown>();
-    idb.stores.set(name, created);
-    return created;
-  };
-  const write = (work: () => void) => {
-    if (idb.refuseWrites) {
-      return Promise.reject(new DOMException('full', 'QuotaExceededError'));
-    }
-    work();
-    return Promise.resolve();
-  };
-  return {
-    createStore: (database: string, store: string) => `${database}/${store}`,
-    get: (key: string, store: unknown) =>
-      Promise.resolve(structuredClone(storeOf(store).get(key))),
-    set: (key: string, value: unknown, store: unknown) =>
-      write(() => storeOf(store).set(key, structuredClone(value))),
-    del: (key: string, store: unknown) =>
-      write(() => storeOf(store).delete(key)),
-    delMany: (keys: string[], store: unknown) =>
-      write(() => {
-        for (const key of keys) storeOf(store).delete(key);
-      }),
-    // Read and written in one step, as idb-keyval does in one transaction.
-    update: (key: string, updater: (old: unknown) => unknown, store: unknown) =>
-      write(() => {
-        const old = structuredClone(storeOf(store).get(key));
-        storeOf(store).set(key, structuredClone(updater(old)));
-      }),
-  };
-});
-
-const APP_STORE = 'powertrailbuddy/state';
-
-function stored(key: string): unknown {
-  return idb.stores.get(APP_STORE)?.get(key);
-}
-
-function storeRaw(key: string, value: unknown) {
-  const store = idb.stores.get(APP_STORE) ?? new Map<string, unknown>();
-  idb.stores.set(APP_STORE, store);
-  store.set(key, value);
-}
+vi.mock('idb-keyval', () => import('./memoryIdb.test-support'));
 
 const CACHE: Geocache = {
   code: 'GC0TEST',
@@ -116,8 +72,7 @@ const WALK: WalkState = {
 };
 
 beforeEach(() => {
-  idb.stores.clear();
-  idb.refuseWrites = false;
+  memoryIdb.reset();
 });
 
 afterEach(() => {
@@ -136,26 +91,26 @@ describe('caches', () => {
     });
 
     expect(await loadCaches()).toEqual([CACHE]);
-    expect(stored('caches')).toEqual([CACHE]);
+    expect(storedValue('caches')).toEqual([CACHE]);
   });
 
   it('merges an import into what is stored, and says how many it replaced', async () => {
     const gone = { ...CACHE, code: 'GC0GONE' };
     const other = { ...CACHE, code: 'GC0OTHER', sources: ['other'] };
-    storeRaw('caches', [gone, other]);
+    storeValue('caches', [gone, other]);
 
     expect(await mergeIntoStoredCaches(IMPORT)).toEqual({
       caches: [other, CACHE],
       removedCount: 1,
     });
-    expect(stored('caches')).toEqual([other, CACHE]);
+    expect(storedValue('caches')).toEqual([other, CACHE]);
   });
 
   it('merges into stored caches of an older build as it reads them', async () => {
     const { placedBy, hint, recentLogs, sources, ...older } = CACHE;
     void [placedBy, hint, recentLogs, sources];
     const olderCode = { ...older, code: 'GC0OLD' };
-    storeRaw('caches', [olderCode, 'junk']);
+    storeValue('caches', [olderCode, 'junk']);
 
     const { caches } = await mergeIntoStoredCaches(IMPORT);
     expect(caches).toEqual([
@@ -182,7 +137,7 @@ describe('caches', () => {
   });
 
   it('reads nothing from a value that is no list', async () => {
-    storeRaw('caches', { GC0TEST: CACHE });
+    storeValue('caches', { GC0TEST: CACHE });
 
     expect(await loadCaches()).toEqual([]);
   });
@@ -198,7 +153,7 @@ describe('caches', () => {
     const older = Object.fromEntries(
       Object.entries(CACHE).filter(([key]) => !laterFields.has(key)),
     );
-    storeRaw('caches', [older, 'junk', null]);
+    storeValue('caches', [older, 'junk', null]);
 
     expect(await loadCaches()).toEqual([
       { ...older, placedBy: '', hint: '', recentLogs: [], sources: [] },
@@ -206,7 +161,7 @@ describe('caches', () => {
   });
 
   it('reads sources in the wrong shape as none', async () => {
-    storeRaw('caches', [
+    storeValue('caches', [
       { ...CACHE, sources: '26071826' },
       { ...CACHE, code: 'GC0TES2', sources: ['26071826', 7] },
     ]);
@@ -232,11 +187,11 @@ describe('settings', () => {
     await saveSettings(settings);
 
     expect(await loadSettings()).toEqual(settings);
-    expect(stored('settings')).toEqual(settings);
+    expect(storedValue('settings')).toEqual(settings);
   });
 
   it('fills in what an older stored shape lacks, and clamps what is out of range', async () => {
-    storeRaw('settings', { maxGapMeters: 100_000, minCaches: 5 });
+    storeValue('settings', { maxGapMeters: 100_000, minCaches: 5 });
 
     expect(await loadSettings()).toEqual({
       ...DEFAULT_TRAIL_SETTINGS,
@@ -255,36 +210,36 @@ describe('locally found codes', () => {
     await updateLocallyFound((codes) => codes.add('GC0A').add('GC0B'));
 
     expect(await loadLocallyFound()).toEqual(new Set(['GC0A', 'GC0B']));
-    expect(stored('locally-found')).toEqual(['GC0A', 'GC0B']);
+    expect(storedValue('locally-found')).toEqual(['GC0A', 'GC0B']);
   });
 
   // Another open window may have marked caches since this one loaded.
   it('changes the stored codes, keeping what another window marked', async () => {
-    storeRaw('locally-found', ['GC0OTHER', 'GC0A']);
+    storeValue('locally-found', ['GC0OTHER', 'GC0A']);
 
     await updateLocallyFound((codes) => {
       codes.delete('GC0A');
       return codes.add('GC0B');
     });
 
-    expect(stored('locally-found')).toEqual(['GC0OTHER', 'GC0B']);
+    expect(storedValue('locally-found')).toEqual(['GC0OTHER', 'GC0B']);
   });
 
   it('changes only the codes of a value in an unexpected shape', async () => {
-    storeRaw('locally-found', ['GC0A', 7]);
+    storeValue('locally-found', ['GC0A', 7]);
     await updateLocallyFound((codes) => codes.add('GC0B'));
-    expect(stored('locally-found')).toEqual(['GC0A', 'GC0B']);
+    expect(storedValue('locally-found')).toEqual(['GC0A', 'GC0B']);
 
-    storeRaw('locally-found', 'GC0A');
+    storeValue('locally-found', 'GC0A');
     await updateLocallyFound((codes) => codes.add('GC0B'));
-    expect(stored('locally-found')).toEqual(['GC0B']);
+    expect(storedValue('locally-found')).toEqual(['GC0B']);
   });
 
   it('keeps only the codes from a value in an unexpected shape', async () => {
-    storeRaw('locally-found', ['GC0A', 7, null, 'GC0B']);
+    storeValue('locally-found', ['GC0A', 7, null, 'GC0B']);
     expect(await loadLocallyFound()).toEqual(new Set(['GC0A', 'GC0B']));
 
-    storeRaw('locally-found', 'GC0A');
+    storeValue('locally-found', 'GC0A');
     expect(await loadLocallyFound()).toEqual(new Set());
   });
 });
@@ -298,7 +253,7 @@ describe('walk', () => {
     await saveWalk(WALK);
 
     expect(await loadWalk()).toEqual(WALK);
-    expect(stored('walk')).toEqual(WALK);
+    expect(storedValue('walk')).toEqual(WALK);
   });
 
   it('removes the walk once it ends', async () => {
@@ -306,7 +261,33 @@ describe('walk', () => {
     await saveWalk(undefined);
 
     expect(await loadWalk()).toBeUndefined();
-    expect(idb.stores.get(APP_STORE)?.has('walk')).toBe(false);
+    expect(storedKeys()).not.toContain('walk');
+  });
+
+  it('changes the stored walk, and answers what is stored then', async () => {
+    storeValue('walk', WALK);
+    const seen: (WalkState | undefined)[] = [];
+    const turned = { ...WALK, codes: [...WALK.codes].reverse() };
+
+    const answer = await updateWalk((walk) => {
+      seen.push(walk);
+      return turned;
+    });
+
+    expect(seen).toEqual([WALK]);
+    expect(answer).toEqual(turned);
+    expect(storedValue('walk')).toEqual(turned);
+  });
+
+  it('gives a change no walk when none is stored or it cannot be read, and stores none', async () => {
+    for (const value of [undefined, { ...WALK, history: 'GC0TEST' }]) {
+      storeValue('walk', value);
+
+      const answer = await updateWalk((walk) => walk);
+
+      expect(answer).toBeUndefined();
+      expect(storedValue('walk')).toBeUndefined();
+    }
   });
 
   it('reads an empty walk with no outcomes yet', async () => {
@@ -317,7 +298,7 @@ describe('walk', () => {
       outcomes: {},
       history: [],
     };
-    storeRaw('walk', fresh);
+    storeValue('walk', fresh);
 
     expect(await loadWalk()).toEqual(fresh);
   });
@@ -347,20 +328,20 @@ describe('walk', () => {
     ['no history', { ...WALK, history: undefined }],
     ['a history that is no list of codes', { ...WALK, history: [1] }],
   ])('drops a stored walk with %s', async (_shape, value) => {
-    storeRaw('walk', value);
+    storeValue('walk', value);
 
     expect(await loadWalk()).toBeUndefined();
   });
 });
 
 describe('clearAllData', () => {
-  it('removes everything this app stored, and nothing else', async () => {
+  it('removes everything this app stored, what older builds left included', async () => {
     await mergeIntoStoredCaches(IMPORT);
     await saveSettings(DEFAULT_TRAIL_SETTINGS);
     await updateLocallyFound((codes) => codes.add('GC0A'));
     await saveWalk(WALK);
     await updateIgnored((codes) => codes.add('GC0B'));
-    await savePreferences({
+    await updatePreferences({
       sort: 'nearest',
       showOtherCaches: false,
       walkingRoutes: true,
@@ -371,13 +352,12 @@ describe('clearAllData', () => {
       cacheCount: 1,
       fileNames: ['a.zip'],
     });
-    storeRaw('unrelated', 'kept');
+    // From an older build, whose pairs name codes and coordinates too.
+    storeValue('walking-distances', new Map([['a|b', 100]]));
 
     await clearAllData();
 
-    expect([...(idb.stores.get(APP_STORE)?.keys() ?? [])]).toEqual([
-      'unrelated',
-    ]);
+    expect(storedKeys()).toEqual([]);
     expect(await loadCaches()).toEqual([]);
     expect(await loadSettings()).toEqual(DEFAULT_TRAIL_SETTINGS);
     expect(await loadLocallyFound()).toEqual(new Set());
@@ -395,22 +375,22 @@ describe('ignored codes', () => {
     await updateIgnored((codes) => codes.add('GC0A'));
 
     expect(await loadIgnored()).toEqual(new Set(['GC0A']));
-    expect(stored('ignored')).toEqual(['GC0A']);
+    expect(storedValue('ignored')).toEqual(['GC0A']);
   });
 
   it('changes the stored codes, keeping what another window ignored', async () => {
-    storeRaw('ignored', ['GC0OTHER', 'GC0A', 5]);
+    storeValue('ignored', ['GC0OTHER', 'GC0A', 5]);
 
     await updateIgnored((codes) => {
       codes.delete('GC0A');
       return codes;
     });
 
-    expect(stored('ignored')).toEqual(['GC0OTHER']);
+    expect(storedValue('ignored')).toEqual(['GC0OTHER']);
   });
 
   it('keeps only the codes from a value in an unexpected shape', async () => {
-    storeRaw('ignored', [3, 'GC0A']);
+    storeValue('ignored', [3, 'GC0A']);
     expect(await loadIgnored()).toEqual(new Set(['GC0A']));
   });
 });
@@ -430,14 +410,26 @@ describe('preferences', () => {
       showOtherCaches: false,
       walkingRoutes: true,
     } as const;
-    await savePreferences(saved);
+    await updatePreferences(saved);
 
     expect(await loadPreferences()).toEqual(saved);
-    expect(stored('preferences')).toEqual(saved);
+    expect(storedValue('preferences')).toEqual(saved);
+  });
+
+  it('changes only what it is given, keeping what another window chose', async () => {
+    storeValue('preferences', { sort: 'caches', showOtherCaches: 'no' });
+
+    await updatePreferences({ walkingRoutes: true });
+
+    expect(storedValue('preferences')).toEqual({
+      sort: 'caches',
+      showOtherCaches: true,
+      walkingRoutes: true,
+    });
   });
 
   it('defaults each value it cannot read on its own', async () => {
-    storeRaw('preferences', {
+    storeValue('preferences', {
       sort: 'random',
       showOtherCaches: false,
       walkingRoutes: true,
@@ -448,7 +440,7 @@ describe('preferences', () => {
       walkingRoutes: true,
     });
 
-    storeRaw('preferences', {
+    storeValue('preferences', {
       sort: 'caches',
       showOtherCaches: 'no',
       walkingRoutes: 'yes',
@@ -459,66 +451,8 @@ describe('preferences', () => {
       walkingRoutes: false,
     });
 
-    storeRaw('preferences', ['caches']);
+    storeValue('preferences', ['caches']);
     expect(await loadPreferences()).toEqual(DEFAULT_PREFERENCES);
-  });
-});
-
-describe('walking distances', () => {
-  it('reads none before any were added, and back what was added, unroutable pairs included', async () => {
-    expect(await loadWalkingDistances()).toEqual(new Map());
-    const distances = new Map([
-      ['a|b', 120],
-      ['a|c', Infinity],
-    ]);
-    await addWalkingDistances([...distances]);
-
-    expect(await loadWalkingDistances()).toEqual(distances);
-    expect(stored('walking-distances')).toEqual(distances);
-  });
-
-  it('adds to what is kept, as another tab may have added it, a newer answer replacing an older one', async () => {
-    storeRaw(
-      'walking-distances',
-      new Map<unknown, unknown>([
-        ['a|b', 120],
-        ['a|c', 300],
-        ['a|d', 'unreadable'],
-      ]),
-    );
-    await addWalkingDistances([
-      ['a|c', 310],
-      ['b|c', Infinity],
-    ]);
-
-    expect(stored('walking-distances')).toEqual(
-      new Map([
-        ['a|b', 120],
-        ['a|c', 310],
-        ['b|c', Infinity],
-      ]),
-    );
-  });
-
-  it('keeps only readable entries from a value in an unexpected shape', async () => {
-    storeRaw(
-      'walking-distances',
-      new Map<unknown, unknown>([
-        ['a|b', 0],
-        ['a|c', -1],
-        ['a|d', '12'],
-        [7, 12],
-        ['a|e', Infinity],
-      ]),
-    );
-    expect(await loadWalkingDistances()).toEqual(
-      new Map([
-        ['a|b', 0],
-        ['a|e', Infinity],
-      ]),
-    );
-    storeRaw('walking-distances', [['a|b', 1]]);
-    expect(await loadWalkingDistances()).toEqual(new Map());
   });
 });
 
@@ -534,12 +468,27 @@ describe('the last import', () => {
     await saveImportInfo(INFO);
 
     expect(await loadImportInfo()).toEqual(INFO);
-    expect(stored('last-import')).toEqual(INFO);
+    expect(storedValue('last-import')).toEqual(INFO);
   });
 
   it('reads a count it cannot read as none', async () => {
-    storeRaw('last-import', { ...INFO, cacheCount: 'many' });
+    storeValue('last-import', { ...INFO, cacheCount: 'many' });
     expect(await loadImportInfo()).toEqual({ ...INFO, cacheCount: 0 });
+  });
+
+  it('keeps when a query was removed since, until the next import', async () => {
+    const removedAt = '2026-05-02T08:00:00Z';
+    await saveImportInfo(INFO);
+    await markQueryRemoved(removedAt);
+    expect(await loadImportInfo()).toEqual({ ...INFO, removedAt });
+
+    storeValue('last-import', { ...INFO, removedAt: 5 });
+    expect(await loadImportInfo()).toStrictEqual(INFO);
+  });
+
+  it('makes no record of a removal alone, as after another window cleared everything', async () => {
+    await markQueryRemoved('2026-05-02T08:00:00Z');
+    expect(storedValue('last-import')).toBeUndefined();
   });
 
   it.each([
@@ -547,7 +496,7 @@ describe('the last import', () => {
     ['no time', { ...INFO, at: 5 }],
     ['file names that are no list of text', { ...INFO, fileNames: 'pq.zip' }],
   ])('drops a record with %s', async (_shape, value) => {
-    storeRaw('last-import', value);
+    storeValue('last-import', value);
     expect(await loadImportInfo()).toBeUndefined();
   });
 });
@@ -560,15 +509,17 @@ describe('when storage refuses a write', () => {
     ['saveWalk', () => saveWalk(WALK)],
     ['saveWalk(undefined)', () => saveWalk(undefined)],
     ['updateIgnored', () => updateIgnored((codes) => codes)],
-    ['savePreferences', () => savePreferences(DEFAULT_PREFERENCES)],
+    ['updatePreferences', () => updatePreferences(DEFAULT_PREFERENCES)],
     ['addWalkingDistances', () => addWalkingDistances([])],
     [
       'saveImportInfo',
       () => saveImportInfo({ at: 'x', cacheCount: 0, fileNames: [] }),
     ],
+    ['markQueryRemoved', () => markQueryRemoved('x')],
     ['clearAllData', () => clearAllData()],
+    ['dropRetiredData', () => dropRetiredData()],
   ])('%s fails rather than pretending it saved', async (_name, write) => {
-    idb.refuseWrites = true;
+    memoryIdb.refuseWrites = true;
 
     await expect(write()).rejects.toThrow('full');
   });

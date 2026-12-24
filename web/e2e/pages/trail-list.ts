@@ -9,11 +9,13 @@ type TimeBudget = 'any' | 60 | 90 | 120 | 180 | 240;
 interface TrailCard {
   (): Locator;
   locators: {
-    /** "After dark": the walk, started now, ends after sunset. */
+    /** "After dark": the walk, started now in daylight, ends after sunset. */
     dark: Locator;
     distance: Locator;
     health: Locator;
     name: Locator;
+    /** The name the trail's caches share but for their numbers. */
+    series: Locator;
     summary: Locator;
   };
 }
@@ -42,6 +44,8 @@ interface TrailList {
     /** How far the walking-route check has got; absent while it is off. */
     routeStatus: Locator;
     routeAttribution: Locator;
+    /** Why "nearest" or "near me" has no effect yet. */
+    positionNotice: Locator;
     inputs: {
       search: Locator;
       sort: Locator;
@@ -59,6 +63,7 @@ function initCard(root: Locator): TrailCard {
     distance: root.getByTestId('trail-distance'),
     health: root.getByTestId('trail-health'),
     name: root.getByTestId('trail-card-name'),
+    series: root.getByTestId('trail-card-series'),
     summary: root.getByTestId('trail-card-summary'),
   };
   return Object.assign(() => root, { locators });
@@ -80,6 +85,7 @@ export function initTrailList(page: Page): TrailList {
     empty: root.getByTestId('trails-empty'),
     routeStatus: panel.getByTestId('route-status-text'),
     routeAttribution: panel.getByTestId('route-status'),
+    positionNotice: root.getByTestId('trail-location'),
     inputs: {
       search: panel.getByRole('searchbox'),
       sort: root.getByTestId('trail-sort'),

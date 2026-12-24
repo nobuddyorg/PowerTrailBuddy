@@ -88,6 +88,12 @@ describe('fieldError', () => {
     ['maxGapMeters', '300.5', 'step'],
     ['maxGapMeters', '9', 'range'],
     ['maxGapMeters', '2001', 'range'],
+    ['maxGapMeters', '2.000', undefined],
+    ['maxGapMeters', '2,000', undefined],
+    ['maxGapMeters', '300.000', 'range'],
+    ['maxGapMeters', '0.500', 'range'],
+    ['maxReturnMeters', '10.000', undefined],
+    ['maxDifficulty', '1.500', undefined],
     ['minCaches', '2', undefined],
     ['minCaches', '1', 'range'],
     ['maxWalkKilometers', '7.3', undefined],
@@ -174,6 +180,18 @@ describe('draftSettings', () => {
     });
   });
 
+  it('reads grouped thousands in a whole-number field, decimals in the others', () => {
+    const draft = toDraft(DEFAULT_TRAIL_SETTINGS, 'de');
+    draft.values.maxReturnMeters = '10.000';
+    draft.values.maxGapMeters = '1,500';
+    draft.values.walkingSpeedKmh = '1.500';
+    expect(draftSettings(draft)).toMatchObject({
+      maxReturnMeters: 10_000,
+      maxGapMeters: 1500,
+      walkingSpeedKmh: 1.5,
+    });
+  });
+
   it('stores the chosen types in one canonical order, whatever order they were ticked in', () => {
     const draft = toDraft(DEFAULT_TRAIL_SETTINGS, 'en');
     draft.cacheTypes = ['event', 'traditional', 'multi'];
@@ -217,5 +235,9 @@ describe('draftPreset', () => {
     const other = toDraft(DEFAULT_TRAIL_SETTINGS, 'en');
     other.values.minCaches = '1';
     expect(draftPreset(other)).toBe('custom');
+    const grouped = toDraft(DEFAULT_TRAIL_SETTINGS, 'de');
+    grouped.values.maxGapMeters = '200.000';
+    grouped.values.minCaches = '20';
+    expect(draftPreset(grouped)).toBe('custom');
   });
 });

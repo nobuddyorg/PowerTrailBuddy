@@ -207,6 +207,10 @@ grep -rn 'getByTestId\|getByRole\|locator(' web/e2e --include=*.spec.ts
 - The clock: `setClock(page, isoMoment)` stops `Date.now()` at that moment
   (timers keep running), for the daylight warnings; reload the page after it,
   as the app reads the time once a minute.
+- Playwright cannot press Android's Back. `pressSystemBack` (`e2e/helpers.ts`)
+  sends the close request Escape makes and keeps the key event from the page,
+  as Back sends none: only close watchers can answer it. A browser without
+  them skips those cases.
 - Downloads (`Export GPX`, `Export field notes`) are read with
   `downloadedBytes(download)`; the specs assert the file name and content.
 - The share sheet cannot be driven; `share-target.spec.ts` submits a

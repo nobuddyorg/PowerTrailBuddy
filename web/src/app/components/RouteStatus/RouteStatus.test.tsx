@@ -27,6 +27,10 @@ describe('RouteStatus', () => {
     ],
     [{ status: 'done' }, 'Distances follow real footpaths.'],
     [
+      { status: 'unsaved' },
+      "Distances follow real footpaths, but couldn't be kept in this browser; the next visit asks again.",
+    ],
+    [
       { status: 'limited' },
       'Walking routes are checked for some trails only; the rest are estimated. Reload to check more.',
     ],
@@ -40,6 +44,17 @@ describe('RouteStatus', () => {
     expect(screen.getByTestId('route-status-text').dataset.status).toBe(
       check.status,
     );
+  });
+
+  it('announces how the check ended, not every request on the way', () => {
+    const { rerender } = renderWithI18n(
+      <RouteStatus check={{ status: 'checking', remaining: 2 }} />,
+    );
+    const region = screen.getByRole('status');
+    expect(region).toBeEmptyDOMElement();
+    expect(screen.getByTestId('route-status')).not.toHaveAttribute('aria-live');
+    rerender(<RouteStatus check={{ status: 'done' }} />);
+    expect(region).toHaveTextContent('Distances follow real footpaths.');
   });
 
   it("credits the routing server and links to OpenStreetMap's fix-the-map page", () => {

@@ -182,7 +182,7 @@ describe('arrangeTrails', () => {
 });
 
 describe('healthSummary', () => {
-  it('counts DNF streaks, maintenance requests and disabled caches separately', () => {
+  it('counts DNF streaks and maintenance requests separately', () => {
     const trail = makeTrail({
       caches: [
         makeCache({ code: 'GCSU1' }),
@@ -204,13 +204,11 @@ describe('healthSummary', () => {
           code: 'GCSU4',
           recentLogs: [{ type: 'maintenance', date: '2026-05-02' }],
         }),
-        makeCache({ code: 'GCSU5', available: false }),
       ],
     });
     expect(healthSummary(trail)).toEqual({
       dnfStreak: 2,
       needsMaintenance: 1,
-      disabled: 1,
     });
   });
 
@@ -218,7 +216,6 @@ describe('healthSummary', () => {
     expect(healthSummary(makeTrail())).toEqual({
       dnfStreak: 0,
       needsMaintenance: 0,
-      disabled: 0,
     });
   });
 });

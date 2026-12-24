@@ -30,7 +30,6 @@ const doubtful = makeTrail({
       code: 'GCSUX3',
       recentLogs: [{ type: 'maintenance', date: '2026-01-02' }],
     }),
-    makeCache({ code: 'GCSUX4', available: false }),
   ],
   walkMeters: 4300,
   durationMinutes: 100,
@@ -52,7 +51,8 @@ function renderList(overrides: Partial<Parameters<typeof TrailList>[0]> = {}) {
     sort: 'rate' as const,
     timeBudget: 'any' as const,
     filters: [],
-    located: true,
+    locationStatus: 'located' as const,
+    onNeedPosition: vi.fn(),
     onSortChange: vi.fn(),
     onTimeBudgetChange: vi.fn(),
     onFiltersChange: vi.fn(),
@@ -60,8 +60,12 @@ function renderList(overrides: Partial<Parameters<typeof TrailList>[0]> = {}) {
     onOpenSettings: vi.fn(),
     ...overrides,
   };
-  renderWithI18n(<TrailList {...props} />);
-  return props;
+  const { rerender } = renderWithI18n(<TrailList {...props} />);
+  return {
+    ...props,
+    rerenderWith: (next: Partial<typeof props>) =>
+      rerender(<TrailList {...props} {...next} />),
+  };
 }
 
 // Midsummer morning where the synthetic trails are: every walk ends long before sunset.
@@ -86,14 +90,33 @@ describe('TrailList', () => {
     const [first, second] = screen.getAllByTestId('trail-card');
     expect(first).toHaveTextContent('Trail #1');
     expect(first).toHaveTextContent('8.4 caches/h');
-    expect(first).toHaveTextContent('14 caches · 4.3 km · 1 h 40 min');
+    expect(first).toHaveTextContent('13 caches · 4.3 km · 1 h 40 min');
     expect(first).toHaveTextContent('Area');
     expect(within(first).getByTestId('trail-health')).toHaveTextContent(
-      '1 with recent DNFs · 2 need maintenance · 1 disabled',
+      '1 with recent DNFs · 2 need maintenance',
     );
     expect(second).toHaveTextContent('Line');
     expect(
       within(second).queryByTestId('trail-health'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('names the series the caches of a trail share, if any', () => {
+    const mixed = makeTrail({
+      id: 'M',
+      caches: ['Bench', 'Lamp', 'Sign'].map((name) =>
+        makeCache({ name, code: name }),
+      ),
+    });
+    renderList({
+      cards: arrangeTrails([plain, mixed], { sort: 'rate', filters: [] }),
+    });
+    const [first, second] = screen.getAllByTestId('trail-card');
+    expect(within(first).getByTestId('trail-card-series')).toHaveTextContent(
+      /^Row stop$/,
+    );
+    expect(
+      within(second).queryByTestId('trail-card-series'),
     ).not.toBeInTheDocument();
   });
 
@@ -210,12 +233,43 @@ describe('TrailList', () => {
     );
   });
 
-  it('offers "nearest" and "near me" only with a known position', () => {
-    renderList({ located: false });
-    expect(
-      screen.getByRole('option', { name: 'Nearest to me' }),
-    ).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Near me' })).toBeDisabled();
+  it('leaves the mark out when every walk would be in the dark, and it tells none apart', () => {
+    for (const moment of ['2026-12-04T18:00:00Z', '2026-12-04T05:00:00Z']) {
+      vi.setSystemTime(Date.parse(moment));
+      renderList();
+      expect(screen.queryByTestId('trail-dark')).not.toBeInTheDocument();
+      cleanup();
+    }
+  });
+
+  it('keeps focus on the time when it leaves no trail, and when trails return', () => {
+    const { cards, rerenderWith } = renderList();
+    const time = screen.getByRole('combobox', { name: 'Time' });
+    time.focus();
+    fireEvent.change(time, { target: { value: '60' } });
+    rerenderWith({ cards: [], trailCount: 0, timeBudget: 60 });
+    expect(screen.getByTestId('trails-empty')).toBeInTheDocument();
+    expect(time).toHaveFocus();
+    // Back to any time, the list is still empty until the trails are found again.
+    rerenderWith({ cards: [], trailCount: 0, timeBudget: 'any' });
+    expect(time).toHaveFocus();
+    rerenderWith({ cards, timeBudget: 90 });
+    expect(screen.getAllByTestId('trail-card')).toHaveLength(2);
+    expect(time).toHaveFocus();
+  });
+
+  it('announces the count from one region, whatever the time and the filters leave', () => {
+    const { cards, rerenderWith } = renderList({ pending: true });
+    const count = within(screen.getByRole('heading')).getByRole('status');
+    // "Updating…" stays outside, or every change would be read twice.
+    expect(count).toHaveTextContent(/^2 trails$/);
+    rerenderWith({ cards: cards.slice(1), filters: ['short'] });
+    expect(count).toHaveTextContent('1 of 2 trails');
+    rerenderWith({ cards: [], trailCount: 1, filters: ['short'] });
+    expect(count).toHaveTextContent('0 of 1 trail');
+    rerenderWith({ cards: [], trailCount: 0 });
+    expect(count).toHaveTextContent('0 trails');
+    expect(count).toBeInTheDocument();
   });
 
   it('says when the filters leave nothing', () => {

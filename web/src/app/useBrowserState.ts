@@ -51,11 +51,26 @@ export function useApplePlatform(): boolean {
   );
 }
 
-/** The current time in milliseconds, refreshed every `intervalMs` while active. */
+// WebKit's own property, not in the DOM typings; Safari on a Mac, which has no Home Screen, reports it too.
+const isUninstalledHomeScreenApp = () =>
+  (navigator as { standalone?: boolean }).standalone === false &&
+  navigator.maxTouchPoints > 0;
+
+/** Whether this is a browser tab on an iPhone or iPad, where only the Home Screen spares the app's data; the prerender assumes not. */
+export function useHomeScreenHint(): boolean {
+  return useSyncExternalStore(
+    subscribeNever,
+    isUninstalledHomeScreenApp,
+    () => false,
+  );
+}
+
+/** The current time in milliseconds, refreshed every `intervalMs` while active, and at once when active again. */
 export function useNow(intervalMs: number, active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!active) return;
+    // The clean-up runs as it turns active again: until the first tick the old time would stand.
+    if (!active) return () => setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), intervalMs);
     return () => window.clearInterval(timer);
   }, [intervalMs, active]);

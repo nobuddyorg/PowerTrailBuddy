@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { distanceMeters } from './geo';
 import { makeCache } from './trails.test-support';
 import {
   BARRIER_FACTOR,
+  isPairAmong,
   isWalkableGap,
   legMetersFor,
   NO_WALKING_DISTANCES,
@@ -26,7 +27,44 @@ describe('pairKey', () => {
 
   it('changes when a cache moves, so a moved cache is routed again', () => {
     const moved = { ...there, latitude: 48.0011 };
-    expect(pairKey(here, moved)).not.toBe(pairKey(here, there));
+    expect(pairKey(here, moved)).toBe(
+      'GCAAA1@48.000000,11.000000|GCAAA2@48.001100,11.000000',
+    );
+  });
+
+  it('is the same for an equal copy of a cache', () => {
+    expect(pairKey(here, { ...there })).toBe(pairKey(here, there));
+  });
+
+  it('writes the coordinates of one cache out only once, however many pairs it is in', () => {
+    const latitude = vi.fn(() => 48.002);
+    const read = Object.defineProperty({ ...there }, 'latitude', {
+      get: latitude,
+    });
+    pairKey(here, read);
+    pairKey(read, there);
+    expect(latitude).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('isPairAmong', () => {
+  const elsewhere = makeCache({ code: 'GCAAA3', latitude: 49, longitude: 11 });
+
+  it('takes a pair of the caches, either way round', () => {
+    const isKept = isPairAmong([elsewhere, there, here]);
+    expect(isKept(pairKey(here, there))).toBe(true);
+    expect(isKept(pairKey(elsewhere, here))).toBe(true);
+  });
+
+  it('leaves out a pair with one cache or both missing', () => {
+    expect(isPairAmong([here, elsewhere])(pairKey(here, there))).toBe(false);
+    expect(isPairAmong([there, elsewhere])(pairKey(here, there))).toBe(false);
+    expect(isPairAmong([elsewhere])(pairKey(here, there))).toBe(false);
+  });
+
+  it('leaves out a pair from where a cache lay before it moved', () => {
+    const moved = { ...there, latitude: 48.0011 };
+    expect(isPairAmong([here, moved])(pairKey(here, there))).toBe(false);
   });
 });
 

@@ -3,7 +3,7 @@
 import { useI18n } from '../../i18n/useI18n';
 import { formatRating } from '../../lib/format/format';
 import type { Geocache } from '../../lib/geocache/types';
-import { cacheTypeLabel } from '../labels';
+import { cacheTypeLabel, containerLabel } from '../labels';
 
 /** Type, difficulty and terrain, size and owner on one wrapping line. */
 export function CacheFacts({ cache }: { cache: Geocache }) {
@@ -14,7 +14,7 @@ export function CacheFacts({ cache }: { cache: Geocache }) {
       difficulty: formatRating(cache.difficulty, locale),
       terrain: formatRating(cache.terrain, locale),
     }),
-    t('cache.size', { size: cache.container }),
+    t('cache.size', { size: containerLabel(t, cache.container) }),
     ...(cache.placedBy ? [t('cache.placedBy', { owner: cache.placedBy })] : []),
   ];
   return (

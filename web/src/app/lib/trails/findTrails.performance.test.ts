@@ -44,31 +44,44 @@ describe('findTrails at the largest realistic import', () => {
 });
 
 describe('findTrails at the largest import accepted', () => {
-  it(`handles ${MAX_IMPORT_CACHES.toLocaleString('en')} caches in one dense group within the start-up budget`, () => {
-    // About 120 m apart in a square, so nearly all link into one group: the worst case for ordering.
-    const random = randomSequence(34);
-    const sideMeters = Math.sqrt(MAX_IMPORT_CACHES) * 120;
-    const eastDegreesPerMeter =
-      DEGREES_PER_METER / Math.cos((47 * Math.PI) / 180);
-    const caches = Array.from({ length: MAX_IMPORT_CACHES }, (_, index) =>
-      makeCache({
-        code: `GCD${index}`,
-        latitude: 47 + random() * sideMeters * DEGREES_PER_METER,
-        longitude: 8 + random() * sideMeters * eastDegreesPerMeter,
-      }),
-    );
+  // About 120 m apart in a square, so nearly all link into one group: the worst case for ordering.
+  const random = randomSequence(34);
+  const sideMeters = Math.sqrt(MAX_IMPORT_CACHES) * 120;
+  const eastDegreesPerMeter =
+    DEGREES_PER_METER / Math.cos((47 * Math.PI) / 180);
+  const dense = Array.from({ length: MAX_IMPORT_CACHES }, (_, index) =>
+    makeCache({
+      code: `GCD${index}`,
+      latitude: 47 + random() * sideMeters * DEGREES_PER_METER,
+      longitude: 8 + random() * sideMeters * eastDegreesPerMeter,
+    }),
+  );
 
-    const started = performance.now();
-    const found = findTrails(caches, {
-      settings: DEFAULT_TRAIL_SETTINGS,
-      locallyFound: new Set(),
-    });
-    const elapsed = performance.now() - started;
+  it('spreads them all over different places', () => {
+    const places = dense.map((cache) => `${cache.latitude},${cache.longitude}`);
+    expect(new Set(places).size).toBe(MAX_IMPORT_CACHES);
+  });
 
-    expect(found.length).toBeGreaterThan(100);
-    // Measured 0.8 s in Node, 6 s under coverage; the bound catches all-pairs work returning, not jitter.
-    expect(elapsed).toBeLessThan(20_000);
-  }, 60_000);
+  it.each([
+    // Measured 0.8 s in Node, 4 s under coverage; the bounds catch all-pairs work returning, not jitter.
+    { trails: 'open walks', loopsOnly: false },
+    // Measured 1.5 s in Node, 7 s under coverage: every walk is improved once more as a round trip.
+    { trails: 'round trips', loopsOnly: true },
+  ])(
+    `handles ${MAX_IMPORT_CACHES.toLocaleString('en')} caches in one dense group within the start-up budget, as $trails`,
+    ({ loopsOnly }) => {
+      const started = performance.now();
+      const found = findTrails(dense, {
+        settings: { ...DEFAULT_TRAIL_SETTINGS, loopsOnly },
+        locallyFound: new Set(),
+      });
+      const elapsed = performance.now() - started;
+
+      expect(found.length).toBeGreaterThan(100);
+      expect(elapsed).toBeLessThan(20_000);
+    },
+    60_000,
+  );
 
   it('orders a long trail by its routed legs within a generous bound', () => {
     const chain = meanderingTrail('GCLONG', {

@@ -45,6 +45,8 @@ interface Settings {
       reset: Locator;
     };
     cacheType(type: string): Locator;
+    /** How to add the app to the Home Screen; only in a tab on an iPhone or iPad. */
+    homeScreenHint: Locator;
     ignoredCaches: Locator;
     field(name: SettingField): Locator;
   };
@@ -64,6 +66,7 @@ export function initSettings(page: Page): Settings {
       reset: root.getByTestId('settings-reset'),
     },
     cacheType: (type: string) => root.getByTestId(`cache-type-${type}`),
+    homeScreenHint: root.getByTestId('home-screen-hint'),
     ignoredCaches: root.getByTestId('ignored-cache'),
     field: (name: SettingField) => root.getByTestId(`setting-${name}`),
     loopsOnly: root.getByTestId('setting-loopsOnly'),
@@ -97,6 +100,8 @@ export function initSettings(page: Page): Settings {
     forgetLocallyFound: async () => {
       const button = root.getByTestId('reset-locally-found');
       await button.click();
+      // Answers the confirmation too, as the action that starts it.
+      await root.getByTestId('confirm-accept').click();
       await expect(button).toBeDisabled();
     },
     install: async () => {

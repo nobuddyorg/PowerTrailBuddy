@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   formatDistance,
@@ -122,5 +122,36 @@ describe('formatRate', () => {
     [1234.5, 'de', '1.234,5'],
   ])('writes %s in %s as "%s"', (rate, locale, expected) => {
     expect(formatRate(rate, locale)).toBe(expected);
+  });
+});
+
+describe('the number formats behind them', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keep locales and decimals apart, whatever was formatted before', () => {
+    const inEach = (locale: string) => [
+      formatDistance(850, locale),
+      formatRating(1.5, locale),
+      formatRate(2, locale),
+      formatRating(2, locale),
+      formatDistance(1500, locale),
+    ];
+    const german = ['850 m', '1,5', '2,0', '2', '1,5 km'];
+    const english = ['850 m', '1.5', '2.0', '2', '1.5 km'];
+    const expected = (texts: string[]) =>
+      texts.map((text) => text.replace(' ', NBSP));
+    expect(inEach('de')).toEqual(expected(german));
+    expect(inEach('en')).toEqual(expected(english));
+    expect(inEach('de')).toEqual(expected(german));
+  });
+
+  it('are built once per locale and number of decimals', () => {
+    const build = vi.spyOn(Intl, 'NumberFormat');
+    // A locale no other test uses, as the formats outlive a test.
+    const inFrench = () => [formatRate(1.25, 'fr'), formatRating(1.5, 'fr')];
+    const first = inFrench();
+    expect(build).toHaveBeenCalledTimes(2);
+    expect(inFrench()).toEqual(first);
+    expect(build).toHaveBeenCalledTimes(2);
   });
 });

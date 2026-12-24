@@ -1,3 +1,4 @@
+import { compareCodes } from '../trails/compareCodes';
 import type { RecentLog, RecentLogType } from './types';
 
 export const MAX_RECENT_LOGS = 5;
@@ -27,14 +28,26 @@ function logTypeOf(text: string): RecentLogType {
   return LOG_TYPES.get(key) ?? 'other';
 }
 
-/** The newest logs first, at most five; a log without a readable date is dropped. */
+/** The day a date-time names; undefined for one no calendar has, such as 0000-00-00 or 2001-02-30, which no formatter can show. */
+function calendarDayOf(text: string): string | undefined {
+  const match = ISO_DATE.exec(text.trim());
+  if (!match) return undefined;
+  const [, date] = match;
+  const time = Date.parse(`${date}T00:00:00Z`);
+  // V8 rolls 30 February over to March, so the day has to survive the round trip.
+  const isDay =
+    !Number.isNaN(time) && new Date(time).toISOString().startsWith(date);
+  return isDay ? date : undefined;
+}
+
+/** The newest logs first, at most five; a log without a readable, possible date is dropped. */
 export function recentLogsOf(entries: readonly LogEntry[]): RecentLog[] {
   const logs: RecentLog[] = [];
   for (const entry of entries) {
-    const date = ISO_DATE.exec(entry.date.trim())?.[1];
+    const date = calendarDayOf(entry.date);
     if (date !== undefined) logs.push({ type: logTypeOf(entry.type), date });
   }
   // Stable: logs of the same day keep the file's order, which exporters write newest first.
-  logs.sort((a, b) => b.date.localeCompare(a.date));
+  logs.sort((a, b) => compareCodes(b.date, a.date));
   return logs.slice(0, MAX_RECENT_LOGS);
 }

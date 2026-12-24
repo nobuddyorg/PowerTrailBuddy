@@ -1,3 +1,6 @@
+// A browser may read the blob some time after the click, as while it asks whether to save.
+const REVOKE_DELAY_MS = 40_000;
+
 /** Hands the browser a file to save under `name`; nothing leaves the device. */
 export function downloadFile({
   name,
@@ -16,6 +19,5 @@ export function downloadFile({
   document.body.append(link);
   link.click();
   link.remove();
-  // Revoked after the click has been handled, or some browsers save nothing.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
 }

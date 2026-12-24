@@ -69,6 +69,57 @@ test.describe('the trail list', () => {
     await expect(trails.locators.cards).toHaveCount(1);
   });
 
+  test('asks for the position when "near me" needs it', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await placeDevice(context, offset(0, -9000));
+    const trails = on(page).trails;
+
+    await trails.do.toggleFilter('near');
+
+    await expect(trails.locators.count).toHaveText('1 of 2 trails');
+    await expect(trails.card(0).locators.distance).toHaveText('9.0 km away');
+    await expect(trails.locators.positionNotice).toBeEmpty();
+  });
+
+  test('says why "near me" has no effect when location is blocked', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await denyLocation(context);
+    const trails = on(page).trails;
+
+    await trails.do.toggleFilter('near');
+
+    await expect(trails.locators.positionNotice).toContainText(
+      'Location access is blocked',
+    );
+    await expect(trails.locators.cards).toHaveCount(2);
+  });
+
+  test('keeps the keyboard on the time when none fits it', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.settings.do.open();
+    // Searching this long, not even half of the 14 caches fits an hour.
+    await app.settings.do.change({ minCaches: '14', minutesPerCache: '8' });
+    await app.settings.do.apply();
+    await app.trails.locators.inputs.time.focus();
+
+    await app.trails.do.chooseTime(60);
+    await expect(app.trails.locators.count).toHaveText('0 trails');
+    await expect(app.trails.locators.inputs.time).toBeFocused();
+
+    await app.trails.do.chooseTime('any');
+    await expect(app.trails.locators.count).toHaveText('1 trail');
+    await expect(app.trails.locators.inputs.time).toBeFocused();
+  });
+
   test('cuts the trails to the time the user has', async ({ on, page }) => {
     const trails = on(page).trails;
     await expect(trails.locators.cards).toHaveCount(2);
@@ -78,10 +129,12 @@ test.describe('the trail list', () => {
     await expect(trails.locators.cards).toHaveCount(2);
     await expect(trails.card(1).locators.summary).toContainText('10 caches');
 
-    // In an hour no walk of it holds the 10 caches a trail needs; the quick trail's 56 minutes still fit.
+    // In an hour no walk of it holds the 10 caches a trail needs, so it is offered in two pieces; the quick trail's 56 minutes still fit.
     await trails.do.chooseTime(60);
-    await expect(trails.locators.cards).toHaveCount(1);
+    await expect(trails.locators.cards).toHaveCount(3);
     await expect(trails.card(0).locators.summary).toContainText('11 caches');
+    await expect(trails.card(1).locators.summary).toContainText('7 caches');
+    await expect(trails.card(2).locators.summary).toContainText('7 caches');
 
     await trails.do.chooseTime('any');
     await expect(trails.card(1).locators.summary).toContainText('14 caches');
@@ -178,7 +231,7 @@ test.describe('a trail', () => {
 
     const download = await app.trail.do.exportGpx();
 
-    expect(download.suggestedFilename()).toBe('powertrail-1.gpx');
+    expect(download.suggestedFilename()).toBe('powertrail-GCE2B01-11.gpx');
     const gpx = (await downloadedBytes(download)).toString('utf8');
     expect(gpx).toContain('<gpx');
     expect(gpx).toContain('<name>PKE2B01</name>');
@@ -366,7 +419,8 @@ test.describe('changing your mind about a cache', () => {
 
     await app.settings.do.open();
     await app.settings.do.forgetLocallyFound();
-    await app.settings.do.close();
+    // The button that opened the confirmation is disabled now; Escape still reaches the dialog.
+    await app.settings.do.dismissWithEscape();
 
     await expect(app.trails.card(0).locators.summary).toContainText(
       '11 caches',
@@ -459,13 +513,9 @@ test.describe('the locate button', () => {
     await denyLocation(context);
     const app = on(page);
 
-    // The first press asks; once the refusal is in, a press explains it instead.
-    await expect(async () => {
-      await app.map.do.locate();
-      await expect(app.toast()).toContainText('Location access is blocked', {
-        timeout: 1_000,
-      });
-    }).toPass();
+    await app.map.do.locate();
+
+    await expect(app.toast()).toContainText('Location access is blocked');
   });
 });
 

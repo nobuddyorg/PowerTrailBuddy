@@ -35,6 +35,7 @@ export function MapControls({
       </button>
       <button
         type="button"
+        data-testid="toggle-other-caches"
         aria-pressed={showOtherCaches}
         aria-label={t('map.otherCaches')}
         onClick={onToggleOtherCaches}

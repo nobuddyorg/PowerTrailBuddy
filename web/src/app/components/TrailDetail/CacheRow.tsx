@@ -10,6 +10,7 @@ import { CacheLinks } from '../CacheDetails/CacheLinks';
 import { HealthBadge } from '../CacheDetails/HealthBadge';
 import { MarkButtons } from '../CacheDetails/MarkButtons';
 import { Icon } from '../Icon';
+import { containerLabel } from '../labels';
 import { viewKey } from '../MainView/usePanel';
 import { buttonClasses } from '../ui/classes';
 
@@ -55,7 +56,7 @@ export function CacheRow({ cache, position, onOpenCache }: CacheRowProps) {
               difficulty: formatRating(cache.difficulty, locale),
               terrain: formatRating(cache.terrain, locale),
             })}{' '}
-            · {cache.container}
+            · {containerLabel(t, cache.container)}
           </span>
         </span>
         {doubtful && (

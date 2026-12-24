@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Geocache } from '../geocache/types';
-import { orderedGroups } from '../trails/findTrails';
+import { linkedGroups } from '../trails/findTrails';
 import { distanceMeters } from '../trails/geo';
 import { DEGREES_PER_METER, makeCache } from '../trails/trails.test-support';
 import { DEFAULT_TRAIL_SETTINGS } from '../trails/types';
 import { pairKey } from '../trails/walkingDistances';
 import { routingBatches } from './planRouting';
-import { MAX_REQUESTS } from './requestPolicy';
 
 const SPACING_METERS = 150;
 const RIVER_METERS = 100;
@@ -61,7 +60,7 @@ function routeUntilDone(caches: readonly Geocache[]) {
     requests++;
     for (const [key, meters] of routed(next)) distances.set(key, meters);
   }
-  const { groups } = orderedGroups(caches, {
+  const groups = linkedGroups(caches, {
     settings,
     locallyFound: new Set(),
     walkingDistances: distances,
@@ -98,7 +97,7 @@ describe('routingBatches across a river with no bridge nearby', () => {
     ]);
     for (const group of groups)
       expect(new Set(group.map(northOfRiver)).size).toBe(1);
-    expect(requests).toBeLessThanOrEqual(MAX_REQUESTS);
+    expect(requests).toBeLessThanOrEqual(5);
   });
 });
 
@@ -123,7 +122,7 @@ function detourOf(key: string): number {
 }
 
 describe('routingBatches while answers reorder the walk', () => {
-  it('keeps its windows in place, so no answer makes it ask for a window again', () => {
+  it('asks again for nothing it knows, though every answer changes the order', () => {
     const caches = grid(6, 20);
     const distances = new Map<string, number>();
     let requests = 0;
@@ -142,7 +141,7 @@ describe('routingBatches while answers reorder the walk', () => {
         }),
       );
     }
-    // Windows cut from the routed order moved with every answer and asked 14 times.
-    expect(requests).toBeLessThanOrEqual(6);
+    // Requests cut along the routed order moved with every answer and asked 14 times.
+    expect(requests).toBeLessThanOrEqual(5);
   });
 });

@@ -67,6 +67,13 @@ describe('recentLogsOf: dates', () => {
     ['2001-02-033', undefined],
     ['abcd-ef-gh', undefined],
     ['03.02.2001', undefined],
+    ['0000-00-00', undefined],
+    ['0000-00-00T00:00:00', undefined],
+    ['9999-99-99', undefined],
+    ['2001-13-01', undefined],
+    ['2001-02-30', undefined],
+    ['2001-02-29', undefined],
+    ['2004-02-29', '2004-02-29'],
   ];
   for (const [text, date] of dates) {
     it(`reads the date ${JSON.stringify(text)} as ${String(date)}`, () => {

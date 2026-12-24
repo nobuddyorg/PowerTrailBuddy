@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { WalkState } from '../../lib/walk/walk';
 import { makeCache, makeCaches, makeTrail } from '../fixtures.test-support';
 import {
+  overviewBackground,
   overviewContent,
   trailColor,
   TRAIL_COLORS,
+  walkBackground,
   walkContent,
 } from './content';
 
@@ -27,9 +29,17 @@ const overview = (
     trails: [first, second],
     selectedTrailId: '',
     focusCode: '',
+    ...overrides,
+  });
+
+const background = (
+  overrides: Partial<Parameters<typeof overviewBackground>[0]> = {},
+) =>
+  overviewBackground({
+    caches: [...first.caches, loner, ...second.caches],
+    trails: [first, second],
     locallyFound: new Set(),
     ignored: new Set(),
-    showOtherCaches: true,
     ...overrides,
   });
 
@@ -86,7 +96,6 @@ describe('overviewContent', () => {
       ['B', 'selected'],
     ]);
     expect(markers.map(({ code, tone }) => [code, tone])).toEqual([
-      ['GCSUL', 'other'],
       ['GCSUA1', 'faded'],
       ['GCSUA2', 'faded'],
       ['GCSUA3', 'faded'],
@@ -103,85 +112,17 @@ describe('overviewContent', () => {
     expect(content.parking).toEqual([]);
   });
 
-  it('labels a marker with code and name as given, markup and all', () => {
-    const [marker] = overview({ trails: [], caches: [loner] }).markers;
-    expect(marker).toEqual({
-      code: 'GCSUL',
-      latitude: loner.latitude,
-      longitude: loner.longitude,
-      tone: 'other',
-      color: '',
-      warning: false,
-      label: 'GCSUL · <b>Loner</b>',
-    });
+  it('marks no way ahead, which only a walk has', () => {
+    expect(overview({ selectedTrailId: 'A' }).wayAhead).toEqual([]);
   });
 
-  it('dims caches outside the trails by status: found, disabled, archived, ignored', () => {
-    const caches = [
-      makeCache({ code: 'GCSU1', found: true }),
-      makeCache({ code: 'GCSU2' }),
-      makeCache({ code: 'GCSU3', available: false }),
-      makeCache({ code: 'GCSU4', archived: true }),
-      makeCache({ code: 'GCSU5' }),
-      makeCache({ code: 'GCSU6' }),
-    ];
-    const { markers } = overview({
-      trails: [],
-      caches,
-      locallyFound: new Set(['GCSU2']),
-      ignored: new Set(['GCSU5']),
-    });
-    expect(markers.map(({ tone }) => tone)).toEqual([
-      'found',
-      'found',
-      'disabled',
-      'disabled',
-      'disabled',
-      'other',
-    ]);
-  });
-
-  it('rings a cache with a DNF streak or a maintenance request', () => {
-    const doubtful = [
-      makeCache({
-        code: 'GCSU1',
-        recentLogs: [
-          { type: 'dnf', date: '2026-01-02' },
-          { type: 'dnf', date: '2026-01-01' },
-        ],
-      }),
-      makeCache({
-        code: 'GCSU2',
-        recentLogs: [{ type: 'maintenance', date: '2026-01-02' }],
-      }),
-      makeCache({
-        code: 'GCSU3',
-        recentLogs: [{ type: 'dnf', date: '2026-01-02' }],
-      }),
-      makeCache({ code: 'GCSU4', available: false }),
-    ];
-    expect(
-      overview({ trails: [], caches: doubtful }).markers.map(
-        ({ warning }) => warning,
-      ),
-    ).toEqual([true, true, false, false]);
-  });
-
-  it('leaves out the caches outside the trails when asked to', () => {
-    const { markers } = overview({ showOtherCaches: false });
-    expect(markers.map(({ code }) => code)).not.toContain('GCSUL');
-    expect(markers).toHaveLength(5);
-  });
-
-  it('draws a picked cache last, as the highlight, even a hidden one', () => {
+  it('draws a picked cache last, as the highlight, even one on no trail', () => {
     const { markers } = overview({ focusCode: 'GCSUA2', selectedTrailId: 'B' });
     expect(markers.at(-1)).toMatchObject({ code: 'GCSUA2', tone: 'target' });
     expect(markers.filter(({ code }) => code === 'GCSUA2')).toHaveLength(1);
-    const hidden = overview({
-      focusCode: 'GCSUL',
-      showOtherCaches: false,
-    }).markers;
-    expect(hidden.at(-1)).toMatchObject({ code: 'GCSUL', tone: 'target' });
+    const loose = overview({ focusCode: 'GCSUL' }).markers;
+    expect(loose.at(-1)).toMatchObject({ code: 'GCSUL', tone: 'target' });
+    expect(loose).toHaveLength(6);
   });
 
   it('shows each parking spot once, however many caches share it', () => {
@@ -218,6 +159,91 @@ describe('overviewContent', () => {
   });
 });
 
+describe('overviewBackground', () => {
+  it('holds the caches on no trail, and only those', () => {
+    expect(background().map(({ code }) => code)).toEqual(['GCSUL']);
+  });
+
+  it('labels a marker with code and name as given, markup and all', () => {
+    const [marker] = background({ trails: [], caches: [loner] });
+    expect(marker).toEqual({
+      code: 'GCSUL',
+      latitude: loner.latitude,
+      longitude: loner.longitude,
+      tone: 'other',
+      color: '',
+      warning: false,
+      label: 'GCSUL · <b>Loner</b>',
+    });
+  });
+
+  it('dims caches outside the trails by status: found, disabled, archived, ignored', () => {
+    const caches = [
+      makeCache({ code: 'GCSU1', found: true }),
+      makeCache({ code: 'GCSU2' }),
+      makeCache({ code: 'GCSU3', available: false }),
+      makeCache({ code: 'GCSU4', archived: true }),
+      makeCache({ code: 'GCSU5' }),
+      makeCache({ code: 'GCSU6' }),
+    ];
+    const markers = background({
+      trails: [],
+      caches,
+      locallyFound: new Set(['GCSU2']),
+      ignored: new Set(['GCSU5']),
+    });
+    expect(markers.map(({ tone }) => tone)).toEqual([
+      'logged',
+      'logged',
+      'disabled',
+      'disabled',
+      'disabled',
+      'other',
+    ]);
+  });
+
+  it('rings a cache with a DNF streak or a maintenance request', () => {
+    const doubtful = [
+      makeCache({
+        code: 'GCSU1',
+        recentLogs: [
+          { type: 'dnf', date: '2026-01-02' },
+          { type: 'dnf', date: '2026-01-01' },
+        ],
+      }),
+      makeCache({
+        code: 'GCSU2',
+        recentLogs: [{ type: 'maintenance', date: '2026-01-02' }],
+      }),
+      makeCache({
+        code: 'GCSU3',
+        recentLogs: [{ type: 'dnf', date: '2026-01-02' }],
+      }),
+      makeCache({ code: 'GCSU4', available: false }),
+    ];
+    expect(
+      background({ trails: [], caches: doubtful }).map(
+        ({ warning }) => warning,
+      ),
+    ).toEqual([true, true, false, false]);
+  });
+});
+
+describe('walkBackground', () => {
+  it('dims every cache outside the walk alike', () => {
+    const walked = makeCache({ code: 'GCSUW1' });
+    const found = makeCache({ code: 'GCSUO', found: true });
+    expect(
+      walkBackground([walked, found, loner], new Set(['GCSUW1'])).map(
+        ({ code, tone }) => [code, tone],
+      ),
+    ).toEqual([
+      ['GCSUO', 'other'],
+      ['GCSUL', 'other'],
+    ]);
+  });
+});
+
 describe('walkContent', () => {
   const caches = makeCaches(5, 'GCSUW').map((cache, index) => ({
     ...cache,
@@ -238,7 +264,6 @@ describe('walkContent', () => {
   it('settles done caches by outcome and draws the target last', () => {
     const { markers, badges, parking } = walkContent({
       caches,
-      otherCaches: [],
       walk,
       targetCode: 'GCSUW4',
     });
@@ -253,15 +278,20 @@ describe('walkContent', () => {
     expect(parking).toEqual([{ latitude: 47.4, longitude: 9.4 }]);
   });
 
-  it('draws the route, and a guide line from the walker to the target', () => {
-    const position = { latitude: 47.49, longitude: 9.49 };
-    const { lines } = walkContent({
-      caches,
-      otherCaches: [],
-      walk,
-      targetCode: 'GCSUW4',
-      position,
-    });
+  it.each([
+    ['GCSUW1', ['GCSUW1', 'GCSUW2', 'GCSUW3', 'GCSUW4', 'GCSUW5']],
+    ['GCSUW2', ['GCSUW1', 'GCSUW2', 'GCSUW3', 'GCSUW4', 'GCSUW5']],
+    ['GCSUW4', ['GCSUW3', 'GCSUW4', 'GCSUW5']],
+    ['', []],
+  ])('has the way ahead start before the target %s', (targetCode, codes) => {
+    const { wayAhead } = walkContent({ caches, walk, targetCode });
+    expect(wayAhead).toEqual(
+      caches.filter((cache) => codes.includes(cache.code)),
+    );
+  });
+
+  it('draws the route', () => {
+    const { lines } = walkContent({ caches, walk, targetCode: 'GCSUW4' });
     expect(lines).toEqual([
       {
         key: 'walk',
@@ -270,41 +300,6 @@ describe('walkContent', () => {
         points: caches,
         trailId: '',
       },
-      {
-        key: 'guide',
-        tone: 'guide',
-        color: '',
-        points: [position, caches[3]],
-        trailId: '',
-      },
     ]);
-  });
-
-  it('draws the caches outside the walk dimmed, underneath', () => {
-    const other = makeCache({ code: 'GCSUO' });
-    const { markers } = walkContent({
-      caches,
-      otherCaches: [other],
-      walk,
-      targetCode: 'GCSUW4',
-    });
-    expect(markers[0]).toMatchObject({ code: 'GCSUO', tone: 'other' });
-    expect(markers).toHaveLength(6);
-  });
-
-  it('has no guide line without a position or a target', () => {
-    expect(
-      walkContent({ caches, otherCaches: [], walk, targetCode: 'GCSUW4' })
-        .lines,
-    ).toHaveLength(1);
-    expect(
-      walkContent({
-        caches,
-        otherCaches: [],
-        walk,
-        targetCode: '',
-        position: { latitude: 1, longitude: 1 },
-      }).lines,
-    ).toHaveLength(1);
   });
 });

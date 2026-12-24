@@ -1,12 +1,15 @@
 'use client';
 
+import { useMemo } from 'react';
+
 import { useI18n } from '../../i18n/useI18n';
 import {
   formatDistance,
   formatDuration,
   formatRate,
 } from '../../lib/format/format';
-import { walkLight, walksInDark } from '../../lib/ui-logic/daylight';
+import { walkLight } from '../../lib/ui-logic/daylight';
+import { seriesName } from '../../lib/ui-logic/seriesName';
 import {
   healthSummary,
   type TrailCard as Card,
@@ -18,16 +21,13 @@ import { trailColor } from '../Map/content';
 /** The doubtful caches of a trail in a few words; nothing for a trail without any. */
 function HealthLine({ card }: { card: Card }) {
   const { tCount } = useI18n();
-  const { dnfStreak, needsMaintenance, disabled } = healthSummary(card.trail);
+  const { dnfStreak, needsMaintenance } = healthSummary(card.trail);
   const parts = [
     ...(dnfStreak > 0
       ? [tCount('trails.health.dnf', { count: dnfStreak })]
       : []),
     ...(needsMaintenance > 0
       ? [tCount('trails.health.maintenance', { count: needsMaintenance })]
-      : []),
-    ...(disabled > 0
-      ? [tCount('trails.health.disabled', { count: disabled })]
       : []),
   ];
   if (parts.length === 0) return null;
@@ -42,7 +42,7 @@ function HealthLine({ card }: { card: Card }) {
   );
 }
 
-/** One ranked trail: how many caches, how far, how long, how fast, how far away, and whether it ends in the dark if started `now`. */
+/** One ranked trail: the series it belongs to, how many caches, how far, how long, how fast, how far away, and whether it runs past sunset if started `now` in daylight. */
 export function TrailCard({
   card,
   now,
@@ -54,13 +54,12 @@ export function TrailCard({
 }) {
   const { t, tCount, locale } = useI18n();
   const { trail, rank, distanceMeters } = card;
-  const inDark = walksInDark(
-    walkLight({
-      startMs: now,
-      minutes: trail.durationMinutes,
-      place: trail.center,
-    }),
-  );
+  const series = useMemo(() => seriesName(trail.caches), [trail]);
+  const light = walkLight({
+    startMs: now,
+    minutes: trail.durationMinutes,
+    place: trail.center,
+  });
   return (
     <button
       type="button"
@@ -87,6 +86,14 @@ export function TrailCard({
             })}
           </span>
         </span>
+        {series && (
+          <span
+            data-testid="trail-card-series"
+            className="block truncate text-sm"
+          >
+            {series}
+          </span>
+        )}
         <span
           data-testid="trail-card-summary"
           className="block text-sm text-muted-foreground"
@@ -114,7 +121,7 @@ export function TrailCard({
               })}
             </span>
           )}
-          {inDark && (
+          {light.kind === 'ends-after-sunset' && (
             <span
               data-testid="trail-dark"
               className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-medium"

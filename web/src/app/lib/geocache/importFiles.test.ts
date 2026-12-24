@@ -109,16 +109,47 @@ describe('importFiles: choosing the format', () => {
     });
   }
 
-  it('reads a .gpx file by its extension even when it holds an archive', async () => {
+  for (const name of ['pq.gpx', 'pq.gpx.xml', 'pq.xml', 'pq.gpx.txt']) {
+    it(`reads the archive in ${name}, whatever its name says`, async () => {
+      const file = await zipFile({ 'a.gpx': gpx }, name);
+      expect(await reportOf(file)).toEqual({ name, cacheCount: 3 });
+    });
+  }
+
+  for (const name of ['pq.zip', 'pq.gpx.xml', 'pq.XML', 'pq.gpx.txt']) {
+    it(`reads the GPX document in ${name}, whatever its name says`, async () => {
+      expect(await reportOf(fileOf(gpx, name))).toEqual({
+        name,
+        cacheCount: 3,
+      });
+    });
+  }
+
+  it('looks for an archive behind other bytes only in a file named .zip', async () => {
     const zip = await buildZip({ 'a.gpx': gpx });
-    expect(await errorOf(fileOf(zip, 'caches.gpx'))).toBe('unreadable');
+    const shifted = Uint8Array.of(0, ...zip);
+    expect(await reportOf(fileOf(shifted, 'pq.zip'))).toEqual({
+      name: 'pq.zip',
+      cacheCount: 3,
+    });
+    expect(await errorOf(fileOf(shifted, 'pq.gpx'))).toBe('unreadable');
   });
 
-  it('reads a .zip file by its extension even when it holds GPX', async () => {
-    expect(await errorOf(fileOf(gpx, 'caches.zip'))).toBe('unreadable');
-  });
+  const otherContent: [string, string, string][] = [
+    ['pq.zip', 'nonsense', 'unreadable'],
+    ['pq.gpx', 'nonsense', 'unreadable'],
+    ['notes.txt', 'nonsense', 'unsupported'],
+    ['notes.xml', 'nonsense', 'unsupported'],
+    ['feed.xml', '<rss/>', 'unsupported'],
+    ['pq.gpx.xml', '<gpx><wpt>', 'unreadable'],
+  ];
+  for (const [name, content, error] of otherContent) {
+    it(`refuses ${name} holding ${content} as ${error}`, async () => {
+      expect(await errorOf(fileOf(content, name))).toBe(error);
+    });
+  }
 
-  for (const name of ['caches.kml', 'caches.gpx.txt', 'caches.xml', 'pq.7z']) {
+  for (const name of ['caches.kml', 'caches.html', 'pq.7z']) {
     it(`refuses ${name} as unsupported, whatever it holds`, async () => {
       expect(await errorOf(fileOf(gpx, name))).toBe('unsupported');
     });
@@ -475,6 +506,16 @@ describe('importFiles: the queries it read', () => {
       ['notes (draft).gpx', 'notes (draft)'],
       ['area.gpx-old.gpx', 'area.gpx-old'],
       ['(2) area.gpx', '(2) area'],
+      ['26071826 (1).gpx.xml', '26071826'],
+      ['26071826.gpx (1).xml', '26071826'],
+      ['26071826.gpx(12).txt', '26071826'],
+      ['26071826.gpx (a).xml', '26071826.gpx (a)'],
+      ['26071826.GPX.TXT', '26071826'],
+      ['26071826.xml', '26071826'],
+      ['26071826.txt', '26071826'],
+      ['area.xml.gpx', 'area.xml'],
+      ['area.gpx.xml.old', 'area.gpx.xml.old'],
+      ['gpx-xml', 'gpx-xml'],
     ];
     expect(names.map(([name]) => sourceName(name))).toEqual(
       names.map(([, source]) => source),

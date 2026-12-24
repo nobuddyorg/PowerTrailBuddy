@@ -17,6 +17,8 @@
   --accent-soft: #fff1e6;
   --accent-foreground: #ffffff;
   --border: #dbe2d6;
+  /* A field's only edge, so it needs 3:1 (WCAG 1.4.11); --border is for cards and buttons, whose text shows them. */
+  --field-border: #76837a;
   --muted: #edf1e9;
   --muted-foreground: #556257;
   --warning: #92400e;
@@ -43,6 +45,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
+  --color-field-border: var(--field-border);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-warning: var(--warning);
@@ -69,6 +72,15 @@ body {
     Roboto,
     sans-serif;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* iOS zooms the page into a focused field whose text is under 16 px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 /* Map overlays drawn by components/Map/elements.ts as DOM nodes. */
@@ -150,6 +162,26 @@ body {
     0 1px 4px rgb(0 0 0 / 0.35);
 }
 
+.ptb-arrow {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+
+.ptb-arrow::before,
+.ptb-arrow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  clip-path: polygon(6% 0, 100% 50%, 6% 100%, 30% 50%);
+}
+
+.ptb-arrow::after {
+  inset: 3px 3.5px 3px 2.5px;
+  background: var(--primary);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .ptb-target-pulse {
     animation: ptb-pulse 1.6s ease-out infinite;
@@ -174,10 +206,21 @@ body {
   }
 }
 
-/* Leaflet's attribution and zoom controls, in the app's type and above the bottom sheet's peek. */
+/* Leaflet's attribution and zoom controls, in the app's type. */
 .leaflet-container {
   font-family: inherit;
   background: #e8ece4;
+}
+
+/* OpenStreetMap's tile policy forbids hiding the attribution, so it sits on top of the bottom sheet. */
+.leaflet-container .leaflet-bottom {
+  bottom: var(--map-covered, 0px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .leaflet-container .leaflet-bottom {
+    transition: bottom 200ms ease-out;
+  }
 }
 
 @keyframes ptb-toast-in {

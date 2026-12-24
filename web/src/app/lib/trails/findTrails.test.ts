@@ -218,6 +218,64 @@ describe('findTrails', () => {
       expect(trail.durationMinutes).toBeLessThanOrEqual(60);
   });
 
+  describe('where no walk of minCaches fits the time the user has', () => {
+    const trailSizes = (
+      count: number,
+      {
+        minCaches = 10,
+        maxWalkKilometers = 10,
+        spacingMeters = 160,
+        maxWalkMinutes,
+      }: Partial<TrailSettings> & {
+        spacingMeters?: number;
+        maxWalkMinutes?: number;
+      },
+    ) =>
+      findTrails(
+        chainOfCaches('GCH', {
+          latitude: 48,
+          longitude: 11,
+          count,
+          spacingMeters,
+        }),
+        {
+          settings: { ...DEFAULT_TRAIL_SETTINGS, minCaches, maxWalkKilometers },
+          locallyFound: nothingFoundHere,
+          maxWalkMinutes,
+        },
+      ).map((trail) => trail.caches.length);
+
+    it('offers pieces of the trail with at least half as many caches', () => {
+      // Out and back, each gap walks 416 m, each cache takes 3 minutes: 7 fit in an hour, 10 in an hour and a half.
+      expect(trailSizes(14, { maxWalkMinutes: 60 })).toEqual([7, 7]);
+      expect(trailSizes(14, { maxWalkMinutes: 90 })).toEqual([10]);
+    });
+
+    it('takes half of an odd number as the larger half', () => {
+      expect(trailSizes(13, { minCaches: 13, maxWalkMinutes: 60 })).toEqual([
+        7,
+      ]);
+      expect(trailSizes(15, { minCaches: 15, maxWalkMinutes: 60 })).toEqual([]);
+    });
+
+    it('offers none of a group too small for a trail', () => {
+      expect(trailSizes(9, { maxWalkMinutes: 60 })).toEqual([]);
+    });
+
+    it('offers none where the longest walk leaves no trail, with a time or without', () => {
+      expect(trailSizes(14, { maxWalkKilometers: 3 })).toEqual([]);
+      expect(
+        trailSizes(14, { maxWalkKilometers: 3, maxWalkMinutes: 60 }),
+      ).toEqual([]);
+    });
+
+    it('never offers a cache alone', () => {
+      const farApart = { minCaches: 2, spacingMeters: 250 };
+      expect(trailSizes(2, { ...farApart, maxWalkMinutes: 30 })).toEqual([2]);
+      expect(trailSizes(2, { ...farApart, maxWalkMinutes: 10 })).toEqual([]);
+    });
+  });
+
   it('allows a walk that takes exactly the time the user has', () => {
     // Caches on one spot walk no metres: ten take exactly 30 minutes at 3 minutes each.
     const caches = Array.from({ length: 20 }, (_, index) =>
@@ -319,18 +377,10 @@ describe('findTrails', () => {
   it('ranks two walks of the same rate and size by id', () => {
     // Exact binary longitude steps tie both walks' rates bit for bit; the walk found first holds the larger codes.
     const step = 2 ** -10;
-    const positions = [
-      ...Array.from({ length: 20 }, (_, index) => index * step),
-      20 * step,
-      20.5 * step,
-      21 * step,
-    ];
+    const positions = Array.from({ length: 20 }, (_, index) => index * step);
     const codes = [
       ...Array.from({ length: 10 }, (_, index) => `GCZ${index}`),
       ...Array.from({ length: 10 }, (_, index) => `GCB${index}`),
-      'GCA0',
-      'GCA1',
-      'GCA2',
     ];
     const caches = positions.map((longitude, index) =>
       makeCache({ code: codes[index], latitude: 0, longitude }),

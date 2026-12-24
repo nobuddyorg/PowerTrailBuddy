@@ -4,12 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { compassHeading, headingChanged } from './lib/ui-logic/heading';
 
-// iOS Safari's additions to the event and its constructor.
+// Additions to the event (iOS Safari) and its constructor (Safari, Chromium).
 interface CompassEvent extends DeviceOrientationEvent {
   webkitCompassHeading?: number;
 }
 interface PermissionedOrientation {
-  requestPermission?: () => Promise<'granted' | 'denied'>;
+  requestPermission?: (absolute?: boolean) => Promise<'granted' | 'denied'>;
 }
 
 // Re-rendering the arrow for every sensor tick costs more than a two-degree wobble is worth.
@@ -21,7 +21,10 @@ function orientationApi(): PermissionedOrientation | undefined {
     : (DeviceOrientationEvent as unknown as PermissionedOrientation);
 }
 
-/** The compass heading while active; on iOS only after `requestPermission`, which must run in a tap. */
+// Reads the magnetometer too, so asking for it needs its permission.
+const hasAbsoluteEvent = () => 'ondeviceorientationabsolute' in window;
+
+/** The compass heading while active. Where the browser has a permission for it, that is asked for at once; if refused, or only granted in a tap (iOS), `requestPermission` asks again. */
 export function useCompass(active: boolean): {
   heading?: number;
   needsPermission: boolean;
@@ -35,10 +38,9 @@ export function useCompass(active: boolean): {
 
   useEffect(() => {
     if (!active || needsPermission || orientationApi() === undefined) return;
-    const eventName =
-      'ondeviceorientationabsolute' in window
-        ? 'deviceorientationabsolute'
-        : 'deviceorientation';
+    const eventName = hasAbsoluteEvent()
+      ? 'deviceorientationabsolute'
+      : 'deviceorientation';
     const onOrientation = (event: Event) => {
       const { webkitCompassHeading, alpha, absolute } = event as CompassEvent;
       const next = compassHeading({
@@ -61,12 +63,17 @@ export function useCompass(active: boolean): {
 
   const requestPermission = useCallback(() => {
     orientationApi()
-      ?.requestPermission?.()
+      ?.requestPermission?.(hasAbsoluteEvent())
       .then((answer) => {
         if (answer === 'granted') setNeedsPermission(false);
       })
       .catch(() => {});
   }, []);
+
+  // Granted already, or by default as in Chromium, this needs no tap.
+  useEffect(() => {
+    if (active && needsPermission) requestPermission();
+  }, [active, needsPermission, requestPermission]);
 
   return {
     heading: active ? heading : undefined,

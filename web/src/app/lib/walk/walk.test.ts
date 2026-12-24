@@ -3,15 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { makeCache } from '../trails/trails.test-support';
 import type { Trail } from '../trails/types';
 import {
+  canHeadFor,
+  codesWith,
+  headFor,
+  lastRecordedAt,
   nextCode,
   orientWalk,
   recordOutcome,
+  reopenSkipped,
   reverseWalk,
   startWalk,
-  undoLast,
+  takeBackHeading,
   walkPace,
   walkProgress,
   withoutMissingCaches,
+  withoutOutcome,
   type WalkOutcome,
   type WalkState,
 } from './walk';
@@ -96,7 +102,10 @@ describe('recordOutcome', () => {
   });
 });
 
-describe('undoLast', () => {
+const undoLast = (state: WalkState) =>
+  withoutOutcome(state, state.history.at(-1) ?? '');
+
+describe('withoutOutcome', () => {
   it('takes back the most recent outcome, leaving the walking order alone', () => {
     const walk = record(
       startWalk(trail, START),
@@ -130,6 +139,18 @@ describe('undoLast', () => {
       ['GCW2', 'found'],
     );
     expect(undoLast(walk)).toEqual(startWalk(trail, START));
+  });
+
+  it('takes back an earlier outcome, keeping the later ones', () => {
+    const walk = record(
+      startWalk(trail, START),
+      ['GCW2', 'found'],
+      ['GCW1', 'dnf'],
+      ['GCW3', 'skipped'],
+    );
+    expect(withoutOutcome(walk, 'GCW1')).toEqual(
+      record(startWalk(trail, START), ['GCW2', 'found'], ['GCW3', 'skipped']),
+    );
   });
 
   it('keeps outcomes of caches outside the walk from a stored state', () => {
@@ -240,6 +261,143 @@ describe('orientWalk and reverseWalk', () => {
       'GCD',
       'GCE',
     ]);
+  });
+});
+
+describe('headFor', () => {
+  const walk = record(
+    startWalk(fiveCaches, START),
+    ['GCA', 'found'],
+    ['GCB', 'skipped'],
+  );
+
+  it('goes to a later cache next, on from there, and to the ones passed over last', () => {
+    expect(canHeadFor(walk, 'GCD')).toBe(true);
+    expect(headFor(walk, 'GCD')).toEqual({
+      ...walk,
+      codes: ['GCA', 'GCB', 'GCD', 'GCE', 'GCC'],
+    });
+  });
+
+  it('never turns the walk around, not for its last cache either', () => {
+    expect(headFor(walk, 'GCE').codes).toEqual([
+      'GCA',
+      'GCB',
+      'GCE',
+      'GCC',
+      'GCD',
+    ]);
+  });
+
+  it('goes back to a skipped cache, its skip forgotten, and then on as before', () => {
+    expect(canHeadFor(walk, 'GCB')).toBe(true);
+    const back = headFor(walk, 'GCB');
+    expect(back).toEqual(
+      record(startWalk(fiveCaches, START), ['GCA', 'found']),
+    );
+    expect(nextCode(back)).toBe('GCB');
+  });
+
+  it('goes back to a skipped cache once every cache is done', () => {
+    const done = record(
+      walk,
+      ['GCC', 'found'],
+      ['GCD', 'dnf'],
+      ['GCE', 'found'],
+    );
+    const back = headFor(done, 'GCB');
+    expect(nextCode(back)).toBe('GCB');
+    expect(back.history).toEqual(['GCA', 'GCC', 'GCD', 'GCE']);
+  });
+
+  it('changes nothing for the next cache, one found or not found, or one outside the walk', () => {
+    const missed = record(walk, ['GCC', 'dnf']);
+    for (const code of ['GCA', 'GCC', 'GCD', 'GCELSEWHERE']) {
+      expect(canHeadFor(missed, code)).toBe(false);
+      expect(headFor(missed, code)).toBe(missed);
+    }
+  });
+});
+
+describe('takeBackHeading', () => {
+  const before = record(
+    startWalk(fiveCaches, START),
+    ['GCB', 'skipped'],
+    ['GCA', 'found'],
+  );
+
+  it('puts the order, the skip and its place in the history back', () => {
+    for (const code of ['GCB', 'GCD']) {
+      expect(takeBackHeading(headFor(before, code), { before, code })).toEqual(
+        before,
+      );
+    }
+  });
+
+  it('keeps what was recorded since, for the cache itself too, as the latest', () => {
+    const since = record(
+      headFor(before, 'GCB'),
+      ['GCE', 'dnf'],
+      ['GCB', 'found'],
+    );
+    expect(takeBackHeading(since, { before, code: 'GCB' })).toEqual({
+      ...since,
+      codes: before.codes,
+    });
+  });
+
+  it('keeps an earlier outcome recorded anew since as the latest', () => {
+    const since = record(headFor(before, 'GCD'), ['GCB', 'found']);
+    expect(takeBackHeading(since, { before, code: 'GCD' }).history).toEqual([
+      'GCA',
+      'GCB',
+    ]);
+  });
+
+  it('keeps an outcome taken back since open', () => {
+    const since = withoutOutcome(headFor(before, 'GCB'), 'GCA');
+    expect(takeBackHeading(since, { before, code: 'GCB' })).toEqual(
+      withoutOutcome(before, 'GCA'),
+    );
+  });
+});
+
+describe('reopenSkipped', () => {
+  it('opens the skipped caches again, the last one first, and forgets their skips', () => {
+    const walk = record(
+      startWalk(fiveCaches, START),
+      ['GCA', 'found'],
+      ['GCB', 'skipped'],
+      ['GCC', 'dnf'],
+      ['GCD', 'skipped'],
+      ['GCE', 'found'],
+    );
+    expect(codesWith(walk, 'skipped')).toEqual(['GCB', 'GCD']);
+    const reopened = reopenSkipped(walk);
+    expect(reopened.codes).toEqual(['GCA', 'GCC', 'GCE', 'GCD', 'GCB']);
+    expect(reopened.history).toEqual(['GCA', 'GCC', 'GCE']);
+    expect(walkProgress(reopened)).toEqual({
+      done: 3,
+      total: 5,
+      found: 2,
+      dnf: 1,
+    });
+    expect(nextCode(withoutOutcome(reopened, 'GCE'))).toBe('GCE');
+  });
+
+  it('changes nothing with nothing skipped, the open caches included', () => {
+    const walk = record(startWalk(fiveCaches, START), ['GCA', 'found']);
+    expect(reopenSkipped(walk)).toBe(walk);
+  });
+
+  it('starts at the far end, where the walker stands, with every cache skipped', () => {
+    const walk = record(
+      startWalk(trail, START),
+      ['GCW2', 'skipped'],
+      ['GCW1', 'skipped'],
+      ['GCW3', 'skipped'],
+    );
+    expect(reopenSkipped(walk)).toEqual(reverseWalk(startWalk(trail, START)));
   });
 });
 
@@ -390,5 +548,32 @@ describe('walkPace', () => {
       elapsedMinutes: 5,
       cachesPerHour: 0,
     });
+  });
+});
+
+describe('lastRecordedAt', () => {
+  const at = (minute: number) =>
+    new Date(Date.parse(START) + minute * 60_000).toISOString();
+  const walk = recordOutcome(
+    recordOutcome(startWalk(trail, START), 'GCW1', 'found', at(10)),
+    'GCW2',
+    'skipped',
+    at(20),
+  );
+
+  it('is the time of the latest record, whatever its outcome and place in the walk', () => {
+    expect(lastRecordedAt(walk, LATER)).toBe(at(20));
+    expect(
+      lastRecordedAt(recordOutcome(walk, 'GCW1', 'dnf', at(30)), LATER),
+    ).toBe(at(30));
+  });
+
+  it('falls back to the time given while nothing is recorded', () => {
+    expect(lastRecordedAt(startWalk(trail, START), LATER)).toBe(LATER);
+  });
+
+  it('passes over a code without an outcome, from a stored state', () => {
+    const stored = { ...walk, history: [...walk.history, 'GCW3'] };
+    expect(lastRecordedAt(stored, LATER)).toBe(at(20));
   });
 });

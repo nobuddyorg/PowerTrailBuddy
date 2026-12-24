@@ -1,20 +1,19 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stubCloseWatchers } from '../../closeWatcher.test-support';
 import { DEFAULT_PREFERENCES } from '../../data/store';
-import { DEFAULT_TRAIL_SETTINGS, type Trail } from '../../lib/trails/types';
+import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
 import type { GeolocationState } from '../../useGeolocation';
-import type { RouteCheck } from '../../useWalkingDistances';
 import {
   makeApp,
   makeCache,
   makeCaches,
   makeTrail,
-  renderWithProviders,
 } from '../fixtures.test-support';
 import { mapStub } from '../Map/mapStub.test-support';
-import { MainView } from '.';
+import { renderMainView } from './mainView.test-support';
 
 vi.mock('../Map', () => import('../Map/mapStub.test-support'));
 
@@ -40,6 +39,7 @@ const LOCATED: GeolocationState = {
   accuracyMeters: 8,
   gpsHeading: 45,
   speed: 1.5,
+  fixedAt: 0,
 };
 
 function setWide(wide: boolean) {
@@ -53,39 +53,19 @@ function setWide(wide: boolean) {
   );
 }
 
-function renderMain({
-  trails = [FIRST, SECOND],
-  location = { status: 'idle' },
-  app = makeApp({ caches: CACHES }),
-}: {
-  trails?: Trail[];
-  location?: GeolocationState;
-  app?: ReturnType<typeof makeApp>;
-} = {}) {
-  const props = {
-    app,
-    trails,
-    pending: false,
-    routeCheck: { status: 'off' } as RouteCheck,
-    timeBudget: 'any' as const,
-    onTimeBudgetChange: vi.fn(),
-    location,
-    startLocation: vi.fn(),
-    onOpenSettings: vi.fn(),
-  };
-  const view = renderWithProviders(<MainView {...props} />);
-  return {
-    ...view,
-    props,
-    rerenderWith: (next: Partial<typeof props>) =>
-      view.rerender(<MainView {...props} {...next} />),
-  };
-}
+const renderMain = (overrides: Parameters<typeof renderMainView>[0] = {}) =>
+  renderMainView({
+    app: makeApp({ caches: CACHES }),
+    trails: [FIRST, SECOND],
+    ...overrides,
+  });
 
 const tap = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
 const tones = () =>
   mapStub.props?.content.markers.map((marker) => [marker.code, marker.tone]);
+const outsideTones = () =>
+  mapStub.props?.background.map((marker) => [marker.code, marker.tone]);
 
 beforeEach(() => {
   localStorage.setItem('lang', 'en');
@@ -94,6 +74,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('MainView', () => {
@@ -160,7 +141,7 @@ describe('MainView', () => {
     tap('Start walk');
     expect(props.app.startWalk).toHaveBeenCalledWith(FIRST, {
       reversed: false,
-      pickups: [],
+      caches: FIRST.caches,
     });
   });
 
@@ -226,6 +207,21 @@ describe('MainView', () => {
     ).toBeInTheDocument();
   });
 
+  it("goes back one view at a time on Android's Back, and leaves the list's to the browser", () => {
+    const { pressBack } = stubCloseWatchers();
+    renderMain();
+    tap('map trail second');
+    tap('map cache GCLONE');
+    tap('map cache GCTWO1');
+    expect(pressBack()).toBe(true);
+    expect(
+      screen.getByRole('heading', { name: 'Trail #2' }),
+    ).toBeInTheDocument();
+    expect(pressBack()).toBe(true);
+    expect(screen.getAllByTestId('trail-card')).toHaveLength(2);
+    expect(pressBack()).toBe(false);
+  });
+
   it('finds a cache by name in the search and shows it', () => {
     renderMain();
     fireEvent.change(screen.getByRole('searchbox', { name: 'Find a cache' }), {
@@ -236,6 +232,57 @@ describe('MainView', () => {
       screen.getByRole('heading', { name: 'Lonely Stump' }),
     ).toBeInTheDocument();
     expect(mapStub.props?.frame?.points).toEqual([LONER]);
+    expect(mapStub.props?.frame?.zoom).toBeUndefined();
+  });
+
+  it('keeps the zoom for a cache tapped on the map', () => {
+    renderMain();
+    tap('map cache GCLONE');
+    expect(mapStub.props?.frame?.points).toEqual([LONER]);
+    expect(mapStub.props?.frame?.zoom).toBe('keep');
+  });
+
+  it("shows what is left of the trail on Android's Back, though a find changed its id", () => {
+    const { pressBack } = stubCloseWatchers();
+    const { rerenderWith } = renderMain();
+    tap('map trail second');
+    tap('map cache GCTWO1');
+    const left = makeTrail({ id: 'left', caches: SECOND.caches.slice(1) });
+    rerenderWith({ trails: [FIRST, left] });
+    act(() => void pressBack());
+    expect(mapStub.props?.frame?.points).toEqual(left.caches);
+  });
+
+  it('shows the whole trail again on the way back from a cache, at the height the sheet has', () => {
+    renderMain({ location: LOCATED });
+    tap('map trail second');
+    tap('map cache GCTWO1');
+    tap('Show and follow my position');
+    fireEvent.keyDown(screen.getByTestId('sheet-handle'), { key: 'Home' });
+    const before = mapStub.props?.frame?.id ?? 0;
+    tap('Back');
+    expect(mapStub.props?.frame?.id).toBe(before + 1);
+    expect(mapStub.props?.frame?.points).toEqual(SECOND.caches);
+    expect(mapStub.props?.frame?.zoom).toBeUndefined();
+    expect(mapStub.props?.follow).toEqual([]);
+    expect(screen.getByTestId('bottom-sheet')).toHaveAttribute(
+      'data-snap',
+      'peek',
+    );
+  });
+
+  it('leaves the map alone on the way back to the list, or to a trail that has gone', () => {
+    const { rerenderWith } = renderMain();
+    tap('map trail first');
+    const framed = mapStub.props?.frame;
+    tap('Back');
+    expect(mapStub.props?.frame).toBe(framed);
+    tap('map trail first');
+    tap('map cache GCLONE');
+    const onCache = mapStub.props?.frame;
+    rerenderWith({ trails: [SECOND] });
+    tap('Back');
+    expect(mapStub.props?.frame).toBe(onCache);
   });
 
   it('ignores a selection that matches nothing', () => {
@@ -293,6 +340,24 @@ describe('MainView', () => {
     expect(mapStub.props?.follow).toEqual([]);
   });
 
+  it('asks for the position from the list too, without making the map follow', () => {
+    const { props, rerenderWith } = renderMain();
+    tap('Near me');
+    expect(props.startLocation).toHaveBeenCalledTimes(1);
+    rerenderWith({ location: { status: 'waiting' } });
+    expect(screen.getByTestId('trail-location')).toHaveTextContent(
+      'Finding your position…',
+    );
+    // 11 km north of the first trail: only the second is near.
+    rerenderWith({
+      location: { ...LOCATED, position: { latitude: 47.6, longitude: 9.5 } },
+    });
+    expect(screen.getByTestId('trail-count')).toHaveTextContent(
+      '1 of 2 trails',
+    );
+    expect(mapStub.props?.follow).toEqual([]);
+  });
+
   it('draws no course for a position standing still', () => {
     renderMain({ location: { ...LOCATED, speed: 0 } });
     expect(mapStub.props?.position?.heading).toBeUndefined();
@@ -300,7 +365,7 @@ describe('MainView', () => {
 
   it('shows or hides the caches outside any trail', () => {
     const { props } = renderMain();
-    expect(tones()).toContainEqual(['GCLONE', 'other']);
+    expect(outsideTones()).toEqual([['GCLONE', 'other']]);
     tap('Show caches outside trails');
     expect(props.app.setPreferences).toHaveBeenCalledWith({
       showOtherCaches: false,
@@ -311,28 +376,64 @@ describe('MainView', () => {
         preferences: { ...DEFAULT_PREFERENCES, showOtherCaches: false },
       }),
     });
-    expect(tones()?.map(([code]) => code)).not.toContain('GCLONE');
+    expect(outsideTones()).toEqual([]);
   });
 
-  it('raises the sheet from its peek to show what was picked', () => {
+  it('leaves the caches outside any trail alone when a trail or a cache is opened', () => {
     renderMain();
-    const handle = screen.getByTestId('sheet-handle');
-    fireEvent.keyDown(handle, { key: 'Home' });
+    const before = mapStub.props;
+    tap('map trail first');
+    tap('map cache GCLONE');
+    expect(mapStub.props?.content).not.toBe(before?.content);
+    expect(mapStub.props?.background).toBe(before?.background);
+    expect(mapStub.props?.guideLine).toEqual([]);
+  });
+
+  it.each(['Home', 'End'])(
+    'brings the sheet from either end (%s) to half height, to show what was picked',
+    (key) => {
+      renderMain();
+      const sheet = screen.getByTestId('bottom-sheet');
+      fireEvent.keyDown(screen.getByTestId('sheet-handle'), { key });
+      expect(sheet).not.toHaveAttribute('data-snap', 'half');
+      tap('map trail first');
+      expect(sheet).toHaveAttribute('data-snap', 'half');
+    },
+  );
+
+  it('gives the search the full sheet, until a result is picked', () => {
+    renderMain();
+    const sheet = screen.getByTestId('bottom-sheet');
+    const search = screen.getByRole('searchbox', { name: 'Find a cache' });
+    fireEvent.focus(search);
+    expect(sheet).toHaveAttribute('data-snap', 'full');
+    fireEvent.change(search, { target: { value: 'lonely' } });
+    fireEvent.click(screen.getByTestId('search-result'));
+    expect(sheet).toHaveAttribute('data-snap', 'half');
+  });
+
+  it('keeps the height of the sheet while the side panel stands in for it', () => {
+    const { rerenderWith } = renderMain();
+    fireEvent.keyDown(screen.getByTestId('sheet-handle'), { key: 'Home' });
+    setWide(true);
+    rerenderWith({});
+    fireEvent.focus(screen.getByRole('searchbox', { name: 'Find a cache' }));
+    tap('map trail first');
+    setWide(false);
+    rerenderWith({});
     expect(screen.getByTestId('bottom-sheet')).toHaveAttribute(
       'data-snap',
       'peek',
     );
-    tap('map trail first');
-    expect(screen.getByTestId('bottom-sheet')).toHaveAttribute(
-      'data-snap',
-      'half',
-    );
-    fireEvent.keyDown(handle, { key: 'End' });
-    tap('map trail second');
-    expect(screen.getByTestId('bottom-sheet')).toHaveAttribute(
-      'data-snap',
-      'full',
-    );
+  });
+
+  it('frames for the half height when the sheet is full, and for less at its peek', () => {
+    renderMain();
+    const atHalf = mapStub.props?.coveredBottom;
+    fireEvent.keyDown(screen.getByTestId('sheet-handle'), { key: 'End' });
+    expect(mapStub.props?.coveredBottom).toBe(atHalf);
+    fireEvent.keyDown(screen.getByTestId('sheet-handle'), { key: 'Home' });
+    expect(mapStub.props?.coveredBottom).toBeLessThan(atHalf!);
   });
 
   it('shows the next cache tapped on the map with its hint hidden again', () => {

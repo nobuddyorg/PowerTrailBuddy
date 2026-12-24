@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useGeolocation } from './useGeolocation';
 
+const NOW = Date.parse('2026-06-01T10:30:00Z');
+
 type Success = (position: GeolocationPosition) => void;
 type Failure = (error: GeolocationPositionError) => void;
 
@@ -56,6 +58,8 @@ function permissionStatus(state: PermissionState) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
   geolocation.watchPosition.mockClear();
   geolocation.clearWatch.mockClear();
   provide('geolocation', geolocation);
@@ -65,6 +69,7 @@ beforeEach(() => {
 afterEach(() => {
   // Unmounted first: the watch is cleared through the geolocation removed below.
   cleanup();
+  vi.useRealTimers();
   Reflect.deleteProperty(navigator, 'geolocation');
   Reflect.deleteProperty(navigator, 'permissions');
 });
@@ -87,6 +92,7 @@ describe('useGeolocation', () => {
       accuracyMeters: 12,
       gpsHeading: 90,
       speed: 1.2,
+      fixedAt: NOW,
     });
     expect(geolocation.watchPosition).toHaveBeenCalledTimes(1);
     unmount();
@@ -121,6 +127,17 @@ describe('useGeolocation', () => {
     expect(result.current.location.status).toBe('located');
     fail(1);
     expect(result.current.location).toEqual({ status: 'denied' });
+  });
+
+  it('dates a fix by when it came, and keeps that date when the signal is lost', () => {
+    const { result } = renderHook(() => useGeolocation());
+    act(() => result.current.start());
+    fix({});
+    vi.setSystemTime(NOW + 60_000);
+    fail(3);
+    expect(result.current.location).toMatchObject({ fixedAt: NOW });
+    fix({});
+    expect(result.current.location).toMatchObject({ fixedAt: NOW + 60_000 });
   });
 
   it('watches again when started after a refusal, as once allowed in the site settings', () => {

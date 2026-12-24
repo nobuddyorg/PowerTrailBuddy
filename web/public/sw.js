@@ -15,7 +15,9 @@ const TILE_CACHE = 'powertrailbuddy-tiles';
 const TILE_ORIGIN = 'https://tile.openstreetmap.org';
 // About 75-125 MB of OpenStreetMap tiles, so a week of walks needs no second download; the oldest go first.
 const MAX_TILES = 5000;
-// Older than this, a tile is fetched again when the network answers; offline it is still shown.
+// Listing 5,000 tiles takes far longer than keeping one, so the cache is trimmed only once per this many.
+const TILES_PER_TRIM = 100;
+// Older than this, a tile is still shown at once, and fetched again behind it.
 const MAX_TILE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 // A tile's own headers say nothing about when it was kept, so the kept copy carries that itself.
 const KEPT_AT_HEADER = 'x-powertrailbuddy-kept-at';
@@ -206,18 +208,25 @@ function settlesWithin(promise, timeoutMs) {
   });
 }
 
+// The host in trouble rather than an answer; a 404, or a redirect to a hotspot's login page (status 0), is one.
+function isServerFailure(response) {
+  return response.status === 429 || response.status >= 500;
+}
+
 // Never writes the answer: after a deploy it is the next build's page, whose chunks this build's cache lacks.
 async function networkFirst(request, timeoutMs = NETWORK_TIMEOUT_MS) {
   const cache = await caches.open(CACHE_NAME);
   const network = fetch(request);
   try {
-    return await settlesWithin(network, timeoutMs);
+    const response = await settlesWithin(network, timeoutMs);
+    if (!isServerFailure(response)) return response;
   } catch {
-    // Offline or too slow: the last shell this build served; the page under any query, as after a share's `?shared=1`.
-    const cached = await cache.match(request, { ignoreSearch: true });
-    // Nothing kept: wait for the network after all, and fail as it does.
-    return cached ?? network;
+    // Offline or too slow: answered from the kept shell below, like a failing host.
   }
+  // The last shell this build served; the page under any query, as after a share's `?shared=1`.
+  const cached = await cache.match(request, { ignoreSearch: true });
+  // Nothing kept: wait for the network after all, and answer or fail as it does.
+  return cached ?? network;
 }
 
 function isFreshTile(response, now) {
@@ -232,13 +241,33 @@ async function evictOldTiles(cache, maxTiles) {
   await Promise.all(excess.map((key) => cache.delete(key)));
 }
 
+// Counted per worker, which the browser stops when idle, so the first tile each one keeps has to trim.
+let tilesKept = 0;
+// Once per worker: a screenful of refused tiles, each halving what is left, would empty the offline map.
+let olderTilesGivenUp = false;
+
+// Tiles share the origin's quota with the imports, the marks and the walk, which matter more than old pictures.
+async function giveUpOlderTiles(cache) {
+  if (olderTilesGivenUp) return;
+  olderTilesGivenUp = true;
+  const kept = await cache.keys();
+  await evictOldTiles(cache, Math.floor(kept.length / 2));
+}
+
 async function keepTile(cache, request, response, now) {
   const headers = {
     'content-type': response.headers.get('content-type') ?? 'image/png',
     [KEPT_AT_HEADER]: String(now),
   };
-  await cache.put(request, new Response(await response.blob(), { headers }));
-  await evictOldTiles(cache, MAX_TILES);
+  try {
+    await cache.put(request, new Response(await response.blob(), { headers }));
+  } catch (error) {
+    // Any other failure, such as a tile the map dropped half-way, only means that this one is not kept.
+    if (error.name === 'QuotaExceededError') await giveUpOlderTiles(cache);
+    return;
+  }
+  tilesKept += 1;
+  if (tilesKept % TILES_PER_TRIM === 1) await evictOldTiles(cache, MAX_TILES);
 }
 
 // What an image gets when there is neither a network nor a kept tile: an error status, never a rejected fetch.
@@ -246,20 +275,25 @@ function missingTile() {
   return new Response('', { status: 504, statusText: 'Offline' });
 }
 
+// Kept behind the answer, so the worker must be held alive (`waitUntil`) until the tile is stored.
+async function fetchTile(cache, request, { now, waitUntil }) {
+  const response = await fetch(request);
+  if (response.ok) waitUntil(keepTile(cache, request, response.clone(), now));
+  return response;
+}
+
 // Only tiles viewed before are kept, never an area fetched in advance: the OpenStreetMap tile policy forbids that.
-async function tileFirst(request, now = Date.now()) {
+async function tileFirst(request, { now, waitUntil }) {
   const cache = await caches.open(TILE_CACHE);
   const kept = await cache.match(request);
   if (kept && isFreshTile(kept, now)) return kept;
-  try {
-    const response = await fetch(request);
-    if (!response.ok) return kept ?? response;
-    void keepTile(cache, request, response.clone(), now);
-    return response;
-  } catch {
-    // Offline: a tile past its age still beats a blank map.
-    return kept ?? missingTile();
-  }
+  const fetched = fetchTile(cache, request, { now, waitUntil }).catch(
+    missingTile,
+  );
+  if (!kept) return fetched;
+  // On a weak signal the network may never answer, so the tile past its age is shown without waiting for it.
+  waitUntil(fetched);
+  return kept;
 }
 
 async function deleteStaleCaches(kept) {
@@ -274,8 +308,12 @@ async function deleteStaleCaches(kept) {
 const STRATEGIES = {
   share: receiveShare,
   'cache-first': cacheFirst,
-  'network-first': networkFirst,
-  tile: tileFirst,
+  'network-first': (request) => networkFirst(request),
+  tile: (request, event) =>
+    tileFirst(request, {
+      now: Date.now(),
+      waitUntil: (work) => event.waitUntil(work),
+    }),
 };
 
 // Cleanup runs here, not on activate: only now is the replaced worker, and so the previous build, still known.
@@ -299,5 +337,5 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const strategy = strategyFor(event.request, WORKER);
   if (strategy === 'pass-through') return;
-  event.respondWith(STRATEGIES[strategy](event.request));
+  event.respondWith(STRATEGIES[strategy](event.request, event));
 });

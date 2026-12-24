@@ -1,3 +1,4 @@
+import { gpxTime } from './gpxTime';
 import { namesParkingArea, withParking, type ParkingArea } from './parking';
 import { recentLogsOf, type LogEntry } from './recentLogs';
 import type { CacheType, Geocache } from './types';
@@ -8,8 +9,12 @@ export interface ParsedGpx {
   caches: Geocache[];
   /** Waypoints that carry no cache: additional waypoints, or ones with unusable coordinates or ratings. */
   skippedWaypoints: number;
+  /** Of those, the ones that are caches: a cache element, but no usable code, coordinates or ratings. */
+  unreadableCaches: number;
   /** The additional waypoints of type Parking Area, for matching against caches of other files. */
   parkingAreas: ParkingArea[];
+  /** When the exporter wrote the document, in milliseconds; NaN when it does not say. */
+  writtenAt: number;
 }
 
 export type GpxParseErrorCode = 'not-xml' | 'not-gpx';
@@ -40,15 +45,29 @@ const CACHE_TYPES: ReadonlyMap<string, CacheType> = new Map([
   ['webcam cache', 'webcam'],
 ]);
 
+/** Geocaching.com's number for it; `inc="0"` would say the opposite. */
+const NEEDS_MAINTENANCE_ATTRIBUTE = '42';
+
 const DECIMAL = /^[+-]?\d+(?:\.\d+)?$/;
 
 function childrenNamed(parent: Element, localName: string): Element[] {
-  return [...parent.children].filter((child) => child.localName === localName);
+  const named: Element[] = [];
+  // Sibling by sibling: `children` is a live collection, which costs as much as parsing the document.
+  let child = parent.firstElementChild;
+  while (child) {
+    if (child.localName === localName) named.push(child);
+    child = child.nextElementSibling;
+  }
+  return named;
 }
 
 /** The trimmed text of the first child element with this local name, in any namespace; '' when absent. */
 function childText(parent: Element, localName: string): string {
-  return childrenNamed(parent, localName)[0]?.textContent.trim() ?? '';
+  let child = parent.firstElementChild;
+  while (child && child.localName !== localName) {
+    child = child.nextElementSibling;
+  }
+  return child?.textContent.trim() ?? '';
 }
 
 function logEntriesOf(cache: Element): LogEntry[] {
@@ -58,6 +77,17 @@ function logEntriesOf(cache: Element): LogEntry[] {
       type: childText(log, 'type'),
       date: childText(log, 'date'),
     }));
+}
+
+/** True when the listing carries the attribute 'Needs maintenance', which only the owner's maintenance clears. */
+function isFlaggedForMaintenance(cache: Element): boolean {
+  return childrenNamed(cache, 'attributes')
+    .flatMap((attributes) => childrenNamed(attributes, 'attribute'))
+    .some(
+      (attribute) =>
+        attribute.getAttribute('id')?.trim() === NEEDS_MAINTENANCE_ATTRIBUTE &&
+        attribute.getAttribute('inc')?.trim() !== '0',
+    );
 }
 
 function decimalOrNaN(text: string | null): number {
@@ -126,11 +156,18 @@ function cacheOf(waypoint: Element, cache: Element): Geocache | undefined {
     placedBy: childText(cache, 'placed_by'),
     hint: childText(cache, 'encoded_hints'),
     recentLogs: recentLogsOf(logEntriesOf(cache)),
+    ...(isFlaggedForMaintenance(cache) && { needsMaintenance: true }),
     // The document knows no file name; importFiles names the query.
     sources: [],
     latitude,
     longitude,
   };
+}
+
+/** The cache code an additional `<wpt>` names as its own, in the `gsak:Parent` that GSAK, c:geo and Opencaching write; '' when absent. */
+function parentCodeOf(waypoint: Element): string {
+  const [parent] = waypoint.getElementsByTagNameNS('*', 'Parent');
+  return parent?.textContent.trim().toUpperCase() ?? '';
 }
 
 /** The parking area an additional `<wpt>` marks, or undefined when it marks something else. */
@@ -140,7 +177,10 @@ function parkingAreaOf(waypoint: Element): ParkingArea | undefined {
   const name = childText(waypoint, 'name').toUpperCase();
   const [latitude, longitude] = coordinatesOf(waypoint);
   if (Number.isNaN(latitude) || Number.isNaN(longitude)) return undefined;
-  return { name, latitude, longitude };
+  // c:geo and Opencaching write 0/0 for a waypoint whose coordinates are unknown.
+  if (latitude === 0 && longitude === 0) return undefined;
+  const parent = parentCodeOf(waypoint);
+  return { name, latitude, longitude, ...(parent !== '' && { parent }) };
 }
 
 function gpxRootOf(xml: string): Element {
@@ -150,12 +190,18 @@ function gpxRootOf(xml: string): Element {
     'application/xml',
   );
   // Firefox and jsdom replace the root with <parsererror>; Chromium inserts one inside it.
-  if (document.getElementsByTagName('parsererror').length > 0) {
+  if (document.querySelector('parsererror') !== null) {
     throw new GpxParseError('not-xml');
   }
   const root = document.documentElement;
   if (root.localName !== 'gpx') throw new GpxParseError('not-gpx');
   return root;
+}
+
+/** The document's own `<time>`: under the root in GPX 1.0, under `<metadata>` in GPX 1.1. */
+function writtenAtOf(root: Element): number {
+  const [metadata = root] = childrenNamed(root, 'metadata');
+  return gpxTime(childText(root, 'time') || childText(metadata, 'time'));
 }
 
 /** Reads the caches in one GPX document (Groundspeak extensions 1/0 or 1/0/1). */
@@ -164,18 +210,21 @@ export function parseGpx(xml: string): ParsedGpx {
   const caches: Geocache[] = [];
   const parkingAreas: ParkingArea[] = [];
   let skippedWaypoints = 0;
-  for (const waypoint of root.children) {
-    if (waypoint.localName !== 'wpt') continue;
+  let unreadableCaches = 0;
+  for (const waypoint of childrenNamed(root, 'wpt')) {
     const cacheElement = cacheElementOf(waypoint);
     const cache = cacheElement && cacheOf(waypoint, cacheElement);
     if (cache) caches.push(cache);
     else skippedWaypoints += 1;
+    if (cacheElement && !cache) unreadableCaches += 1;
     const parkingArea = cacheElement ? undefined : parkingAreaOf(waypoint);
     if (parkingArea) parkingAreas.push(parkingArea);
   }
   return {
     caches: withParking(caches, parkingAreas),
     skippedWaypoints,
+    unreadableCaches,
     parkingAreas,
+    writtenAt: writtenAtOf(root),
   };
 }

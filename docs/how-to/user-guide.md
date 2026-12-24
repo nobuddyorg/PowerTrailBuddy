@@ -4,8 +4,10 @@ Every task in PowerTrailBuddy. First time? Start with
 [Getting started](../tutorials/getting-started.md).
 
 PowerTrailBuddy only reads files you downloaded yourself; it never signs in
-to geocaching.com and never sends your data anywhere. The only thing it
-loads from the internet is the OpenStreetMap map.
+to geocaching.com. The map comes from OpenStreetMap; nothing of yours is sent
+anywhere unless you turn on
+[walking routes](#check-trails-on-real-footpaths), which sends the
+coordinates of trail caches to a routing server.
 
 ## Create a Pocket Query for power trails
 
@@ -42,14 +44,15 @@ and import too.
 ## Try it without a Pocket Query
 
 On the first screen, **Try with sample data** loads an invented Pocket Query
-(three trails somewhere that does not exist) so you can look around. Clear it
-from **Your data** when you are done.
+(three trails somewhere that does not exist) so you can look around. It goes
+by itself as soon as you import caches of your own.
 
 ## Import files
 
-Choose **Import Pocket Query** and pick one or more `.zip` or `.gpx` files;
-later, **Your data → Import more** does the same. The app says how many caches
-it read from how many files, and why it refused a file:
+Choose **Import Pocket Query** and pick one or more `.zip` or `.gpx` files
+(also a GPX file your phone saved as `.gpx.xml`); later, **Your data → Import
+more** does the same. The app says how many caches it read from how many files,
+and why it refused a file:
 
 - **not a geocache .zip or .gpx file**: another kind of file, or XML that is
   not GPX;
@@ -59,6 +62,11 @@ it read from how many files, and why it refused a file:
 - **too large**: a zip of more than 50 files or more than 100 MB unpacked,
   any file over 100 MB, or a file that would take one import past 20,000
   caches (about twenty full Pocket Queries); import the rest separately.
+
+A cache whose coordinates or rating the app cannot use is left out, and the
+summary says how many were. Some apps export a cache they never fully loaded
+with a difficulty of 0: load it there and export again. While a further import
+is read, **Importing…** stands at the top of the map.
 
 Importing again adds to what is already there: a cache imported twice is
 kept once, the newer file's details winning. A newer run of the same Pocket
@@ -78,8 +86,9 @@ importing a different area under the same file name replaces the first
 area's caches.
 
 With the app open twice, say installed and in a browser tab, neither loses
-what the other imports, marks found or ignores; reopen one to see what the
-other did.
+what the other imports, marks found or ignores, or logs on a walk. Switch back
+to one and it shows what the other did. Walking routes turned off in one are
+off in the other at once.
 
 ## Share a file to the app (Android)
 
@@ -97,29 +106,45 @@ iOS does not let web apps receive shared files; use **Import** there.
 
 <img src="../images/phone-trails.png" alt="The trail list on a phone: a numbered trail on the map above, its card with caches per hour below" width="280">
 
-Trails are numbered best first: most caches per hour, then most caches. Each
+Trails are numbered best first: most caches per hour, then most caches. The
+number changes as you find caches or change a setting. The name below it is
+the series: what most of the caches' names share apart from the number, as in
+"Feldweg-Runde 07"; there is none when they share nothing. Each
 card shows its number of caches, walking distance and time, caches per hour,
 whether it is a **line** (a chain along a path) or an **area** (a cluster to
 criss-cross), how far away it is once the app knows your position, and a
 warning when some of its caches look doubtful (recent DNFs, needing
-maintenance, disabled). **After dark** on a card means a walk started now
-would end after sunset, or starts in the dark.
+maintenance); disabled caches are left out of trails. **After dark** on a card
+means a walk started now would end after sunset; once the sun is down it would mark every trail, so
+open one to see when to start for daylight.
 
 - **Time**: how long you have, from 1 to 4 hours. Longer chains are then cut
   into walks that fit, the walk back included, so a long trail still offers
-  a piece you can do; a walk with fewer caches than the
-  [fewest caches per trail](#change-the-trail-settings) is left out, and the
-  list says when none fits. **Any** shows the trails as the settings make
-  them. The choice lasts until the app is closed.
+  a piece you can do. A walk with fewer caches than the
+  [fewest caches per trail](#change-the-trail-settings) is left out, unless
+  the time is too short for any other walk of that trail: then pieces with at
+  least half as many caches are offered. The list says when none fits.
+  **Any** shows the trails as the settings make them. The choice lasts until
+  the app is closed.
 - **Sort** by best rate, most caches, nearest to you or shortest.
-- **Filter** to walks of at most 5 km, or within 10 km of you.
-- **Find a cache** by code or name with the search box.
+- **Filter** to walks of at most 5 km, or within 10 km of you. The heading
+  then says how many of the trails are left.
+- **Nearest to me** and **Near me** ask for your position the first time you
+  use them. Until it is known, no trail is left out and **Nearest to me** sorts
+  by best rate; a line below says why.
+- **Find a cache** by code or name with the search box; on a phone the panel
+  then takes the full height, so the keyboard leaves the results in sight.
 - On the map, tap a trail's numbered badge or line to open it; the layers
-  button shows or hides the caches that are on no trail, the target button
-  shows and follows your position until you drag or zoom the map yourself.
+  button shows or hides the caches that are on no trail (small grey dots, the
+  ones you found larger and darker), the target button shows and follows your
+  position until you drag or zoom the map yourself. Where caches lie close
+  together, a tap opens the one nearest to your finger. A tap on a cache keeps
+  the zoom you have; opened from a list, the map moves close to it, and
+  **Back** shows its trail whole again.
 
 On a phone the list sits in a panel over the map: drag or tap its handle to
-make it small, half or full height.
+make it small, half or full height. Choosing a trail or a cache brings it to
+half height, with your choice on the map above.
 
 Long chains are split into several walks no longer than the
 [maximum walk length](#change-the-trail-settings), or the time you chose.
@@ -128,18 +153,27 @@ Long chains are split into several walks no longer than the
 
 <img src="../images/phone-trail.png" alt="A trail on a phone: its numbers, the nearest parking, Start walk and the caches in walking order" width="280">
 
-A trail shows its numbers, the nearest parking with a link that opens your
-navigation app (Apple Maps on an iPhone, iPad or Mac), and its caches in
-walking order. **Reverse** walks it the
-other way round. **Export GPX** saves `powertrail-<number>.gpx` with the caches
-in order, the parking and a route, for a navigation app such as OsmAnd or
-Locus. Open a cache in the list for its links and marks.
+A trail shows its numbers, the parking nearest to the first cache with a link
+that opens your navigation app (Apple Maps on an iPhone, iPad or Mac), and its
+caches in walking order. **Reverse** walks it the other way round. Often the
+owner lists parking for one cache of a series only: the straight line from the
+first cache, shown beside the coordinates, says whether you would start at the
+wrong end. **Export GPX** saves
+the caches in order, those you added from **Close by** included, the parking
+and a route, for a navigation app such as OsmAnd or Locus. The file is named
+after the trail's lowest cache code and its number of caches, as in
+`powertrail-GC1ABCD-20.gpx`, so the files of different trails import side by
+side. Open a cache in the list for its links and marks. A cache you mark found
+or ignore leaves the trail, which stays open with the rest, the same way round;
+when settings or routes split it, you see the part with the most of its caches.
 
-Below the numbers, the trail says when you are back if you start now, and
-when the sun sets there; it warns when the walk runs past sunset or starts in
-the dark. The times are worked out on your phone from the date and the
-trail's position, to within a few minutes, and nothing is sent anywhere for
-them.
+Below the numbers, the trail says when you are back if you start now, and when
+the sun sets there; it warns when the walk runs past sunset or starts in the
+dark. The line below says by when to start to be back before sunset; once that
+has passed, or before sunrise, it says between which times to start the next
+day with enough light. It is missing when the walk is longer than the day. The
+times are worked out on your phone from the date and the trail's position, to
+within a few minutes, and nothing is sent anywhere for them.
 
 **Close by, off the trail** lists caches within the
 [largest gap](#change-the-trail-settings) of the trail that are on no trail:
@@ -147,11 +181,21 @@ ones your settings leave out (another type, a higher difficulty or terrain)
 and ones too few to make a trail of their own. Only Traditionals,
 Letterboxes, EarthCaches, Virtuals and Webcams are offered, which are found at
 their listed coordinates; caches disabled, archived, found or marked in the
-app never are. Each shows the detour: there and back from the nearest trail
-cache, and the time at the cache. **Add** puts it on the walk, after that
-trail cache (before it at the trail's last cache, so the walk still ends on
-the trail), and adds its time to the time back. Additions are forgotten when
-you leave the trail.
+app never are, nor is one that
+[walking routes](#check-trails-on-real-footpaths) put across a river or a
+motorway. Each shows the detour: how much longer the walk gets with it, and
+the time that takes with the stop. **Add** puts it on the walk, just before or
+after its nearest trail cache, whichever is shorter; the walk still starts and
+ends on the trail. The line below the list adds up what you added, often less
+than the single detours, and it counts in the time back. What you added, and
+**Reverse**, stay while you look at a cache, and are forgotten when you go
+back to the list.
+
+Your phone's Back button or gesture closes what is on top: a dialog, then the
+cache, then the trail, as **Escape** does on a keyboard. From the list it
+leaves the app. During a walk it leaves the app too, with the walk saved;
+reopen the app to go on. This needs a current browser; in an older one Back
+leaves the app at once.
 
 ## Look at a cache
 
@@ -168,7 +212,7 @@ puts its coordinates on the clipboard as geocachers write them
 - **Ignore** takes out a cache you do not want to walk to, for good.
 
 Both show a message with **Undo**. **Settings** lists the ignored caches, to
-bring one back, and forgets every cache marked found at once.
+bring one back, and forgets every cache marked found at once, after asking.
 
 A cache on a trail links to it and offers **Start the walk here**, to begin
 the walk at that cache: on a round trip, the one next to your parking or
@@ -183,22 +227,42 @@ caches close by for a trail.
 
 **Start walk** begins at the first cache of the order shown; once the app
 knows where you are, **Start at the nearest end** begins at whichever end is
-closer; **Start the walk here** on a cache begins at that cache, going on in
-the trail's order (on a trail that is not a round trip, the walk then crosses
-from its last cache back to its first). The walk shows the next cache, its distance and direction with a
-compass arrow (allow location access, and on iPhone tap **Use the compass**),
-and how accurate your position is. Within 30 m it says you are close and the
-phone vibrates once.
+closer, or, when the walk closes into a circle, **Start at the nearest cache**
+at the closest of them all, going on in the order shown; **Start the walk
+here** on a cache begins at that cache, going on in the trail's order (on a
+trail that is not a round trip, the walk then crosses from its last cache back
+to its first). On a cache opened from its trail, that walk takes along what you
+added to the trail and **Reverse**, too. The walk shows the next cache, its distance and direction with a
+compass arrow (allow location access; where the phone asks about motion and
+orientation, allow that too, or tap **Use the compass** if that button shows),
+and how accurate your position is. If no new position has come for a minute,
+it says how old the last one is: the distance and arrow are from then. Within
+30 m it says you are close and the phone vibrates once.
+
+If you refused the compass on an iPhone, the button may not ask again before
+you have closed the browser completely.
 
 Caches you added from **Close by, off the trail** come in the walk like any
 other, and count in its progress and field notes.
 
 - **Found**, **Not found** (a DNF) or **Skip** moves on to the next cache;
-  **Undo** takes the last one back.
-- The reverse button turns the rest of the walk around.
+  **Undo** takes the last one back. The buttons stay at the bottom of the
+  screen on a phone, and ignore a second tap for a moment (0.6 s), so a
+  double tap does not log the next cache too.
+- The reverse button turns the rest of the walk around. Arrows on the map's
+  line show which way the rest goes, once you are close enough to tell the
+  caches apart.
+- Tap a cache of the walk on the map to go there next, when a path is blocked
+  or you are nearer to a later one: the walk goes on from there and leaves the
+  caches you passed over for the end. Tapping a skipped cache goes back to it.
+  **Undo** in the message takes an accidental tap back.
 - **Finish** ends early; **Resume walk** goes on.
+- **To go** and **Back around** say how long the rest takes and when you are
+  back at the start; a line below says whether that is before sunset, and
+  warns once it is not.
 - The map keeps you and the next cache in view. Drag or zoom it and it stays
-  where you put it; the target button follows you again.
+  where you put it, also as you log caches; the target button follows you
+  again.
 
 The screen stays on while you walk, and the walk is saved as you go: reopen
 the app to continue. If a newer Pocket Query you import during the walk no
@@ -207,12 +271,23 @@ with the next one. Caches you mark found are left out of every trail, even
 before your next Pocket Query.
 
 At the end, the summary shows your finds and DNFs, time and caches per hour.
+The time ends at the last cache you logged, so opening the summary at home
+later does not change it. **Fetch the skipped caches** opens the ones you
+skipped again, the last one first, for the way back.
+**Back to the start** says how far it is to the walk's first cache and in which
+direction, and opens it in your navigation app; where the Pocket Query lists
+parking within 400 m of that cache, it leads there instead. It is not shown
+once you are there. The map shows the whole walk; the target button shows and
+follows you.
 Type a **log text** first if you want one: the same text goes on every log
 (line breaks become spaces, `"` becomes `'`), and it is not kept after the
 summary closes. **Export field notes** saves `geocache_visits.txt`; upload it on
 geocaching.com under **Drafts** (the link is beside the button) to log every
-visit at once. **Share** sends a short summary through your phone's share
-sheet. **Back to trails** ends the walk.
+visit at once. Caches of other platforms come last in the file, and
+geocaching.com skips them. **Share** sends a short summary through your
+phone's share sheet. **Back to trails** ends the walk. With finds or DNFs you have not
+exported, it asks first: their times, and the DNFs, are gone once the walk
+ends.
 
 ## Change the trail settings
 
@@ -224,7 +299,8 @@ trail; the longest single walk, the highest difficulty and terrain, which
 cache types count, and the walking speed, minutes per cache and detour factor
 used for the time estimate. Tick **Round trips only** to have every walk end
 near where it starts, which makes parking easy: the order is rearranged into
-a loop, and walks whose last cache is farther from the first than the
+a loop (along a road, out on every other cache and back on the rest), and
+walks whose last cache is farther from the first than the
 **longest way back to the start** are left out. Nothing changes until **Apply**; **Reset to
 defaults** restores the defaults. Values and ranges:
 [Configuration](../reference/configuration.md).
@@ -237,11 +313,12 @@ a railway, where the real walk may be a long way round.
 
 Under **Settings → Walking routes**, tick **Check trails on real footpaths**.
 It takes effect at once. The app then sends the coordinates of the caches in
-your candidate trails, nothing else, to the routing server of the FOSSGIS
+your candidate trails, nothing else, to the routing server of FOSSGIS e. V.
 (`routing.openstreetmap.de`, using OpenStreetMap's paths), one request a
 second at most. With the answers:
 
-- Distances, times and caches per hour follow real footpaths.
+- Distances, times and caches per hour follow real footpaths, the way from
+  the path to each cache included, and so does the time **To go** on a walk.
 - Two caches with no path between them, or only a very long one, no longer
   link, so a trail splits at the barrier (and may disappear if neither part
   is big enough). Every pair of caches close enough to link is checked, also
@@ -251,10 +328,14 @@ second at most. With the answers:
   instead of zig-zagging across.
 
 A line below the trail list shows the progress ("Checking walking routes …"),
-then "Distances follow real footpaths." The answers are kept in this browser,
-so nothing already known is asked for on its own again. If the server can't be reached, the
-line says so and the straight-line estimates stay. A very large import is
-checked in part per visit; reload to check more. Untick the box to go back to
+then "Distances follow real footpaths." The answers are kept in this browser
+as long as their caches are, so nothing already known is asked for on its own
+again. If the server can't be reached, the
+line says so and the straight-line estimates stay; the app tries again a few
+times, and whenever your phone is back online. Unticking and ticking the box
+tries at once. A very large import is
+checked in part per visit, the trails with the most caches per hour first;
+reload to check more. Untick the box to go back to
 straight lines; nothing is sent while it is off. A wrong route is usually a
 missing path on OpenStreetMap: the **Fix the map** link explains how to
 report or add it.
@@ -270,6 +351,19 @@ field notes before adding a log text? **Load field notes** reads the
 already in the file is replaced, and only Found it and Didn't find it entries
 are read. Nothing of the file is kept.
 
+**Imported queries** lists each query by its file name (a Pocket Query's is
+its number) with how many caches it brought and the name of one of them. The
+bin beside it removes that query, after asking: the caches only it lists go,
+those another query lists too stay, and so do your settings and the caches
+marked found or ignored. Caches imported before the app kept their query are
+not listed; only **Clear all data** removes them.
+
+After you import your own files, the app asks the browser to keep this data
+even when the device runs short of space, since your marks and a walk in
+progress exist nowhere else. Firefox passes the question on to you; other
+browsers decide by themselves, more readily for an installed app. The app works
+the same if the answer is no, but the browser may then delete its data one day.
+
 **Clear all data** removes every imported cache, your settings, the caches you
 marked found or ignored, any walk in progress and the stored walking routes
 from this browser, after asking; a walking-route answer still on its way is
@@ -279,16 +373,25 @@ turned walking routes on. The kept map tiles stay: they are OpenStreetMap's
 pictures of the areas you viewed, and your browser's site settings remove
 them.
 
+If a view ever fails to open, the app says so and offers **Reload**. What was
+saved on this device is still there afterwards; nothing about the failure is
+sent anywhere.
+
 ## Install the app
 
 - **Android / Chrome**: **Settings** → **Install app**, shown while the
   browser offers it; otherwise menu → **Install app**.
-- **iOS / Safari**: Share → **Add to Home Screen**.
+- **iOS / Safari**: Share → **Add to Home Screen**; **Settings** says so too.
+  Do this before you import. Safari may delete everything a website stored
+  (here your caches, your marks and a walk in progress) once you have not
+  opened it for about a week; apps on the Home Screen are exempt. The app
+  there starts empty, without what you imported in Safari, so import there.
 
 Installed, the app opens full screen and works offline once it has been
 loaded, with your trails and any walk in progress; an **Offline** badge shows
 while there is no connection. On a weak signal it opens its kept copy after
-about three seconds instead of waiting for the network. After an update the
+about three seconds instead of waiting for the network, and at once when the
+website reports that it is down or overloaded. After an update the
 browser keeps the previous version's files as well, so a window still open
 from before keeps working; the version before that is removed. An installed
 app has no reload button: tap the logo or the name at the top to reload it,
@@ -297,8 +400,12 @@ with your data, finds and any walk kept.
 The map keeps the tiles you viewed while online (the latest 5,000 or so, about
 75–125 MB), so a trail you looked at at home still has its map in the woods.
 An area you have not viewed stays blank offline: OpenStreetMap's rules forbid
-downloading areas in advance. A kept tile is fetched again after a week, when
-there is a connection.
+downloading areas in advance. It fills in once the connection is back. A kept
+tile more than a week old is still shown
+at once, and fetched again in the background when there is a connection, so
+you see the new one the next time you look at that area. If your browser runs out of
+space, the app gives up the older half of the tiles rather than your caches or
+your walk.
 
 ## Language
 

@@ -79,6 +79,11 @@ export async function failMapTiles(page: Page) {
     .route(TILE_HOST, (route) => route.abort('connectionfailed'));
 }
 
+/** The tile server on one bar of signal: every tile request neither answers nor fails until the context closes. */
+export async function hangMapTiles(page: Page) {
+  await page.context().route(TILE_HOST, () => {});
+}
+
 /** Every request the context's pages and workers made that left the origin under test, tiles excepted, and the router where a spec allows it. */
 export function collectForeignRequests(
   context: BrowserContext,
@@ -110,7 +115,7 @@ function metersBetween(a: Point, b: Point): number {
   return Math.hypot(north, east);
 }
 
-/** Answers the routing server's table requests itself: 1.2 times the straight line, and no path across `barrierLongitude`. */
+/** Answers the routing server's table requests itself: 1.2 times the straight line, and no path across `barrierLongitude`, every cache right on a path. */
 export async function fakeRouter(
   page: Page,
   {
@@ -146,7 +151,11 @@ export async function fakeRouter(
       status: 200,
       contentType: 'application/json',
       headers: { 'access-control-allow-origin': '*' },
-      body: JSON.stringify({ code: 'Ok', distances }),
+      body: JSON.stringify({
+        code: 'Ok',
+        distances,
+        sources: points.map(() => ({ distance: 0 })),
+      }),
     });
   });
   return asked;
@@ -225,6 +234,31 @@ export async function offerInstall(page: Page) {
   });
 }
 
+/** What an iPhone's browser tab says of itself, for every later page load. */
+export async function pretendIPhoneTab(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: false });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+  });
+}
+
+/** Makes every view that formats a number throw until the next page load, as an unforeseen value in the data would. */
+export async function breakNumberFormatting(page: Page) {
+  await page.evaluate(() => {
+    Intl.NumberFormat = function NumberFormat() {
+      throw new RangeError('broken on purpose');
+    } as unknown as typeof Intl.NumberFormat;
+  });
+}
+
+/** Goes back to a window left open; headless browsers never hide one behind another, so it is told that it is visible. */
+export async function lookAt(page: Page) {
+  await page.bringToFront();
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  );
+}
+
 /** Why an offline test is Chromium-only: Playwright drives service workers there alone (its docs), and its Firefox offline mode fails a navigation before the worker sees it. */
 export const SW_ONLY_IN_CHROMIUM =
   'offline through the service worker is only emulated in Chromium';
@@ -233,7 +267,44 @@ export const SW_ONLY_IN_CHROMIUM =
 export const WORKER_MAP_ONLY_IN_CHROMIUM =
   'a moving map under the service worker is only routed in Chromium';
 
+/** Makes every file the page reads from now on wait, as a large one would, until the returned function is called. */
+export async function holdFileReads(page: Page): Promise<() => Promise<void>> {
+  await page.evaluate(() => {
+    const read = Blob.prototype.arrayBuffer;
+    const released = new Promise((resolve) => {
+      window.addEventListener('release-file-reads', resolve, { once: true });
+    });
+    Blob.prototype.arrayBuffer = async function (this: Blob) {
+      await released;
+      return read.call(this);
+    };
+  });
+  return () =>
+    page.evaluate(() => {
+      window.dispatchEvent(new Event('release-file-reads'));
+    });
+}
+
 /** Stops the page's clock at `isoMoment` for every later page load; timers keep running. */
 export async function setClock(page: Page, isoMoment: string) {
   await page.clock.setFixedTime(isoMoment);
+}
+
+/** Why Back is only tested where a page can watch for it: elsewhere the browser keeps it for itself, and the app adds nothing. */
+export const NEEDS_CLOSE_WATCHERS = 'this browser has no close watchers';
+
+export async function hasCloseWatchers(page: Page): Promise<boolean> {
+  return page.evaluate(() => 'CloseWatcher' in window);
+}
+
+/** Android's Back, which Playwright cannot press: a close request like Escape's, but one no key event tells the page of. */
+export async function pressSystemBack(page: Page) {
+  await page.evaluate(() =>
+    window.addEventListener(
+      'keydown',
+      (event) => event.stopImmediatePropagation(),
+      { capture: true, once: true },
+    ),
+  );
+  await page.keyboard.press('Escape');
 }

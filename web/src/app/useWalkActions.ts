@@ -1,16 +1,19 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
-import { saveWalk, updateLocallyFound } from './data/store';
-import { withPickups, type Pickup } from './lib/trails/pickups';
+import { saveWalk, updateLocallyFound, updateWalk } from './data/store';
+import type { Geocache } from './lib/geocache/types';
 import type { Trail } from './lib/trails/types';
 import {
+  headFor,
   orientWalk,
   recordOutcome,
+  reopenSkipped,
   reverseWalk,
   startWalk,
-  undoLast,
+  takeBackHeading,
+  withoutOutcome,
   type WalkOutcome,
   type WalkState,
 } from './lib/walk/walk';
@@ -19,22 +22,59 @@ import type { DataCore } from './dataCore';
 export interface WalkStart {
   /** Walk the trail backwards. */
   reversed?: boolean;
-  /** Begin at this end of the trail, e.g. the one nearest to the user. */
+  /** Begin at this cache of the trail, e.g. the one nearest to the user. */
   fromCode?: string;
-  /** Caches off the trail to fetch on the way, each from the trail cache nearest to it. */
-  pickups?: readonly Pickup[];
+  /** The trail's caches with the ones close by to fetch, in the trail's direction; its own alone when left out. */
+  caches?: readonly Geocache[];
 }
 
 const now = () => new Date().toISOString();
 
-/** The guided walk: start, record, undo, turn around, end; a find also marks the cache found for every trail. */
+/** The guided walk: start, record, undo, turn around, head for another cache, end; a find also marks the cache found for every trail. */
 export function useWalkActions({ current, update, persist }: DataCore) {
+  // Whether the last write of the walk was refused, so that only this window has the whole of it.
+  const unsaved = useRef(false);
+  const trackWrite = useCallback((write: Promise<unknown>) => {
+    write.then(
+      () => (unsaved.current = false),
+      () => (unsaved.current = true),
+    );
+  }, []);
+
   const setWalk = useCallback(
     (walk: WalkState | undefined) => {
       update({ walk });
-      persist(saveWalk(walk));
+      const write = saveWalk(walk);
+      trackWrite(write);
+      persist(write);
     },
-    [persist, update],
+    [trackWrite, persist, update],
+  );
+
+  // The stored walk gets the same change rather than this window's copy, which another open window may have outdated.
+  const changeWalk = useCallback(
+    (change: (walk: WalkState) => WalkState) => {
+      const shown = current().walk;
+      if (!shown) return;
+      const next = change(shown);
+      const isShown = (walk: WalkState | undefined) =>
+        walk?.startedAt === shown.startedAt;
+      update({ walk: next });
+      const write = updateWalk((stored) => {
+        if (unsaved.current) return next;
+        return stored && isShown(stored) ? change(stored) : stored;
+      });
+      trackWrite(write);
+      persist(
+        write.then((stored) => {
+          // Another window ended this walk, or began the next one, which this one then shows too.
+          if (!isShown(stored) && isShown(current().walk)) {
+            update({ walk: stored });
+          }
+        }),
+      );
+    },
+    [current, trackWrite, persist, update],
   );
 
   const setFound = useCallback(
@@ -54,27 +94,28 @@ export function useWalkActions({ current, update, persist }: DataCore) {
   const begin = useCallback(
     (
       trail: Trail,
-      { reversed = false, fromCode, pickups = [] }: WalkStart = {},
+      { reversed = false, fromCode, caches = trail.caches }: WalkStart = {},
     ) => {
-      let walk = startWalk(
-        { ...trail, caches: withPickups(trail.caches, pickups) },
-        now(),
-      );
+      let walk = startWalk({ ...trail, caches: [...caches] }, now());
       if (reversed) walk = reverseWalk(walk);
-      if (fromCode) walk = orientWalk(walk, fromCode);
+      if (fromCode) {
+        // A round trip goes on from any of its caches; the last one of an open trail is its other end.
+        const closes = trail.returnMeters <= current().settings.maxGapMeters;
+        walk = closes ? headFor(walk, fromCode) : orientWalk(walk, fromCode);
+      }
       setWalk(walk);
     },
-    [setWalk],
+    [current, setWalk],
   );
 
   const record = useCallback(
     (code: string, outcome: WalkOutcome) => {
-      const walk = current().walk;
-      if (!walk) return;
-      setWalk(recordOutcome(walk, code, outcome, now()));
+      if (!current().walk) return;
+      const at = now();
+      changeWalk((walk) => recordOutcome(walk, code, outcome, at));
       if (outcome === 'found') setFound(code, true);
     },
-    [current, setFound, setWalk],
+    [changeWalk, current, setFound],
   );
 
   const undo = useCallback(() => {
@@ -82,20 +123,37 @@ export function useWalkActions({ current, update, persist }: DataCore) {
     const code = walk?.history.at(-1);
     if (!walk || code === undefined) return;
     const undone = walk.outcomes[code].outcome;
-    setWalk(undoLast(walk));
+    // This window's last one, not the stored last one, which another window may have recorded unseen.
+    changeWalk((each) => withoutOutcome(each, code));
     if (undone === 'found') setFound(code, false);
-  }, [current, setFound, setWalk]);
+  }, [changeWalk, current, setFound]);
 
-  const reverse = useCallback(() => {
-    const walk = current().walk;
-    if (walk) setWalk(reverseWalk(walk));
-  }, [current, setWalk]);
+  const reverse = useCallback(() => changeWalk(reverseWalk), [changeWalk]);
+
+  const headForCache = useCallback(
+    (code: string) => {
+      const before = current().walk;
+      if (!before) return () => {};
+      changeWalk((walk) => headFor(walk, code));
+      const after = current().walk;
+      return () => {
+        if (current().walk !== after) return;
+        changeWalk((walk) => takeBackHeading(walk, { before, code }));
+      };
+    },
+    [changeWalk, current],
+  );
+
+  const reopen = useCallback(() => changeWalk(reopenSkipped), [changeWalk]);
 
   return {
     startWalk: begin,
     recordOutcome: record,
     undoOutcome: undo,
     reverseWalk: reverse,
+    /** Makes a cache the next one; what it returns takes that back, as long as the walk has not changed since. */
+    headForCache,
+    reopenSkipped: reopen,
     endWalk: useCallback(() => setWalk(undefined), [setWalk]),
   };
 }

@@ -48,6 +48,8 @@ export interface Geocache extends Coordinates {
   recentLogs: RecentLog[];
   /** The queries that delivered it, each its GPX file's name (`sourceName`); empty for a cache stored before they were kept. */
   sources: string[];
+  /** The listing carries the 'Needs maintenance' attribute; absent when it does not. */
+  needsMaintenance?: boolean;
   /** The nearest 'Parking Area' additional waypoint of this cache from the same import. */
   parking?: Coordinates;
 }

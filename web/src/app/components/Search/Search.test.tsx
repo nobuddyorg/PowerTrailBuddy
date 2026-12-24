@@ -17,7 +17,9 @@ beforeEach(() => {
 describe('CacheSearch', () => {
   it('finds caches by name or code and opens the one picked, clearing the search', () => {
     const onSelect = vi.fn();
-    renderWithI18n(<CacheSearch caches={CACHES} onSelect={onSelect} />);
+    renderWithI18n(
+      <CacheSearch caches={CACHES} onFocus={() => {}} onSelect={onSelect} />,
+    );
     const input = screen.getByRole('searchbox', { name: 'Find a cache' });
     expect(screen.queryByTestId('search-result')).not.toBeInTheDocument();
     fireEvent.change(input, { target: { value: 'mill' } });
@@ -29,11 +31,34 @@ describe('CacheSearch', () => {
     expect(input).toHaveValue('');
   });
 
+  it('says when the user is about to search', () => {
+    const onFocus = vi.fn();
+    renderWithI18n(
+      <CacheSearch caches={CACHES} onFocus={onFocus} onSelect={() => {}} />,
+    );
+    expect(onFocus).not.toHaveBeenCalled();
+    fireEvent.focus(screen.getByRole('searchbox'));
+    expect(onFocus).toHaveBeenCalledTimes(1);
+  });
+
   it('says when nothing matches', () => {
-    renderWithI18n(<CacheSearch caches={CACHES} onSelect={() => {}} />);
+    renderWithI18n(
+      <CacheSearch caches={CACHES} onFocus={() => {}} onSelect={() => {}} />,
+    );
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'zebra' },
     });
     expect(screen.getByText('No cache matches.')).toBeInTheDocument();
+  });
+
+  // Its label is for screen readers only, so the edge and the placeholder must be seen (contrast: globals.test.ts).
+  it('has the edge and the placeholder colour the palette keeps readable', () => {
+    renderWithI18n(
+      <CacheSearch caches={CACHES} onFocus={() => {}} onSelect={() => {}} />,
+    );
+    expect(screen.getByRole('searchbox')).toHaveClass(
+      'ring-field-border',
+      'placeholder:text-muted-foreground',
+    );
   });
 });

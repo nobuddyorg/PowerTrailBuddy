@@ -8,6 +8,12 @@ interface LogSpec {
   date?: string;
 }
 
+/** One `<groundspeak:attribute>`; 42 is 'Needs maintenance'. */
+interface AttributeSpec {
+  id?: string;
+  inc?: string;
+}
+
 /** The `<groundspeak:cache>` of a waypoint; a field left out is left out of the document. */
 interface CacheSpec {
   name?: string;
@@ -18,6 +24,7 @@ interface CacheSpec {
   terrain?: string | number;
   hint?: string;
   logs?: LogSpec[];
+  attributes?: AttributeSpec[];
   available?: string;
   archived?: string;
 }
@@ -30,6 +37,8 @@ export interface WaypointSpec {
   sym?: string;
   /** The waypoint's own `<type>`; 'Geocache' when left out, none at all in a GSAK export. */
   type?: string;
+  /** The `gsak:Parent` of an additional waypoint, in the extension GSAK, c:geo and Opencaching write. */
+  parent?: string;
   cache?: CacheSpec;
 }
 
@@ -98,12 +107,22 @@ function logsElement(logs: readonly LogSpec[] | undefined): string {
     : `<groundspeak:logs>${logs.map(logElement).join('')}</groundspeak:logs>`;
 }
 
+function attributesElement(attributes?: readonly AttributeSpec[]): string {
+  if (attributes === undefined) return '';
+  const elements = attributes.map(
+    ({ id, inc }) =>
+      `<groundspeak:attribute${attribute('id', id)}${attribute('inc', inc)}>Synthetic attribute</groundspeak:attribute>`,
+  );
+  return `<groundspeak:attributes>${elements.join('')}</groundspeak:attributes>`;
+}
+
 function cacheFields(cache: CacheSpec, reversed: boolean): string {
   const fields = [
     element('groundspeak:name', cache.name),
     element('groundspeak:placed_by', cache.placedBy),
     element('groundspeak:type', cache.type),
     element('groundspeak:container', cache.container),
+    attributesElement(cache.attributes),
     element('groundspeak:difficulty', cache.difficulty),
     element('groundspeak:terrain', cache.terrain),
     element('groundspeak:country', 'Nowhere'),
@@ -131,7 +150,11 @@ function waypointElement(spec: WaypointSpec, flavour: GpxFlavour): string {
     `<time>2001-02-03T04:05:06Z</time>${element('name', spec.code)}` +
     `<desc>Synthetic waypoint</desc>`;
   const sym = element('sym', spec.sym);
-  const cache = cacheElement(spec, flavour);
+  const parent =
+    spec.parent === undefined
+      ? ''
+      : `<gsak:wptExtension xmlns:gsak="${GSAK}">${element('gsak:Parent', spec.parent)}</gsak:wptExtension>`;
+  const cache = parent + cacheElement(spec, flavour);
   if (flavour === 'gsak') {
     const extras = `<gsak:wptExtension xmlns:gsak="${GSAK}"><gsak:Code>${escapeXml(spec.code ?? '')}</gsak:Code><gsak:FavPoints>3</gsak:FavPoints></gsak:wptExtension>`;
     return `${head}${sym}<extensions>${extras}${cache}</extensions></wpt>`;
@@ -214,6 +237,7 @@ function waypointOf(cache: Geocache): WaypointSpec {
         type: LOG_TEXT[log.type],
         date: `${log.date}T19:00:00Z`,
       })),
+      attributes: cache.needsMaintenance ? [{ id: '42', inc: '1' }] : undefined,
       available: cache.available ? 'True' : 'False',
       archived: cache.archived ? 'True' : 'False',
     },

@@ -31,6 +31,13 @@ export function foundElement(): HTMLElement {
   return element('ptb-found', '✓');
 }
 
+/** Points right, turned clockwise by `degrees`. */
+export function arrowElement(degrees: number): HTMLElement {
+  const node = element('ptb-arrow');
+  node.style.transform = `rotate(${degrees}deg)`;
+  return node;
+}
+
 export function targetPulseElement(): HTMLElement {
   return element('ptb-target-pulse');
 }

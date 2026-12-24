@@ -50,6 +50,8 @@
     "fileFailed": "{name}: {reason}",
     "removed": "Removed {count} caches the queries no longer list.",
     "removed_one": "Removed {count} cache the query no longer lists.",
+    "skipped": "{count} caches were left out: no usable coordinates or rating.",
+    "skipped_one": "{count} cache was left out: no usable coordinates or rating.",
     "error": {
       "unsupported": "not a geocache .zip or .gpx file",
       "unreadable": "the file is damaged and could not be read",
@@ -62,6 +64,11 @@
     "saveFailed": "Saving to this browser failed, so your latest changes may be lost on reload.",
     "sampleFailed": "The sample data could not be loaded. Are you offline?",
     "shareEmpty": "No file arrived from the share. Share a Pocket Query .zip or .gpx of at most 100 MB and 20 files, or import it here."
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "message": "This view could not be shown. What was saved on this device is still there: your caches, marks and any walk in progress.",
+    "reload": "Reload"
   },
   "main": {
     "cacheCount": "{count} caches imported",
@@ -81,11 +88,14 @@
   "trails": {
     "title": "{count} trails",
     "title_one": "{count} trail",
+    "titleFiltered": "{shown} of {count} trails",
+    "titleFiltered_one": "{shown} of {count} trail",
     "updating": "Updating…",
     "none": "No power trails with the current settings. Allow a larger gap, fewer caches per trail or more cache types.",
     "noneFiltered": "No trail matches these filters.",
     "noneInTime": "No power trail fits into this time. Choose more time, or any.",
     "openSettings": "Open settings",
+    "usePosition": "Use my position",
     "name": "Trail #{rank}",
     "caches": "{count} caches",
     "caches_one": "{count} cache",
@@ -116,15 +126,14 @@
       "dnf": "{count} with recent DNFs",
       "dnf_one": "{count} with recent DNFs",
       "maintenance": "{count} need maintenance",
-      "maintenance_one": "{count} needs maintenance",
-      "disabled": "{count} disabled",
-      "disabled_one": "{count} disabled"
+      "maintenance_one": "{count} needs maintenance"
     }
   },
   "routes": {
     "checking": "Checking walking routes … ({count} requests left)",
     "checking_one": "Checking walking routes … ({count} request left)",
     "done": "Distances follow real footpaths.",
+    "unsaved": "Distances follow real footpaths, but couldn't be kept in this browser; the next visit asks again.",
     "limited": "Walking routes are checked for some trails only; the rest are estimated. Reload to check more.",
     "failed": "Walking routes couldn't be checked; distances are estimated.",
     "attribution": "Walking routes: FOSSGIS routing, map data © OpenStreetMap contributors",
@@ -139,12 +148,14 @@
       "shape": "Shape",
       "away": "From you"
     },
-    "doubtful": "{count} caches look doubtful (recent DNFs, maintenance or disabled). Check them before you go.",
-    "doubtful_one": "{count} cache looks doubtful (recent DNFs, maintenance or disabled). Check it before you go.",
+    "doubtful": "{count} caches look doubtful (recent DNFs or maintenance). Check them before you go.",
+    "doubtful_one": "{count} cache looks doubtful (recent DNFs or maintenance). Check it before you go.",
     "parking": "Nearest parking",
+    "parkingDistance": "{distance} from the first cache",
     "parkingLabel": "Parking, trail #{rank}",
     "startWalk": "Start walk",
     "startNearest": "Start at the nearest end ({distance} away)",
+    "startNearestCache": "Start at the nearest cache ({distance} away)",
     "reverse": "Reverse",
     "exportGpx": "Export GPX",
     "cacheList": "Caches in walking order",
@@ -155,11 +166,13 @@
       "afterSunset": "The sun set at {sunset}: this walk is in the dark.",
       "beforeSunrise": "It is dark until sunrise at {sunrise}.",
       "midnightSun": "Start now and you are back around {back}. The sun does not set here today.",
-      "polarNight": "The sun does not rise here today: this walk is in the dark."
+      "polarNight": "The sun does not rise here today: this walk is in the dark.",
+      "startBy": "Start by {latest} to be back before sunset.",
+      "startBetween": "For daylight all the way, start between {earliest} and {latest}."
     },
     "pickups": {
       "title": "Close by, off the trail",
-      "help": "Caches within {distance} of the trail that your settings leave out or that fit in no walk. Add one and the walk takes you there and back from the nearest trail cache.",
+      "help": "Caches within {distance} of the trail that your settings leave out or that fit in no walk. Add one and the walk fetches it right before or after the nearest trail cache, whichever is shorter.",
       "detour": "+{distance}, +{duration}",
       "add": "Add {name} to the walk",
       "addShort": "Add",
@@ -265,6 +278,11 @@
     "locallyFound": "Marked found in this app",
     "resetLocallyFound": "Forget {count} caches marked found",
     "resetLocallyFound_one": "Forget {count} cache marked found",
+    "forget": {
+      "title": "Forget the caches marked found?",
+      "message": "Every cache you marked found or logged on a walk here comes back into your trails, unless your Pocket Query lists it as found. This cannot be undone.",
+      "confirm": "Forget"
+    },
     "ignored": "Ignored caches ({count})",
     "ignored_one": "Ignored cache ({count})",
     "noneIgnored": "You have not ignored any cache.",
@@ -282,7 +300,8 @@
     "install": {
       "title": "App",
       "button": "Install app",
-      "help": "Puts PowerTrailBuddy on your home screen, where it opens full screen and works offline."
+      "help": "Puts PowerTrailBuddy on your home screen, where it opens full screen and works offline.",
+      "homeScreen": "In your browser's share menu, choose Add to Home Screen. Safari may delete this app's data once you have not used it for about a week; apps on the home screen are exempt. The app starts empty there, so import your files there."
     }
   },
   "cacheType": {
@@ -296,6 +315,15 @@
     "webcam": "Webcam",
     "event": "Event",
     "other": "Other"
+  },
+  "container": {
+    "micro": "Micro",
+    "small": "Small",
+    "regular": "Regular",
+    "large": "Large",
+    "other": "Other",
+    "virtual": "Virtual",
+    "unknown": "Not specified"
   },
   "data": {
     "title": "Your data",
@@ -317,6 +345,16 @@
     },
     "privacy": "Everything is stored in this browser only.",
     "clear": "Clear all data"
+  },
+  "queries": {
+    "title": "Imported queries",
+    "holds": "{count} caches, such as “{example}”",
+    "holds_one": "{count} cache: “{example}”",
+    "remove": "Remove {query}",
+    "confirmTitle": "Remove {query}?",
+    "confirmMessage": "{count} caches are removed from this device. Caches another query lists too stay, and so do your settings and the caches marked found or ignored.",
+    "confirmMessage_one": "{count} cache is removed from this device. Caches another query lists too stay, and so do your settings and the caches marked found or ignored.",
+    "confirm": "Remove"
   },
   "clear": {
     "title": "Clear all data?",
@@ -350,8 +388,10 @@
   "walk": {
     "title": "Walk",
     "next": "Next cache",
+    "headingFor": "Next: {name}",
     "direction": "{direction}, {degrees}°",
     "accuracy": "±{accuracy}",
+    "fixAge": "Position {duration} old",
     "close": "You're close – start searching!",
     "found": "Found",
     "dnf": "Not found",
@@ -365,7 +405,12 @@
       "foundDnf": "Found / DNF",
       "elapsed": "Time",
       "rate": "Per hour",
-      "remaining": "To go"
+      "remaining": "To go",
+      "back": "Back around"
+    },
+    "light": {
+      "before": "Back before sunset at {sunset}.",
+      "late": "Back around {back}, after sunset at {sunset}. Finish early or have a light ready."
     },
     "compass": {
       "facing": "Arrow to the cache, {degrees}° clockwise from where you face",
@@ -390,7 +435,20 @@
     "notesLink": "Upload drafts",
     "share": "Share",
     "resume": "Resume walk",
+    "skipped": "Fetch the {count} skipped caches",
+    "skipped_one": "Fetch the skipped cache",
     "done": "Back to trails",
+    "wayBack": {
+      "start": "Back to the start (first cache)",
+      "parking": "Back to the listed parking",
+      "startLabel": "Start of the walk",
+      "parkingLabel": "Parking at the start"
+    },
+    "leave": {
+      "title": "End the walk without field notes?",
+      "message": "You have not exported this walk's field notes. The finds stay marked, but its times and not-found entries will be gone for good.",
+      "confirm": "End anyway"
+    },
     "shareTextShort": "Power trail walk with PowerTrailBuddy: {found} of {total} caches found in {duration}."
   },
   "direction": {

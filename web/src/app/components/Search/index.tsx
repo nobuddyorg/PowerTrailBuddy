@@ -11,9 +11,12 @@ import { cacheTypeLabel } from '../labels';
 /** Finds an imported cache by code or name and opens it. */
 export function CacheSearch({
   caches,
+  onFocus,
   onSelect,
 }: {
   caches: readonly Geocache[];
+  /** The user is about to type, with a keyboard coming up on a phone. */
+  onFocus: () => void;
   onSelect: (code: string) => void;
 }) {
   const { t } = useI18n();
@@ -41,11 +44,12 @@ export function CacheSearch({
           id={inputId}
           type="search"
           value={query}
+          onFocus={onFocus}
           onChange={(event) => setQuery(event.currentTarget.value)}
           placeholder={t('search.placeholder')}
           autoComplete="off"
           aria-controls={listId}
-          className="min-h-11 w-full rounded-xl bg-muted py-2 pl-10 pr-3 text-sm outline-none ring-1 ring-inset ring-transparent focus:bg-card focus:ring-primary"
+          className="min-h-11 w-full rounded-xl bg-muted py-2 pl-10 pr-3 text-sm outline-none ring-1 ring-inset ring-field-border placeholder:text-muted-foreground focus:bg-card focus:ring-2 focus:ring-primary"
         />
       </div>
       <div id={listId}>

@@ -37,8 +37,9 @@ describe('downloadFile', () => {
     expect(clicks[0].isConnected).toBe(false);
     expect(blobs[0].type).toBe('application/gpx+xml');
     expect(await blobs[0].text()).toBe('<gpx/>');
+    vi.advanceTimersByTime(39_999);
     expect(revokeObjectURL).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:local/1');
   });
 });
