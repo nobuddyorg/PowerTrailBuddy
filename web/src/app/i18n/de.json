@@ -125,6 +125,7 @@
     "checking": "Laufwege werden geprüft … (noch {count} Anfragen)",
     "checking_one": "Laufwege werden geprüft … (noch {count} Anfrage)",
     "done": "Die Strecken folgen echten Fußwegen.",
+    "unsaved": "Die Strecken folgen echten Fußwegen, ließen sich aber nicht in diesem Browser speichern; der nächste Besuch fragt neu.",
     "limited": "Laufwege sind nur für einen Teil der Trails geprüft, der Rest ist geschätzt. Lade neu, um mehr zu prüfen.",
     "failed": "Laufwege ließen sich nicht prüfen, die Strecken sind geschätzt.",
     "attribution": "Laufwege: FOSSGIS-Routing, Kartendaten © OpenStreetMap-Mitwirkende",

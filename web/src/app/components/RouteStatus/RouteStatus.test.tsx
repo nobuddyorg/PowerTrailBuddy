@@ -27,6 +27,10 @@ describe('RouteStatus', () => {
     ],
     [{ status: 'done' }, 'Distances follow real footpaths.'],
     [
+      { status: 'unsaved' },
+      "Distances follow real footpaths, but couldn't be kept in this browser; the next visit asks again.",
+    ],
+    [
       { status: 'limited' },
       'Walking routes are checked for some trails only; the rest are estimated. Reload to check more.',
     ],

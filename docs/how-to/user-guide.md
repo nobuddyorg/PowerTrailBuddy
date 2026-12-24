@@ -258,7 +258,9 @@ A line below the trail list shows the progress ("Checking walking routes …"),
 then "Distances follow real footpaths." The answers are kept in this browser
 as long as their caches are, so nothing already known is asked for on its own
 again. If the server can't be reached, the
-line says so and the straight-line estimates stay. A very large import is
+line says so and the straight-line estimates stay; the app tries again a few
+times, and whenever your phone is back online. Unticking and ticking the box
+tries at once. A very large import is
 checked in part per visit, the trails with the most caches per hour first;
 reload to check more. Untick the box to go back to
 straight lines; nothing is sent while it is off. A wrong route is usually a

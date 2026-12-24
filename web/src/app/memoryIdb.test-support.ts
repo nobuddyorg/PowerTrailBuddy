@@ -47,8 +47,7 @@ export function keys(store: unknown): Promise<string[]> {
   return Promise.resolve(
     [...memoryIdb.values.keys()]
       .filter((name) => name.startsWith(prefix))
-      .map((name) => name.slice(prefix.length))
-      .sort(),
+      .map((name) => name.slice(prefix.length)),
   );
 }
 
@@ -89,11 +88,6 @@ export function clear(store: unknown) {
       if (name.startsWith(key(store, ''))) memoryIdb.values.delete(name);
     }
   });
-}
-
-/** The names of everything the app stored, in order. */
-export function storedKeys(): Promise<string[]> {
-  return keys('powertrailbuddy/state');
 }
 
 /** What the app stored under `name`, as it would read it back. */

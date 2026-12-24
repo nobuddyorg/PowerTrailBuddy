@@ -131,4 +131,30 @@ test.describe('walking routes', () => {
     );
     await expect(app.trails.locators.count).toHaveText('2 trails');
   });
+
+  test('go on by themselves once the connection is back', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await fakeRouter(page, { barrierLongitude: MOTORWAY, failing: true });
+    const app = on(page);
+    await app.settings.do.open();
+    await app.settings.do.toggleWalkingRoutes();
+    await app.settings.do.close();
+    await expect(app.trails.locators.routeStatus).toHaveText(
+      "Walking routes couldn't be checked; distances are estimated.",
+    );
+
+    await context.setOffline(true);
+    await expect(app.home.locators.offline).toBeVisible();
+    const asked = await fakeRouter(page, { barrierLongitude: MOTORWAY });
+    await context.setOffline(false);
+
+    await expect(app.trails.locators.routeStatus).toHaveText(
+      'Distances follow real footpaths.',
+    );
+    await expect(app.trails.locators.count).toHaveText('1 trail');
+    expect(asked.length).toBeGreaterThan(0);
+  });
 });

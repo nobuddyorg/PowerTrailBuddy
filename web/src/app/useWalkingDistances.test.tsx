@@ -4,11 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { loadWalkingDistances } from './data/store';
 import type { Geocache } from './lib/geocache/types';
+import { MAX_REQUESTS, RoutingError } from './lib/routing/requestPolicy';
 import { DEFAULT_TRAIL_SETTINGS } from './lib/trails/types';
 import { pairKey } from './lib/trails/walkingDistances';
 import { makeCaches } from './lib/ui-logic/ui.test-support';
 import { memoryIdb, storedValue, storeValue } from './memoryIdb.test-support';
-import { MAX_REQUESTS } from './lib/routing/requestPolicy';
 import { useWalkingDistances } from './useWalkingDistances';
 
 vi.mock('idb-keyval', () => import('./memoryIdb.test-support'));
@@ -40,6 +40,14 @@ function answerFor(
 
 const SETTINGS = { ...DEFAULT_TRAIL_SETTINGS, minCaches: 3 };
 const CACHES = makeCaches(4, 'GCROUTE');
+// Together more caches than one request holds.
+const TWO_REQUESTS = [
+  ...CACHES,
+  ...makeCaches(48, 'GCFAR').map((cache) => ({
+    ...cache,
+    latitude: cache.latitude + 1,
+  })),
+];
 const nothingFound = new Set<string>();
 
 // The second request waits out the one-second gap; a fake clock passes it at once.
@@ -68,6 +76,14 @@ function renderRoutes(enabled = true, caches: readonly Geocache[] = CACHES) {
   );
 }
 
+/** Switches the browser's network state, with the event it sends. */
+function goOnline(online: boolean) {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online);
+  act(() => {
+    window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+  });
+}
+
 beforeEach(() => {
   memoryIdb.reset();
   router.fetch
@@ -77,6 +93,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('useWalkingDistances', () => {
@@ -127,17 +144,12 @@ describe('useWalkingDistances', () => {
 
   it('waits a second between requests', async () => {
     vi.useFakeTimers(FAKE_CLOCK);
-    // Together more caches than one request holds.
-    const elsewhere = makeCaches(48, 'GCFAR').map((cache) => ({
-      ...cache,
-      latitude: cache.latitude + 1,
-    }));
     const startedAt: number[] = [];
     router.fetch.mockImplementation((caches) => {
       startedAt.push(performance.now());
       return Promise.resolve(answerFor(caches));
     });
-    const { result } = renderRoutes(true, [...CACHES, ...elsewhere]);
+    const { result } = renderRoutes(true, TWO_REQUESTS);
     await elapse(3000);
     expect(result.current.check).toEqual({ status: 'done' });
     expect(startedAt).toHaveLength(2);
@@ -221,23 +233,32 @@ describe('useWalkingDistances', () => {
     expect(result.current.check).toEqual({ status: 'done' });
   });
 
-  it('reports storage it cannot read or write', async () => {
-    memoryIdb.refuseReads = true;
-    const unread = renderRoutes();
-    await waitFor(() =>
-      expect(unread.result.current.check).toEqual({ status: 'failed' }),
-    );
-    expect(router.fetch).not.toHaveBeenCalled();
-    unread.unmount();
+  it.each([
+    ['read', 'refuseReads'],
+    ['written', 'refuseWrites'],
+  ] as const)(
+    'checks everything though storage cannot be %s, then says so',
+    async (_what, refusal) => {
+      vi.useFakeTimers(FAKE_CLOCK);
+      memoryIdb[refusal] = true;
+      const { result, rerender } = renderRoutes(true, TWO_REQUESTS);
+      await elapse(500);
+      expect(result.current.check).toEqual({
+        status: 'checking',
+        remaining: 1,
+      });
+      await elapse(1500);
+      expect(router.fetch).toHaveBeenCalledTimes(2);
+      expect(result.current.check).toEqual({ status: 'unsaved' });
+      expect(result.current.walkingDistances.size).toBeGreaterThan(0);
 
-    memoryIdb.reset();
-    memoryIdb.refuseWrites = true;
-    const unwritten = renderRoutes();
-    await waitFor(() =>
-      expect(unwritten.result.current.check).toEqual({ status: 'failed' }),
-    );
-    expect(unwritten.result.current.walkingDistances.size).toBe(6);
-  });
+      rerender({ enabled: false, caches: TWO_REQUESTS });
+      rerender({ enabled: true, caches: TWO_REQUESTS });
+      await elapse(100);
+      expect(result.current.check).toEqual({ status: 'done' });
+      expect(router.fetch).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it('drops the distances of an older build at the start, routes on or off', async () => {
     storeValue('walking-distances', new Map(answerFor(CACHES)));
@@ -347,5 +368,114 @@ describe('useWalkingDistances', () => {
     expect(result.current.walkingDistances).toEqual(
       new Map(answerFor(router.fetch.mock.calls[0][0])),
     );
+  });
+});
+
+describe('useWalkingDistances after a failure', () => {
+  const down = () => Promise.reject(new Error('Routing server: 503'));
+  let sentAt: number[];
+
+  /** How long after the request before each one went. */
+  const gaps = () => sentAt.slice(1).map((time, index) => time - sentAt[index]);
+
+  beforeEach(() => {
+    vi.useFakeTimers(FAKE_CLOCK);
+    sentAt = [];
+  });
+
+  function answerWith(answer: typeof router.fetch) {
+    router.fetch.mockImplementation((caches, signal) => {
+      sentAt.push(performance.now());
+      return answer(caches, signal);
+    });
+  }
+
+  it('asks the same again after five seconds, and goes on once it is answered', async () => {
+    answerWith(
+      vi.fn((caches: readonly Geocache[]) =>
+        sentAt.length === 1 ? down() : Promise.resolve(answerFor(caches)),
+      ),
+    );
+    const { result } = renderRoutes(true, TWO_REQUESTS);
+    await elapse(4500);
+    expect(sentAt).toHaveLength(1);
+    expect(result.current.check).toEqual({ status: 'failed' });
+
+    await elapse(1000);
+    expect(sentAt).toHaveLength(2);
+    expect(router.fetch.mock.calls[1][0]).toEqual(
+      router.fetch.mock.calls[0][0],
+    );
+    expect(result.current.check).toEqual({ status: 'checking', remaining: 1 });
+
+    await elapse(1500);
+    expect(result.current.check).toEqual({ status: 'done' });
+    expect(gaps()[0]).toBeGreaterThanOrEqual(5000);
+    expect(gaps()[1]).toBeLessThan(2000);
+  });
+
+  it('waits longer after each failure, and gives up after four', async () => {
+    answerWith(vi.fn(down));
+    const { result } = renderRoutes();
+    await elapse(300_000);
+    expect(sentAt).toHaveLength(4);
+    [5000, 20_000, 80_000].forEach((wait, index) => {
+      expect(gaps()[index]).toBeGreaterThanOrEqual(wait);
+      expect(gaps()[index]).toBeLessThan(wait + 1000);
+    });
+    expect(result.current.check).toEqual({ status: 'failed' });
+  }, 30_000);
+
+  it('starts again once the connection is back, for nothing the browser does while it is gone', async () => {
+    answerWith(vi.fn(down));
+    const { result } = renderRoutes();
+    await elapse(500);
+    goOnline(false);
+    await elapse(500);
+    expect(sentAt).toHaveLength(1);
+    expect(result.current.check).toEqual({ status: 'failed' });
+
+    router.fetch.mockImplementation((caches) =>
+      Promise.resolve(answerFor(caches)),
+    );
+    goOnline(true);
+    await elapse(500);
+    expect(router.fetch).toHaveBeenCalledTimes(2);
+    expect(result.current.check).toEqual({ status: 'done' });
+  });
+
+  it('waits as long as the server asks, even turned off and on', async () => {
+    answerWith(vi.fn(() => Promise.reject(new RoutingError(429, 60_000))));
+    const { rerender } = renderRoutes();
+    await elapse(500);
+    rerender({ enabled: false, caches: CACHES });
+    rerender({ enabled: true, caches: CACHES });
+    await elapse(58_000);
+    expect(sentAt).toHaveLength(1);
+    await elapse(2500);
+    expect(sentAt).toHaveLength(2);
+    expect(gaps()[0]).toBeGreaterThanOrEqual(60_000);
+  });
+
+  it('sends no further try once turned off', async () => {
+    answerWith(vi.fn(down));
+    const { rerender } = renderRoutes();
+    await elapse(500);
+    rerender({ enabled: false, caches: CACHES });
+    await elapse(10_000);
+    expect(sentAt).toHaveLength(1);
+  });
+
+  it(`counts every try towards the ${MAX_REQUESTS} of a visit`, async () => {
+    answerWith(vi.fn(down));
+    const { result, rerender } = renderRoutes();
+    for (let round = 0; round < MAX_REQUESTS + 5; round++) {
+      await act(() => vi.advanceTimersByTimeAsync(1100));
+      rerender({ enabled: false, caches: CACHES });
+      rerender({ enabled: true, caches: CACHES });
+    }
+    expect(sentAt).toHaveLength(MAX_REQUESTS);
+    expect(Math.min(...gaps())).toBeGreaterThanOrEqual(1000);
+    expect(result.current.check).toEqual({ status: 'limited' });
   });
 });

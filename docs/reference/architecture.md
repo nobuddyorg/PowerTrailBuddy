@@ -358,12 +358,16 @@ caches. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
   the first batch, the only one sent before it plans again.
 - `requestPolicy.ts`: FOSSGIS's limits and the route status.
   `REQUEST_INTERVAL_MS` (1000), `MAX_REQUESTS` (60) a page load,
-  `belowRequestCap(requestCount)`, `nextRequestDelay({ lastRequestAt, now })`
-  (what is left of the second since the last request, never below 0),
+  `belowRequestCap(requestCount)`, `mayRetry(failures)` (until `MAX_FAILURES`, 4
+  in a row), `nextRequestDelay(times, { failures, now })` (what is left of the
+  second since the last request, of the back-off since the last failure, 5,
+  20 or 80 s, and of the wait the server asked for, never below 0),
+  `retryAfterMs(header, now)` and `RoutingError` (that wait, from a readable
+  `Retry-After`, a day at most), `afterFailure(times, { error, now })`,
   `nextRequest({ mayRequest, planned, batches, current })` (none once
   requests must stop; the current one while the plan is behind its input;
   else the first batch, named by its `tableUrl`), and `checkOf` (`off`, then
-  `failed`, then `done`, then `limited`, else `checking`).
+  `failed`, then `done` or `unsaved`, then `limited`, else `checking`).
 - `tableUrl(caches)` and `parseTable(caches, body)` (`osrmTable.ts`):
   `https://routing.openstreetmap.de/routed-foot/table/v1/foot/<lon,lat;…>?annotations=distance&generate_hints=false`
   (six decimals); every pair of the answer's metre matrix, the longer of
@@ -487,7 +491,8 @@ shows a notice.
 ### `data/walkingRoutes.ts` and `useWalkingDistances.ts`
 
 `fetchWalkingDistances(caches, signal)` fetches `tableUrl(caches)` and
-returns `parseTable`'s entries; a non-OK status or a bad answer rejects.
+returns `parseTable`'s entries; a non-OK status, a bad answer or none within
+`REQUEST_TIMEOUT_MS` (20 s) rejects.
 `useWalkingDistances({ caches, settings, locallyFound, maxWalkMinutes, enabled })` loads the
 stored distances, then while `enabled` asks for `routingBatches(...)[0]`,
 one request at a time and at least a second apart, at most `MAX_REQUESTS`
@@ -501,8 +506,14 @@ has. Once sent, a request is answered and used even if the input changes, and
 no other is sent meanwhile; only turning routes off, leaving the page or
 `clear()` aborts it. `walkingDistances` is empty while off.
 `check` is `off`, `checking` (with the batches left), `done`, `limited` (the
-cap was reached) or `failed` (a request, a read or a write failed; turning it
-off and on tries again); it stays `off` until a plan with routes on exists.
+cap was reached), `failed` or `unsaved`; it stays `off` until a plan with
+routes on exists. `failed` stands from a failed request until one is answered:
+the same batch is tried again after 5, 20 and 80 s, then no more, until routes
+are turned off and on or the browser is back online. Every try counts towards
+the cap, and a readable `Retry-After` is waited out whatever starts the next
+try. The store is only a cache here: if it cannot be read or written, all is
+asked for and used all the same, and `unsaved` instead of `done` says at the
+end that nothing was kept.
 `clear()` cancels the stored-distance read and the request in flight, drops
 its answer and forgets every distance in memory; the Shell calls it before
 `clearData`, so no answer routed before Clear all data is stored again.

@@ -6,6 +6,7 @@ import {
   type TrailSettings,
 } from '../lib/trails/types';
 import type { WalkState } from '../lib/walk/walk';
+import { idb, stored, storedKeys, storeRaw } from './idb.test-support';
 import {
   addWalkingDistances,
   clearAllData,
@@ -28,66 +29,7 @@ import {
   updateLocallyFound,
 } from './store';
 
-// IndexedDB as idb-keyval presents it: databases of key/value stores, values structured-cloned in and out.
-const idb = vi.hoisted(() => ({
-  stores: new Map<string, Map<string, unknown>>(),
-  refuseWrites: false,
-}));
-
-vi.mock('idb-keyval', () => {
-  const storeOf = (store: unknown) => {
-    const name = String(store);
-    const existing = idb.stores.get(name);
-    if (existing) return existing;
-    const created = new Map<string, unknown>();
-    idb.stores.set(name, created);
-    return created;
-  };
-  const write = (work: () => void) => {
-    if (idb.refuseWrites) {
-      return Promise.reject(new DOMException('full', 'QuotaExceededError'));
-    }
-    work();
-    return Promise.resolve();
-  };
-  return {
-    createStore: (database: string, store: string) => `${database}/${store}`,
-    get: (key: string, store: unknown) =>
-      Promise.resolve(structuredClone(storeOf(store).get(key))),
-    getMany: (keys: string[], store: unknown) =>
-      Promise.resolve(
-        keys.map((key) => structuredClone(storeOf(store).get(key))),
-      ),
-    keys: (store: unknown) => Promise.resolve([...storeOf(store).keys()]),
-    clear: (store: unknown) => write(() => storeOf(store).clear()),
-    set: (key: string, value: unknown, store: unknown) =>
-      write(() => storeOf(store).set(key, structuredClone(value))),
-    del: (key: string, store: unknown) =>
-      write(() => storeOf(store).delete(key)),
-    delMany: (keys: string[], store: unknown) =>
-      write(() => {
-        for (const key of keys) storeOf(store).delete(key);
-      }),
-    // Read and written in one step, as idb-keyval does in one transaction.
-    update: (key: string, updater: (old: unknown) => unknown, store: unknown) =>
-      write(() => {
-        const old = structuredClone(storeOf(store).get(key));
-        storeOf(store).set(key, structuredClone(updater(old)));
-      }),
-  };
-});
-
-const APP_STORE = 'powertrailbuddy/state';
-
-function stored(key: string): unknown {
-  return idb.stores.get(APP_STORE)?.get(key);
-}
-
-function storeRaw(key: string, value: unknown) {
-  const store = idb.stores.get(APP_STORE) ?? new Map<string, unknown>();
-  idb.stores.set(APP_STORE, store);
-  store.set(key, value);
-}
+vi.mock('idb-keyval', () => import('./idb.test-support'));
 
 const CACHE: Geocache = {
   code: 'GC0TEST',
@@ -123,8 +65,7 @@ const WALK: WalkState = {
 };
 
 beforeEach(() => {
-  idb.stores.clear();
-  idb.refuseWrites = false;
+  idb.reset();
 });
 
 afterEach(() => {
@@ -313,7 +254,7 @@ describe('walk', () => {
     await saveWalk(undefined);
 
     expect(await loadWalk()).toBeUndefined();
-    expect(idb.stores.get(APP_STORE)?.has('walk')).toBe(false);
+    expect(storedKeys()).not.toContain('walk');
   });
 
   it('reads an empty walk with no outcomes yet', async () => {
@@ -383,7 +324,7 @@ describe('clearAllData', () => {
 
     await clearAllData();
 
-    expect([...(idb.stores.get(APP_STORE)?.keys() ?? [])]).toEqual([]);
+    expect(storedKeys()).toEqual([]);
     expect(await loadCaches()).toEqual([]);
     expect(await loadSettings()).toEqual(DEFAULT_TRAIL_SETTINGS);
     expect(await loadLocallyFound()).toEqual(new Set());

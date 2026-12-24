@@ -81,6 +81,12 @@ sends the trail caches' coordinates to a third party:
   link beside the trails. The limits and the request decisions live in pure
   functions (`lib/routing/requestPolicy.ts`) under mutation testing, not in
   the hook.
+- **When a request fails.** Outdoors a dead spot is normal and an installed
+  app stays open for days, so a failure must not end the check. The same batch
+  is asked again after 5, 20 and 80 seconds, then not until the browser is
+  back online or the user turns routes off and on: a server that is down is
+  not kept busy by phones in pockets. Each try counts as one of the visit's
+  60, and a `Retry-After` the browser lets the app read is always waited out.
 - **What gets asked, in which order.** Every link first: each pair of caches
   close enough to link, in a group big enough for a trail, found through the
   spatial grid rather than all pairs. Leaving any link on its estimate could

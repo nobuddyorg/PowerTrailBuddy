@@ -54,7 +54,11 @@ A preference, not a trail setting: `walkingRoutes` in IndexedDB under
 | `CUTS_COMPARED`       | `lib/trails/splitWalks.ts`       | 25                                 | From each cache, the longest walk that fits and those up to this many caches shorter are compared as cuts         |
 | `BATCH_SIZE`          | `lib/routing/coverPairs.ts`      | 50 caches                          | Caches per routing request; one request answers every pair among them                                             |
 | `REQUEST_INTERVAL_MS` | `lib/routing/requestPolicy.ts`   | 1,000 ms                           | At least this long between two requests (FOSSGIS's policy)                                                        |
-| `MAX_REQUESTS`        | same                             | 60                                 | Requests per page load; past it the rest stays estimated until a reload                                           |
+| `MAX_REQUESTS`        | same                             | 60                                 | Requests per page load, retries included; past it the rest stays estimated until a reload                         |
+| `MAX_FAILURES`        | same                             | 4                                  | Failed requests in a row, then none until routes are turned off and on or the browser is back online              |
+| `RETRY_DELAY_MS`      | same                             | 5,000 ms                           | Wait after a failed request; each further one in a row waits `RETRY_GROWTH` (4) times as long                     |
+| `MAX_SERVER_WAIT_MS`  | same                             | 1 day                              | Longest wait taken from the server's `Retry-After`                                                                |
+| `REQUEST_TIMEOUT_MS`  | `data/walkingRoutes.ts`          | 20,000 ms                          | A request not answered in full by then has failed                                                                 |
 | `ROUTER_ORIGIN`       | `lib/routing/osrmTable.ts`       | `https://routing.openstreetmap.de` | FOSSGIS's OSRM server, foot graph under `/routed-foot`                                                            |
 
 ## Fixed thresholds in the UI
