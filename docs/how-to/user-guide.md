@@ -104,8 +104,8 @@ card shows its number of caches, walking distance and time, caches per hour,
 whether it is a **line** (a chain along a path) or an **area** (a cluster to
 criss-cross), how far away it is once the app knows your position, and a
 warning when some of its caches look doubtful (recent DNFs, needing
-maintenance); disabled caches are left out of trails. **After dark** on a card means a walk started now
-would end after sunset, or starts in the dark.
+maintenance); disabled caches are left out of trails. **After dark** on a card
+means a walk started now would end after sunset, or starts in the dark.
 
 - **Time**: how long you have, from 1 to 4 hours. Longer chains are then cut
   into walks that fit, the walk back included, so a long trail still offers
@@ -117,7 +117,8 @@ would end after sunset, or starts in the dark.
 - **Filter** to walks of at most 5 km, or within 10 km of you. The heading
   then says how many of the trails are left.
 - **Nearest to me** and **Near me** ask for your position the first time you
-  use them. Until it is known they change nothing, and a line below says why.
+  use them. Until it is known, no trail is left out and **Nearest to me** sorts
+  by best rate; a line below says why.
 - **Find a cache** by code or name with the search box.
 - On the map, tap a trail's numbered badge or line to open it; the layers
   button shows or hides the caches that are on no trail, the target button
