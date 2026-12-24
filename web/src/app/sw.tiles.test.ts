@@ -204,6 +204,30 @@ describe('the size of the tile cache', () => {
     expect(fake.urls(TILE_CACHE)).toEqual([...kept.slice(1), TILE]);
   });
 
+  it('lists the tiles to trim them on the first a worker keeps and every hundredth after', async () => {
+    const { worker } = loadWorker();
+    const cache = await caches.open(TILE_CACHE);
+    const listed = vi.spyOn(cache, 'keys');
+    vi.spyOn(caches, 'open').mockResolvedValue(cache);
+    serveTiles(tileResponse);
+    // All at once, as a screenful is.
+    const keepTiles = async (from: number, to: number) => {
+      const views = await Promise.all(
+        Array.from({ length: to - from }, (_, index) =>
+          viewTile({ url: tileUrl(from + index), worker }),
+        ),
+      );
+      await Promise.all(views.map(({ settled }) => settled()));
+    };
+
+    await keepTiles(0, 1);
+    expect(listed).toHaveBeenCalledTimes(1);
+    await keepTiles(1, 100);
+    expect(listed).toHaveBeenCalledTimes(1);
+    await keepTiles(100, 101);
+    expect(listed).toHaveBeenCalledTimes(2);
+  });
+
   it('counts a tile fetched again as new, so it is the last to go', async () => {
     await viewAndKeep(tileUrl(0), 'a');
     await viewAndKeep(tileUrl(1), 'b');

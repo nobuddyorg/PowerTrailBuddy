@@ -15,6 +15,8 @@ const TILE_CACHE = 'powertrailbuddy-tiles';
 const TILE_ORIGIN = 'https://tile.openstreetmap.org';
 // About 75-125 MB of OpenStreetMap tiles, so a week of walks needs no second download; the oldest go first.
 const MAX_TILES = 5000;
+// Listing 5,000 tiles takes far longer than keeping one, so the cache is trimmed only once per this many.
+const TILES_PER_TRIM = 100;
 // Older than this, a tile is still shown at once, and fetched again behind it.
 const MAX_TILE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 // A tile's own headers say nothing about when it was kept, so the kept copy carries that itself.
@@ -232,13 +234,17 @@ async function evictOldTiles(cache, maxTiles) {
   await Promise.all(excess.map((key) => cache.delete(key)));
 }
 
+// Counted per worker, which the browser stops when idle, so the first tile each one keeps has to trim.
+let tilesKept = 0;
+
 async function keepTile(cache, request, response, now) {
   const headers = {
     'content-type': response.headers.get('content-type') ?? 'image/png',
     [KEPT_AT_HEADER]: String(now),
   };
   await cache.put(request, new Response(await response.blob(), { headers }));
-  await evictOldTiles(cache, MAX_TILES);
+  tilesKept += 1;
+  if (tilesKept % TILES_PER_TRIM === 1) await evictOldTiles(cache, MAX_TILES);
 }
 
 // What an image gets when there is neither a network nor a kept tile: an error status, never a rejected fetch.

@@ -509,7 +509,7 @@ Everything the app keeps, all in the user's browser, all per origin.
 | same                                                       | `walking-distances`                | `Map<string, number>` of routed walking metres by cache pair (`Infinity` where no path)                                                                                | `data/store.ts`                                  |
 | Cache Storage                                              | `powertrailbuddy-shell-<build id>` | The app shell and hashed assets of one build; the current build's and the one it replaced are kept                                                                     | `public/sw.js`                                   |
 | Cache Storage                                              | `powertrailbuddy-shared-files`     | Files received by the share target until the page imports them                                                                                                         | `public/sw.js`, emptied by `data/sharedFiles.ts` |
-| Cache Storage                                              | `powertrailbuddy-tiles`            | Up to 5,000 OpenStreetMap tiles the map showed, each with the time it was kept                                                                                         | `public/sw.js`                                   |
+| Cache Storage                                              | `powertrailbuddy-tiles`            | The last 5,000 or so OpenStreetMap tiles the map showed, each with the time it was kept                                                                                | `public/sw.js`                                   |
 | `localStorage`                                             | `lang`                             | `de` or `en`                                                                                                                                                           | `i18n/I18nProvider.tsx`                          |
 
 `clearAllData()` removes the eight IndexedDB keys; the language choice and
@@ -584,8 +584,10 @@ so `next dev` never pins its changing chunks.
   for a weak signal, and fetched again behind that for the next view, unless
   the network fails or refuses. The worker is held alive (`waitUntil`) until
   a fetched tile is kept. The cache is
-  then trimmed to `MAX_TILES` (5,000) entries, oldest first (putting a tile
-  again moves it to the end). Offline with nothing kept, the answer is a
+  trimmed to `MAX_TILES` (5,000) entries, oldest first (putting a tile
+  again moves it to the end), on the first tile a worker keeps and every
+  `TILES_PER_TRIM`th (100) after, so it can briefly hold about a hundred
+  more: listing 5,000 entries per tile cost far more than keeping it. Offline with nothing kept, the answer is a
   `504`, never a rejected fetch. Only tiles the map asked for are kept;
   nothing is fetched in advance (the OpenStreetMap tile usage policy forbids
   bulk downloads). Every other cross-origin request, the routing server
