@@ -301,11 +301,11 @@ test.describe('walking to another cache first', () => {
     await app.trail.do.startAtNearestEnd();
     await expect(app.walk.locators.distance).toHaveText('200 m');
 
-    // The third cache, 120 m on from the first.
-    await app.map.do.tapBeyondTarget(0.6);
+    // The second cache, 60 m on from the first; the third is under the map's buttons.
+    await app.map.do.tapBeyondTarget(0.3);
 
-    await expect(app.walk.locators.targetCode).toHaveText(codes[2]);
-    await expect(app.toast()).toContainText('Next: E2E GCE2B stop 03');
+    await expect(app.walk.locators.targetCode).toHaveText(codes[1]);
+    await expect(app.toast()).toContainText('Next: E2E GCE2B stop 02');
     const toast = (await app.toast().boundingBox())!;
     const bar = (await app.walk.locators.buttons.found.boundingBox())!;
     expect(toast.y + toast.height).toBeLessThan(bar.y);

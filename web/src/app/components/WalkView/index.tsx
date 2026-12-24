@@ -173,9 +173,10 @@ export function WalkView(props: WalkViewProps) {
   );
 
   const headFor = (code: string) => {
-    if (!canHeadFor(walk, code)) return;
+    const cache = byCode.get(code);
+    if (!cache || !canHeadFor(walk, code)) return;
     const undo = props.onHeadFor(code);
-    toast.show(t('walk.headingFor', { name: byCode.get(code)?.name ?? code }), {
+    toast.show(t('walk.headingFor', { name: cache.name }), {
       label: t('common.undo'),
       onAction: undo,
     });
