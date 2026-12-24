@@ -87,6 +87,21 @@ test.describe('the trail settings', () => {
     );
   });
 
+  test('reads a grouped number the way its own limits are written', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.settings.do.open();
+    await app.settings.do.change({ maxReturnMeters: '10,000' });
+    await app.settings.do.apply();
+
+    await app.settings.do.open();
+    await expect(app.settings.locators.field('maxReturnMeters')).toHaveValue(
+      '10000',
+    );
+  });
+
   test('cancelling changes nothing', async ({ on, page }) => {
     const app = on(page);
     await app.settings.do.open();

@@ -185,6 +185,8 @@ export function MainView({
       filters={filters}
       onFiltersChange={setFilters}
       position={position}
+      locationStatus={location.status}
+      onNeedPosition={startLocation}
       onSelectTrail={selectTrail}
       onSelectCache={selectCache}
       onOpenSettings={onOpenSettings}

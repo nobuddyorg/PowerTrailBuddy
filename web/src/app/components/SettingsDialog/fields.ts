@@ -1,4 +1,4 @@
-import { parseDecimal } from '../../lib/format/parseDecimal';
+import { parseDecimal, parseWhole } from '../../lib/format/parseDecimal';
 import type { CacheType } from '../../lib/geocache/types';
 import {
   DEFAULT_TRAIL_SETTINGS,
@@ -86,12 +86,17 @@ function isMultiple(value: number, step: number): boolean {
   return Math.round((value / step) * STEP_PRECISION) % STEP_PRECISION === 0;
 }
 
+// The app's own range error groups thousands ("10.000"), so a whole-number field must read them.
+function readValue(text: string, spec: FieldSpec): number {
+  return spec.step === 1 ? parseWhole(text) : parseDecimal(text);
+}
+
 /** What is wrong with a typed value, or undefined when it is a valid setting. */
 export function fieldError(
   text: string,
   spec: FieldSpec,
 ): FieldError | undefined {
-  const value = parseDecimal(text);
+  const value = readValue(text, spec);
   if (Number.isNaN(value)) return 'number';
   if (value < spec.min || value > spec.max) return 'range';
   if (spec.step > 0 && !isMultiple(value, spec.step)) return 'step';
@@ -111,7 +116,10 @@ export function draftErrors(draft: Draft): DraftErrors {
 /** The draft as settings; only for a draft without errors. */
 export function draftSettings(draft: Draft): TrailSettings {
   const numbers = Object.fromEntries(
-    NUMERIC_FIELDS.map(({ name }) => [name, parseDecimal(draft.values[name])]),
+    NUMERIC_FIELDS.map((spec) => [
+      spec.name,
+      readValue(draft.values[spec.name], spec),
+    ]),
   ) as Record<NumericField, number>;
   // In the canonical order, so saving the same choice twice stores the same value.
   const cacheTypes = CACHE_TYPES.filter((type) =>
@@ -124,7 +132,7 @@ export function draftSettings(draft: Draft): TrailSettings {
 export function draftPreset(draft: Draft): PresetName | 'custom' {
   return presetOf({
     ...DEFAULT_TRAIL_SETTINGS,
-    maxGapMeters: parseDecimal(draft.values.maxGapMeters),
-    minCaches: parseDecimal(draft.values.minCaches),
+    maxGapMeters: parseWhole(draft.values.maxGapMeters),
+    minCaches: parseWhole(draft.values.minCaches),
   });
 }

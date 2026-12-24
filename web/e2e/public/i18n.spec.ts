@@ -39,6 +39,18 @@ test.describe('the language the app speaks', () => {
       );
       await expect(app.trails.locators.count).toHaveText('2 Trails');
     });
+
+    test("names a cache's size in German, whatever the file calls it", async ({
+      on,
+      page,
+    }) => {
+      const app = on(page);
+      await app.home.do.open();
+      await app.emptyState.do.importFiles([await pocketQueryZip()]);
+      await app.home.do.dismissImportSummary();
+      await app.trails.do.openTrail(0);
+      await expect(app.trail.row(0).locators.facts).toContainText('Mikro');
+    });
   });
 
   test.describe('in an English browser', () => {

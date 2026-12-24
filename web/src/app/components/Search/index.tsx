@@ -45,7 +45,7 @@ export function CacheSearch({
           placeholder={t('search.placeholder')}
           autoComplete="off"
           aria-controls={listId}
-          className="min-h-11 w-full rounded-xl bg-muted py-2 pl-10 pr-3 text-sm outline-none ring-1 ring-inset ring-transparent focus:bg-card focus:ring-primary"
+          className="min-h-11 w-full rounded-xl bg-muted py-2 pl-10 pr-3 text-sm outline-none ring-1 ring-inset ring-field-border placeholder:text-muted-foreground focus:bg-card focus:ring-2 focus:ring-primary"
         />
       </div>
       <div id={listId}>

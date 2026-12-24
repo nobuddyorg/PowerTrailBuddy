@@ -68,21 +68,15 @@ export interface HealthSummary {
   /** The last two logs are both "Didn't find it". */
   dnfStreak: number;
   needsMaintenance: number;
-  disabled: number;
 }
 
-/** How many of a trail's caches look doubtful, by kind. */
+/** How many of a trail's caches look doubtful, by kind; a disabled cache is on no trail. */
 export function healthSummary(trail: Trail): HealthSummary {
-  const summary: HealthSummary = {
-    dnfStreak: 0,
-    needsMaintenance: 0,
-    disabled: 0,
-  };
+  const summary: HealthSummary = { dnfStreak: 0, needsMaintenance: 0 };
   for (const cache of trail.caches) {
     const health = cacheHealth(cache);
     if (health === 'dnf-streak') summary.dnfStreak++;
     else if (health === 'needs-maintenance') summary.needsMaintenance++;
-    else if (health === 'disabled') summary.disabled++;
   }
   return summary;
 }

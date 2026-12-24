@@ -81,11 +81,14 @@
   "trails": {
     "title": "{count} trails",
     "title_one": "{count} trail",
+    "titleFiltered": "{shown} of {count} trails",
+    "titleFiltered_one": "{shown} of {count} trail",
     "updating": "Updating…",
     "none": "No power trails with the current settings. Allow a larger gap, fewer caches per trail or more cache types.",
     "noneFiltered": "No trail matches these filters.",
     "noneInTime": "No power trail fits into this time. Choose more time, or any.",
     "openSettings": "Open settings",
+    "usePosition": "Use my position",
     "name": "Trail #{rank}",
     "caches": "{count} caches",
     "caches_one": "{count} cache",
@@ -116,9 +119,7 @@
       "dnf": "{count} with recent DNFs",
       "dnf_one": "{count} with recent DNFs",
       "maintenance": "{count} need maintenance",
-      "maintenance_one": "{count} needs maintenance",
-      "disabled": "{count} disabled",
-      "disabled_one": "{count} disabled"
+      "maintenance_one": "{count} needs maintenance"
     }
   },
   "routes": {
@@ -139,8 +140,8 @@
       "shape": "Shape",
       "away": "From you"
     },
-    "doubtful": "{count} caches look doubtful (recent DNFs, maintenance or disabled). Check them before you go.",
-    "doubtful_one": "{count} cache looks doubtful (recent DNFs, maintenance or disabled). Check it before you go.",
+    "doubtful": "{count} caches look doubtful (recent DNFs or maintenance). Check them before you go.",
+    "doubtful_one": "{count} cache looks doubtful (recent DNFs or maintenance). Check it before you go.",
     "parking": "Nearest parking",
     "parkingLabel": "Parking, trail #{rank}",
     "startWalk": "Start walk",
@@ -296,6 +297,15 @@
     "webcam": "Webcam",
     "event": "Event",
     "other": "Other"
+  },
+  "container": {
+    "micro": "Micro",
+    "small": "Small",
+    "regular": "Regular",
+    "large": "Large",
+    "other": "Other",
+    "virtual": "Virtual",
+    "unknown": "Not specified"
   },
   "data": {
     "title": "Your data",

@@ -293,6 +293,24 @@ describe('MainView', () => {
     expect(mapStub.props?.follow).toEqual([]);
   });
 
+  it('asks for the position from the list too, without making the map follow', () => {
+    const { props, rerenderWith } = renderMain();
+    tap('Near me');
+    expect(props.startLocation).toHaveBeenCalledTimes(1);
+    rerenderWith({ location: { status: 'waiting' } });
+    expect(screen.getByTestId('trail-location')).toHaveTextContent(
+      'Finding your position…',
+    );
+    // 11 km north of the first trail: only the second is near.
+    rerenderWith({
+      location: { ...LOCATED, position: { latitude: 47.6, longitude: 9.5 } },
+    });
+    expect(screen.getByTestId('trail-count')).toHaveTextContent(
+      '1 of 2 trails',
+    );
+    expect(mapStub.props?.follow).toEqual([]);
+  });
+
   it('draws no course for a position standing still', () => {
     renderMain({ location: { ...LOCATED, speed: 0 } });
     expect(mapStub.props?.position?.heading).toBeUndefined();

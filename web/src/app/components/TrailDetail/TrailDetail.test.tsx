@@ -314,11 +314,21 @@ describe('TrailDetail', () => {
     const trail = makeTrail({
       caches: [
         ...makeCaches(3),
-        makeCache({ code: 'GCSUZ', available: false }),
+        makeCache({
+          code: 'GCSUY',
+          recentLogs: [
+            { type: 'dnf', date: '2026-01-02' },
+            { type: 'dnf', date: '2026-01-01' },
+          ],
+        }),
+        makeCache({
+          code: 'GCSUZ',
+          recentLogs: [{ type: 'maintenance', date: '2026-01-02' }],
+        }),
       ],
     });
     renderDetail({ trail });
-    expect(screen.getByText(/1 cache looks doubtful/)).toBeInTheDocument();
+    expect(screen.getByText(/2 caches look doubtful/)).toBeInTheDocument();
   });
 
   it('exports the trail as GPX in the shown order and confirms', () => {

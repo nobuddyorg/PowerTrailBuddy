@@ -81,11 +81,14 @@
   "trails": {
     "title": "{count} Trails",
     "title_one": "{count} Trail",
+    "titleFiltered": "{shown} von {count} Trails",
+    "titleFiltered_one": "{shown} von {count} Trail",
     "updating": "Wird aktualisiert …",
     "none": "Mit diesen Einstellungen gibt es keine Powertrails. Erlaube einen größeren Abstand, weniger Caches pro Trail oder mehr Cachetypen.",
     "noneFiltered": "Kein Trail passt zu diesen Filtern.",
     "noneInTime": "Kein Powertrail passt in diese Zeit. Wähle mehr Zeit oder „Beliebig“.",
     "openSettings": "Einstellungen öffnen",
+    "usePosition": "Meine Position verwenden",
     "name": "Trail #{rank}",
     "caches": "{count} Caches",
     "caches_one": "{count} Cache",
@@ -116,9 +119,7 @@
       "dnf": "{count} mit DNF-Serie",
       "dnf_one": "{count} mit DNF-Serie",
       "maintenance": "{count} brauchen Wartung",
-      "maintenance_one": "{count} braucht Wartung",
-      "disabled": "{count} deaktiviert",
-      "disabled_one": "{count} deaktiviert"
+      "maintenance_one": "{count} braucht Wartung"
     }
   },
   "routes": {
@@ -139,8 +140,8 @@
       "shape": "Form",
       "away": "Von dir"
     },
-    "doubtful": "{count} Caches wirken fraglich (DNF-Serie, Wartung oder deaktiviert). Prüfe sie vor dem Losgehen.",
-    "doubtful_one": "{count} Cache wirkt fraglich (DNF-Serie, Wartung oder deaktiviert). Prüfe ihn vor dem Losgehen.",
+    "doubtful": "{count} Caches wirken fraglich (DNF-Serie oder Wartung). Prüfe sie vor dem Losgehen.",
+    "doubtful_one": "{count} Cache wirkt fraglich (DNF-Serie oder Wartung). Prüfe ihn vor dem Losgehen.",
     "parking": "Nächster Parkplatz",
     "parkingLabel": "Parkplatz, Trail #{rank}",
     "startWalk": "Tour starten",
@@ -191,7 +192,7 @@
     "startWalkHere": "Tour hier starten",
     "leftOut": {
       "title": "In keinem Trail",
-      "type": "{type} gehört nicht zu deinen Cache-Typen für Trails.",
+      "type": "{type} gehört nicht zu deinen Cachetypen für Trails.",
       "difficulty": "Schwierigkeit {rating} liegt über deiner Grenze von {limit}.",
       "terrain": "Gelände {rating} liegt über deiner Grenze von {limit}.",
       "disabled": "Er ist deaktiviert.",
@@ -272,7 +273,7 @@
     "routes": {
       "title": "Laufwege",
       "toggle": "Trails auf echten Fußwegen prüfen",
-      "help": "Sendet die Koordinaten der Trail-Caches an den Routing-Server der FOSSGIS (routing.openstreetmap.de). Dann folgen die Strecken echten Fußwegen, und Trails werden getrennt, wo eine Autobahn, ein Fluss oder ein anderes Hindernis zwischen zwei Caches liegt. Ausgeschaltet bleibt alles auf diesem Gerät, und Strecken sind Luftlinie mal Umwegfaktor."
+      "help": "Sendet die Koordinaten der Trail-Caches an den Routing-Server des FOSSGIS e. V. (routing.openstreetmap.de). Dann folgen die Strecken echten Fußwegen, und Trails werden getrennt, wo eine Autobahn, ein Fluss oder ein anderes Hindernis zwischen zwei Caches liegt. Ausgeschaltet bleibt alles auf diesem Gerät, und Strecken sind Luftlinie mal Umwegfaktor."
     },
     "language": {
       "title": "Sprache",
@@ -296,6 +297,15 @@
     "webcam": "Webcam",
     "event": "Event",
     "other": "Sonstige"
+  },
+  "container": {
+    "micro": "Mikro",
+    "small": "Klein",
+    "regular": "Normal",
+    "large": "Groß",
+    "other": "Andere",
+    "virtual": "Virtuell",
+    "unknown": "Nicht angegeben"
   },
   "data": {
     "title": "Deine Daten",

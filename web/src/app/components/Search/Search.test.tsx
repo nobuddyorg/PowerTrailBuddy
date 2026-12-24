@@ -36,4 +36,13 @@ describe('CacheSearch', () => {
     });
     expect(screen.getByText('No cache matches.')).toBeInTheDocument();
   });
+
+  // Its label is for screen readers only, so the edge and the placeholder must be seen (contrast: globals.test.ts).
+  it('has the edge and the placeholder colour the palette keeps readable', () => {
+    renderWithI18n(<CacheSearch caches={CACHES} onSelect={() => {}} />);
+    expect(screen.getByRole('searchbox')).toHaveClass(
+      'ring-field-border',
+      'placeholder:text-muted-foreground',
+    );
+  });
 });

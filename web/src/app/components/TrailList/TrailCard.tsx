@@ -18,16 +18,13 @@ import { trailColor } from '../Map/content';
 /** The doubtful caches of a trail in a few words; nothing for a trail without any. */
 function HealthLine({ card }: { card: Card }) {
   const { tCount } = useI18n();
-  const { dnfStreak, needsMaintenance, disabled } = healthSummary(card.trail);
+  const { dnfStreak, needsMaintenance } = healthSummary(card.trail);
   const parts = [
     ...(dnfStreak > 0
       ? [tCount('trails.health.dnf', { count: dnfStreak })]
       : []),
     ...(needsMaintenance > 0
       ? [tCount('trails.health.maintenance', { count: needsMaintenance })]
-      : []),
-    ...(disabled > 0
-      ? [tCount('trails.health.disabled', { count: disabled })]
       : []),
   ];
   if (parts.length === 0) return null;

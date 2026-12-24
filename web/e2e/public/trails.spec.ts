@@ -69,6 +69,56 @@ test.describe('the trail list', () => {
     await expect(trails.locators.cards).toHaveCount(1);
   });
 
+  test('asks for the position when "near me" needs it', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await placeDevice(context, offset(0, -9000));
+    const trails = on(page).trails;
+
+    await trails.do.toggleFilter('near');
+
+    await expect(trails.locators.count).toHaveText('1 of 2 trails');
+    await expect(trails.card(0).locators.distance).toHaveText('9.0 km away');
+    await expect(trails.locators.positionNotice).toBeEmpty();
+  });
+
+  test('says why "near me" has no effect when location is blocked', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await denyLocation(context);
+    const trails = on(page).trails;
+
+    await trails.do.toggleFilter('near');
+
+    await expect(trails.locators.positionNotice).toContainText(
+      'Location access is blocked',
+    );
+    await expect(trails.locators.cards).toHaveCount(2);
+  });
+
+  test('keeps the keyboard on the time when none fits it', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.settings.do.open();
+    await app.settings.do.change({ minCaches: '14' });
+    await app.settings.do.apply();
+    await app.trails.locators.inputs.time.focus();
+
+    await app.trails.do.chooseTime(60);
+    await expect(app.trails.locators.count).toHaveText('0 trails');
+    await expect(app.trails.locators.inputs.time).toBeFocused();
+
+    await app.trails.do.chooseTime('any');
+    await expect(app.trails.locators.count).toHaveText('1 trail');
+    await expect(app.trails.locators.inputs.time).toBeFocused();
+  });
+
   test('cuts the trails to the time the user has', async ({ on, page }) => {
     const trails = on(page).trails;
     await expect(trails.locators.cards).toHaveCount(2);
@@ -459,13 +509,9 @@ test.describe('the locate button', () => {
     await denyLocation(context);
     const app = on(page);
 
-    // The first press asks; once the refusal is in, a press explains it instead.
-    await expect(async () => {
-      await app.map.do.locate();
-      await expect(app.toast()).toContainText('Location access is blocked', {
-        timeout: 1_000,
-      });
-    }).toPass();
+    await app.map.do.locate();
+
+    await expect(app.toast()).toContainText('Location access is blocked');
   });
 });
 

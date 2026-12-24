@@ -5,11 +5,27 @@ const UNIT_SPACE = ' ';
 const METERS_PER_KILOMETER = 1000;
 const MINUTES_PER_HOUR = 60;
 
-function decimal(value: number, locale: string, fractionDigits: number) {
-  return new Intl.NumberFormat(locale, {
+// Building a formatter costs far more than using it, and the trail list formats hundreds of numbers on every GPS fix.
+const formats = new Map<string, Intl.NumberFormat>();
+
+/** The locale's number format with exactly `fractionDigits` decimals, or as many as a number needs when left out. */
+function numberFormat(
+  locale: string,
+  fractionDigits?: number,
+): Intl.NumberFormat {
+  const key = `${locale}/${fractionDigits}`;
+  const known = formats.get(key);
+  if (known) return known;
+  const format = new Intl.NumberFormat(locale, {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
-  }).format(value);
+  });
+  formats.set(key, format);
+  return format;
+}
+
+function decimal(value: number, locale: string, fractionDigits: number) {
+  return numberFormat(locale, fractionDigits).format(value);
 }
 
 /** "850 m" up to a kilometre, then "1,2 km" (German) or "1.2 km" (English). */
@@ -36,7 +52,7 @@ export function formatDuration(minutes: number, locale: string): string {
 
 /** A difficulty or terrain rating: "1,5" or "2", never "2,0". */
 export function formatRating(rating: number, locale: string): string {
-  return new Intl.NumberFormat(locale).format(rating);
+  return numberFormat(locale).format(rating);
 }
 
 /** Always one decimal, so a list of rates lines up: "12,0", "9,5". */

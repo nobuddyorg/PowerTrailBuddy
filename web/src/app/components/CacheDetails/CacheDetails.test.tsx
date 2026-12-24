@@ -98,6 +98,12 @@ describe('CacheDetails', () => {
     }
   });
 
+  it("names the size in the app's language", () => {
+    localStorage.setItem('lang', 'de');
+    renderDetails();
+    expect(screen.getByText('Größe: Klein')).toBeInTheDocument();
+  });
+
   it('leaves the owner out when the file names none', () => {
     renderDetails({ cache: { ...CACHE, placedBy: '' } });
     expect(screen.queryByText(/^by /)).not.toBeInTheDocument();
