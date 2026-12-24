@@ -252,6 +252,8 @@ export function WalkView(props: WalkViewProps) {
         ) : (
           <WalkSummary
             walk={walk}
+            caches={walkCaches}
+            position={position}
             progress={progress}
             pace={pace}
             canResume={canResume}

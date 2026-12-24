@@ -68,8 +68,8 @@ replaced by invented ones; only the coordinates are real.
 - **Guided walk**, from either end or any cache you pick: the next cache
   with distance, a compass arrow and a "you're close" alert; found, not
   found, skip and undo; tap another cache on the map to go there first, fetch
-  the skipped ones at the end; reverse or finish early; progress kept if you
-  close the app.
+  the skipped ones at the end; reverse or finish early; the way back to the
+  start at the end; progress kept if you close the app.
 - **Exports**: field notes to log a whole walk at once through
   geocaching.com's Drafts upload, and a trail as GPX for another navigation
   app.

@@ -401,6 +401,14 @@ shows no time to go, nor the time back, once the walk is done.
 `visitEntries(walk)` (the finds and DNFs for the field notes), `paceKnown` and
 `isStaleFix` are here too.
 
+### `lib/ui-logic/wayBack.ts`
+
+`wayBack(start, caches)` → `{ kind: 'parking' | 'start', place }`, where the
+walk summary leads the walker back to: the parking area the walk's caches list
+closest to the start, if within `PARKING_METERS` of it, else the start.
+The start is the walk's first cache still imported, as in the time to go, and
+only once something is recorded.
+
 ### `lib/trails/nearby.ts`
 
 `nearestEnd(trail, position)` → `{ code, meters }`, the first or last cache,

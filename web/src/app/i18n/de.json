@@ -405,6 +405,12 @@
     "skipped": "{count} übersprungene Caches holen",
     "skipped_one": "Übersprungenen Cache holen",
     "done": "Zurück zu den Trails",
+    "wayBack": {
+      "start": "Zurück zum Start (erster Cache)",
+      "parking": "Zurück zum eingetragenen Parkplatz",
+      "startLabel": "Start der Tour",
+      "parkingLabel": "Parkplatz am Start"
+    },
     "leave": {
       "title": "Tour ohne Field Notes beenden?",
       "message": "Du hast die Field Notes dieser Tour nicht exportiert. Die Funde bleiben markiert, aber Uhrzeiten und Nicht-gefunden-Einträge sind dann endgültig weg.",

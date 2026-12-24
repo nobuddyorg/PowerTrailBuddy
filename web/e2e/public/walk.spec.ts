@@ -91,6 +91,13 @@ test.describe('walking a trail', () => {
     await expect(walk.summary.locators.text).toContainText(
       '10 of 11 caches found',
     );
+    await expect(walk.summary.locators.wayBack).toContainText(
+      /Back to the listed parking.*\d+ m away, to the /,
+    );
+    await expect(walk.summary.locators.wayBack).toHaveAttribute(
+      'href',
+      /^geo:/,
+    );
 
     await walk.summary.do.writeLogText('TFTC, "great" trail');
     const notes = await walk.summary.do.exportFieldNotes();

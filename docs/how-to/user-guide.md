@@ -224,6 +224,10 @@ At the end, the summary shows your finds and DNFs, time and caches per hour.
 The time ends at the last cache you logged, so opening the summary at home
 later does not change it. **Fetch the skipped caches** opens the ones you
 skipped again, the last one first, for the way back.
+**Back to the start** says how far it is to the walk's first cache and in which
+direction, and opens it in your navigation app; where the Pocket Query lists
+parking within 400 m of that cache, it leads there instead. It is not shown
+once you are there.
 Type a **log text** first if you want one: the same text goes on every log
 (line breaks become spaces, `"` becomes `'`), and it is not kept after the
 summary closes. **Export field notes** saves `geocache_visits.txt`; upload it on

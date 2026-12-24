@@ -32,6 +32,8 @@ interface WalkSummary {
     logText: Locator;
     text: Locator;
     title: Locator;
+    /** Back to the listed parking or the first cache. */
+    wayBack: Locator;
   };
 }
 
@@ -91,6 +93,7 @@ function initSummary(page: Page, scope: Locator): WalkSummary {
     logText: root.getByTestId('field-notes-message'),
     text: root.getByTestId('walk-summary-text'),
     title: root.getByTestId('walk-summary-title'),
+    wayBack: root.getByTestId('walk-way-back'),
   };
   const interactions = {
     askToLeave: async () => {

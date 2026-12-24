@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { formatDuration, formatRate } from '../../lib/format/format';
 import { DRAFTS_UPLOAD_URL } from '../../lib/navigation/links';
 import { paceKnown, visitEntries } from '../../lib/ui-logic/walkStats';
+import type { Coordinates, Geocache } from '../../lib/geocache/types';
 import type { WalkPace, WalkProgress, WalkState } from '../../lib/walk/walk';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { FieldNotesExport } from '../FieldNotesExport';
@@ -13,9 +14,13 @@ import { Icon } from '../Icon';
 import { buttonClasses } from '../ui/classes';
 import { useFocusOnMount } from '../ui/focus';
 import { useSettling } from './useSettling';
+import { WayBackLink } from './WayBackLink';
 
 interface WalkSummaryProps {
   walk: WalkState;
+  /** The walk's caches still imported, in walking order. */
+  caches: readonly Geocache[];
+  position?: Coordinates;
   progress: WalkProgress;
   pace: WalkPace;
   /** Caches still open: the walk was finished early and can be taken up again. */
@@ -33,6 +38,8 @@ interface WalkSummaryProps {
 /** The end of a walk: what it came to, the field notes to log it all at once, and sharing. */
 export function WalkSummary({
   walk,
+  caches,
+  position,
   progress,
   pace,
   canResume,
@@ -49,6 +56,8 @@ export function WalkSummary({
   // The buttons come up where Found was: a double tap on the last cache must not share, undo or leave the walk.
   const { settling } = useSettling();
   const entries = visitEntries(walk);
+  // Done caches come first; with none done, nothing says where the walk began.
+  const start = canUndo ? caches[0] : undefined;
   const [notesSaved, setNotesSaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
   // The times and DNFs exist only in the walk, and it goes when it ends.
@@ -111,6 +120,11 @@ export function WalkSummary({
           <dd className="text-2xl font-extrabold">{progress.dnf}</dd>
         </div>
       </dl>
+      {start && (
+        <div inert={settling}>
+          <WayBackLink start={start} caches={caches} position={position} />
+        </div>
+      )}
       {entries.length > 0 && (
         <div
           inert={settling}

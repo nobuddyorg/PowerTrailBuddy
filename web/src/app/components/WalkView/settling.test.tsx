@@ -60,6 +60,7 @@ it("keeps the summary's buttons out of reach for a moment after the last cache",
   renderWithProviders(
     <WalkSummary
       walk={walk}
+      caches={trail.caches}
       progress={walkProgress(walk)}
       pace={walkPace(walk, ENDED)}
       canResume={false}
@@ -76,12 +77,15 @@ it("keeps the summary's buttons out of reach for a moment after the last cache",
       .getAllByRole('button')
       .filter((control) => control.closest('[inert]') !== null);
   const buttons = screen.getAllByRole('button');
+  const wayBack = screen.getByTestId('walk-way-back');
   expect(buttons).toContain(button('Back to trails'));
   wait(SETTLE_MS - 1);
   expect(outOfReach()).toEqual(buttons);
+  expect(wayBack.closest('[inert]')).not.toBeNull();
   expect(
     screen.getByRole('heading', { name: 'Walk complete!' }).closest('[inert]'),
   ).toBeNull();
   wait(1);
   expect(outOfReach()).toEqual([]);
+  expect(wayBack.closest('[inert]')).toBeNull();
 });
