@@ -104,7 +104,7 @@ describe('listsMoreEntriesThan', () => {
   ];
   for (const [label, bytes] of unfollowable) {
     it(`finds no entries in ${label}`, () => {
-      expect(countOf(bytes)).toBe(0);
+      expect(listsMoreEntriesThan(0, bytes)).toBe(false);
     });
   }
 

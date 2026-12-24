@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { gpxTime } from './gpxTime';
 
@@ -36,6 +36,14 @@ describe('gpxTime', () => {
       expect(gpxTime(text)).toBeNaN();
     });
   }
+
+  // Where the tests run in UTC, leaving the zone to the engine would give the same result.
+  it('asks for UTC when the text gives no zone', () => {
+    const parse = vi.spyOn(Date, 'parse');
+    gpxTime('2001-02-03T12:00:00');
+    expect(parse).toHaveBeenCalledWith('2001-02-03T12:00:00Z');
+    parse.mockRestore();
+  });
 
   it('gives back every moment written in ISO form, to the second', () => {
     fc.assert(

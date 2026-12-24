@@ -14,10 +14,10 @@ function declaredEncoding(bytes: Uint8Array): string | undefined {
   return DECLARED_ENCODING.exec(new TextDecoder('latin1').decode(head))?.[1];
 }
 
-/** A decoder for the encoding a document declares, else a UTF-8 one that replaces what it cannot read. */
-function declaredDecoder(bytes: Uint8Array): TextDecoder {
+/** A decoder for the declared encoding, else a UTF-8 one that replaces what it cannot read. */
+function declaredDecoder(encoding: string | undefined): TextDecoder {
   try {
-    const decoder = new TextDecoder(declaredEncoding(bytes));
+    const decoder = new TextDecoder(encoding);
     // A declaration readable byte by byte is not UTF-16, whatever it says.
     if (!decoder.encoding.startsWith('utf-16')) return decoder;
   } catch {
@@ -34,6 +34,6 @@ export function decodeXml(bytes: Uint8Array): string {
     // Valid UTF-8 is hardly ever anything else, so it wins over a wrong declaration.
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
-    return declaredDecoder(bytes).decode(bytes);
+    return declaredDecoder(declaredEncoding(bytes)).decode(bytes);
   }
 }

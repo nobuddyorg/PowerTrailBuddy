@@ -28,21 +28,24 @@ function logTypeOf(text: string): RecentLogType {
   return LOG_TYPES.get(key) ?? 'other';
 }
 
-/** False for a date no calendar has, such as 0000-00-00 or 2001-02-30, which no formatter can show. */
-function isCalendarDay(date: string): boolean {
+/** The day a date-time names; undefined for one no calendar has, such as 0000-00-00 or 2001-02-30, which no formatter can show. */
+function calendarDayOf(text: string): string | undefined {
+  const match = ISO_DATE.exec(text.trim());
+  if (!match) return undefined;
+  const [, date] = match;
   const time = Date.parse(`${date}T00:00:00Z`);
   // V8 rolls 30 February over to March, so the day has to survive the round trip.
-  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(date);
+  const isDay =
+    !Number.isNaN(time) && new Date(time).toISOString().startsWith(date);
+  return isDay ? date : undefined;
 }
 
 /** The newest logs first, at most five; a log without a readable, possible date is dropped. */
 export function recentLogsOf(entries: readonly LogEntry[]): RecentLog[] {
   const logs: RecentLog[] = [];
   for (const entry of entries) {
-    const date = ISO_DATE.exec(entry.date.trim())?.[1];
-    if (date !== undefined && isCalendarDay(date)) {
-      logs.push({ type: logTypeOf(entry.type), date });
-    }
+    const date = calendarDayOf(entry.date);
+    if (date !== undefined) logs.push({ type: logTypeOf(entry.type), date });
   }
   // Stable: logs of the same day keep the file's order, which exporters write newest first.
   logs.sort((a, b) => compareCodes(b.date, a.date));

@@ -169,8 +169,8 @@ or `.txt` (case-insensitively; phones save a GPX as `.gpx.xml` or
 `.gpx.txt`), or without an extension, are opened; anything else (`.kml`, …) is
 `unsupported` unread. The content then decides, whatever the name says:
 `PK\x03\x04` is a zip, a leading `<` (after a BOM and whitespace, within the
-first 1 KB) a GPX. A file with neither is `unreadable` when it is named `.zip`
-or `.gpx`, else `unsupported`.
+first 1 KB) a GPX. A file with neither is read as its name says when that is
+`.zip` or `.gpx`, which mostly ends as `unreadable`; else it is `unsupported`.
 
 - Any single file over **100 MiB** (`MAX_IMPORT_BYTES`) is `too-large` before
   it is read; a file the browser cannot read is `unreadable`.

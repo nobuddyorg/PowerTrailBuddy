@@ -125,6 +125,16 @@ describe('importFiles: choosing the format', () => {
     });
   }
 
+  it('looks for an archive behind other bytes only in a file named .zip', async () => {
+    const zip = await buildZip({ 'a.gpx': gpx });
+    const shifted = Uint8Array.of(0, ...zip);
+    expect(await reportOf(fileOf(shifted, 'pq.zip'))).toEqual({
+      name: 'pq.zip',
+      cacheCount: 3,
+    });
+    expect(await errorOf(fileOf(shifted, 'pq.gpx'))).toBe('unreadable');
+  });
+
   const otherContent: [string, string, string][] = [
     ['pq.zip', 'nonsense', 'unreadable'],
     ['pq.gpx', 'nonsense', 'unreadable'],
