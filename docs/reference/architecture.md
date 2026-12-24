@@ -122,7 +122,10 @@ one in one log's free text no longer makes the whole query `not-xml`.
   that, with no code, or without a cache element (an additional waypoint) is
   skipped and counted.
 - An additional waypoint whose `<sym>` or `<type>` is `Parking Area` (or
-  `Waypoint|Parking Area`) is returned in `parkingAreas`.
+  `Waypoint|Parking Area`) is returned in `parkingAreas`, with the code of the
+  cache it belongs to as `parent` when a `gsak:Parent` (GSAK, c:geo,
+  Opencaching) names it. One at exactly 0/0 is not: that is how c:geo and
+  Opencaching write unknown coordinates.
 - Logs map to `RecentLog` types (`recentLogs.ts`, compared
   case-insensitively, `’` read as `'`) as in the table below. A log without a
   readable date, or with one no calendar has (`0000-00-00`, 30 February), is
@@ -192,8 +195,9 @@ Files are read one after another; the extension decides, case-insensitively.
 - Caches are deduplicated by code; a later file wins, with the sources of
   every file that had the cache. Parking areas from every
   file and entry of one import are matched to caches after that (`parking.ts`:
-  a parking area named like the cache code with another two-letter prefix,
-  `GC1ABCD` → `PK1ABCD`; the nearest wins), so a `*-wpts.gpx` gives parking to
+  an area with a `parent` belongs to that cache alone, any other to a cache
+  whose code is its name with another two-letter prefix, `GC1ABCD` →
+  `PK1ABCD`; the nearest wins), so a `*-wpts.gpx` gives parking to
   the caches of the main file.
 - An error no file can cause (no `DOMParser`, for instance) is thrown, not
   reported as a file's problem.

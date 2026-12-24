@@ -148,6 +148,12 @@ function cacheOf(waypoint: Element, cache: Element): Geocache | undefined {
   };
 }
 
+/** The cache code an additional `<wpt>` names as its own, in the `gsak:Parent` that GSAK, c:geo and Opencaching write; '' when absent. */
+function parentCodeOf(waypoint: Element): string {
+  const [parent] = waypoint.getElementsByTagNameNS('*', 'Parent');
+  return parent?.textContent.trim().toUpperCase() ?? '';
+}
+
 /** The parking area an additional `<wpt>` marks, or undefined when it marks something else. */
 function parkingAreaOf(waypoint: Element): ParkingArea | undefined {
   const kinds = [childText(waypoint, 'sym'), childText(waypoint, 'type')];
@@ -155,7 +161,10 @@ function parkingAreaOf(waypoint: Element): ParkingArea | undefined {
   const name = childText(waypoint, 'name').toUpperCase();
   const [latitude, longitude] = coordinatesOf(waypoint);
   if (Number.isNaN(latitude) || Number.isNaN(longitude)) return undefined;
-  return { name, latitude, longitude };
+  // c:geo and Opencaching write 0/0 for a waypoint whose coordinates are unknown.
+  if (latitude === 0 && longitude === 0) return undefined;
+  const parent = parentCodeOf(waypoint);
+  return { name, latitude, longitude, ...(parent !== '' && { parent }) };
 }
 
 function gpxRootOf(xml: string): Element {

@@ -37,6 +37,8 @@ export interface WaypointSpec {
   sym?: string;
   /** The waypoint's own `<type>`; 'Geocache' when left out, none at all in a GSAK export. */
   type?: string;
+  /** The `gsak:Parent` of an additional waypoint, in the extension GSAK, c:geo and Opencaching write. */
+  parent?: string;
   cache?: CacheSpec;
 }
 
@@ -148,7 +150,11 @@ function waypointElement(spec: WaypointSpec, flavour: GpxFlavour): string {
     `<time>2001-02-03T04:05:06Z</time>${element('name', spec.code)}` +
     `<desc>Synthetic waypoint</desc>`;
   const sym = element('sym', spec.sym);
-  const cache = cacheElement(spec, flavour);
+  const parent =
+    spec.parent === undefined
+      ? ''
+      : `<gsak:wptExtension xmlns:gsak="${GSAK}">${element('gsak:Parent', spec.parent)}</gsak:wptExtension>`;
+  const cache = parent + cacheElement(spec, flavour);
   if (flavour === 'gsak') {
     const extras = `<gsak:wptExtension xmlns:gsak="${GSAK}"><gsak:Code>${escapeXml(spec.code ?? '')}</gsak:Code><gsak:FavPoints>3</gsak:FavPoints></gsak:wptExtension>`;
     return `${head}${sym}<extensions>${extras}${cache}</extensions></wpt>`;

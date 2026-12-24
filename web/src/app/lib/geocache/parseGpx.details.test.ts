@@ -218,6 +218,54 @@ describe('parseGpx: parking areas', () => {
     });
   }
 
+  const placeholders: [string, string][] = [
+    ['0', '0'],
+    ['0.0', '0.0'],
+  ];
+  for (const [lat, lon] of placeholders) {
+    it(`takes ${lat}/${lon} for unknown coordinates, and keeps the other parking area`, () => {
+      const real = parkingWaypoint('GC0TEST1', { latitude: 60, longitude: 13 });
+      const unknown = { ...real, lat, lon };
+      const gulf = { ...bench(), lat: '0.1', lon: '0.1' };
+      const parsed = parseGpx(buildGpx([gulf, unknown, real]));
+      expect(parsed.parkingAreas).toHaveLength(1);
+      expect(parsed.caches[0]?.parking).toEqual({
+        latitude: 60,
+        longitude: 13,
+      });
+    });
+  }
+
+  for (const at of [
+    { latitude: 0, longitude: 9 },
+    { latitude: 9, longitude: 0 },
+  ]) {
+    it(`keeps a parking area at ${at.latitude}/${at.longitude}`, () => {
+      const waypoint = parkingWaypoint('GC0TEST1', at);
+      expect(parseGpx(buildGpx([waypoint])).parkingAreas).toEqual([
+        { name: 'PK0TEST1', ...at },
+      ]);
+    });
+  }
+
+  const owners: [string, GpxFlavour, string, string | undefined][] = [
+    ['OC0TEST-1', 'opencaching', 'OC0TEST', 'OC0TEST'],
+    ['P1', 'gsak', ' oc0test\n', 'OC0TEST'],
+    ['PK0TEST', 'gsak', ' ', undefined],
+  ];
+  for (const [code, flavour, parent, expected] of owners) {
+    it(`reads the cache a ${flavour} parking area ${code} belongs to from ${JSON.stringify(parent)}`, () => {
+      const waypoint = { ...parkingWaypoint('', AT_PARKING), code, parent };
+      const parsed = parseGpx(
+        buildGpx([{ ...bench(), code: 'OC0TEST' }, waypoint], flavour),
+      );
+      expect(parsed.parkingAreas).toStrictEqual([
+        { name: code, ...AT_PARKING, ...(expected && { parent: expected }) },
+      ]);
+      expect(parsed.caches[0]?.parking).toEqual(AT_PARKING);
+    });
+  }
+
   it('never takes a cache for a parking area, whatever its symbol', () => {
     const parsed = parseGpx(
       buildGpx([{ ...bench(), sym: 'Parking Area', code: 'PK0TEST1' }]),
