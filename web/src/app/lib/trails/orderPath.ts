@@ -42,16 +42,18 @@ function legsBetween<T>(
   points: readonly T[],
   legMeters: (from: T, to: T) => number,
 ): MetersBetween {
-  const measured = new Map<number, number>();
+  // By the earlier position, then the later: a leg is the same either way round.
+  const measured = points.map(() => new Map<number, number>());
   return (from, to) => {
-    const key = Math.min(from, to) * points.length + Math.max(from, to);
-    const known = measured.get(key);
+    const legsFrom = measured[Math.min(from, to)];
+    const later = Math.max(from, to);
+    const known = legsFrom.get(later);
     if (known !== undefined) return known;
     const meters = Math.min(
       UNWALKABLE_METERS,
       legMeters(points[from], points[to]),
     );
-    measured.set(key, meters);
+    legsFrom.set(later, meters);
     return meters;
   };
 }
@@ -140,23 +142,20 @@ export function orderPath<T extends Coordinates>(
   }).map((position) => points[position]);
 }
 
-/** The same points as a round trip back to the first, made shorter from the given order and still walked its way round; by legMeters where given. */
+/** The same points as a round trip back to the first, made shorter by legMeters from the given order and still walked its way round. */
 export function shortenLoop<T extends Coordinates>(
   ordered: readonly T[],
   {
     legMeters,
     maxMoveEvaluations = DEFAULT_MAX_MOVE_EVALUATIONS,
     maxNeighbourEvaluations = DEFAULT_MAX_NEIGHBOUR_EVALUATIONS,
-  }: OrderOptions<T> = {},
+  }: OrderOptions<T> & Pick<Required<OrderOptions<T>>, 'legMeters'>,
 ): T[] {
   const plane = projectToPlane(ordered);
   const tour = improveTour(
     ordered.map((_, position) => position),
     {
-      metersBetween:
-        legMeters === undefined
-          ? planeMeters(plane)
-          : legsBetween(ordered, legMeters),
+      metersBetween: legsBetween(ordered, legMeters),
       nearest: nearestOthers(plane, {
         count: NEAR_COUNT,
         maxEvaluations: maxNeighbourEvaluations,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Coordinates } from '../geocache/types';
-import { pathMeters } from './geo';
+import { distanceMeters, pathMeters } from './geo';
 import { orderPath, shortenLoop } from './orderPath';
 import {
   DEGREES_PER_METER,
@@ -165,15 +165,17 @@ describe('orderPath', () => {
 });
 
 describe('shortenLoop', () => {
+  const straight = { legMeters: distanceMeters };
+
   it('keeps a lone point, and two or three points, as they are', () => {
     const three = onEquator([
       [0, 0],
       [50, 0],
       [0, 50],
     ]);
-    expect(labelsOf(shortenLoop(three.slice(0, 1)))).toEqual([0]);
-    expect(labelsOf(shortenLoop(three.slice(0, 2)))).toEqual([0, 1]);
-    expect(labelsOf(shortenLoop(three))).toEqual([0, 1, 2]);
+    expect(labelsOf(shortenLoop(three.slice(0, 1), straight))).toEqual([0]);
+    expect(labelsOf(shortenLoop(three.slice(0, 2), straight))).toEqual([0, 1]);
+    expect(labelsOf(shortenLoop(three, straight))).toEqual([0, 1, 2]);
   });
 
   it('uncrosses a round trip into a ring, from the first point', () => {
@@ -183,10 +185,10 @@ describe('shortenLoop', () => {
       [50, 0],
       [0, 50],
     ]);
-    expect(labelsOf(shortenLoop(crossed, { maxMoveEvaluations: 0 }))).toEqual([
-      0, 1, 2, 3,
-    ]);
-    expect(labelsOf(shortenLoop(crossed))).toEqual([0, 2, 1, 3]);
+    expect(
+      labelsOf(shortenLoop(crossed, { ...straight, maxMoveEvaluations: 0 })),
+    ).toEqual([0, 1, 2, 3]);
+    expect(labelsOf(shortenLoop(crossed, straight))).toEqual([0, 2, 1, 3]);
   });
 
   it('turns a zigzag into a ring', () => {
@@ -196,6 +198,6 @@ describe('shortenLoop', () => {
       [0, 10],
       [100, 10],
     ]);
-    expect(labelsOf(shortenLoop(zigzag))).toEqual([0, 1, 3, 2]);
+    expect(labelsOf(shortenLoop(zigzag, straight))).toEqual([0, 1, 3, 2]);
   });
 });

@@ -30,23 +30,6 @@ function orderedPlane(
   );
 }
 
-/** Plane length of the round trip: the path and the way back to its first point. */
-function tourLength(plane: readonly PlanePoint[]): number {
-  return planeLength([...plane, plane[0]]);
-}
-
-/** The round trip's order, as plane points of the input. */
-function shortenedPlane(
-  points: readonly Coordinates[],
-  maxMoveEvaluations?: number,
-): PlanePoint[] {
-  const plane = projectToPlane(points);
-  const indexed = points.map((point, index) => ({ ...point, index }));
-  return shortenLoop(indexed, { maxMoveEvaluations }).map(
-    (point) => plane[point.index],
-  );
-}
-
 const smallSets = pointsNear({ minLength: 1, maxLength: 25, spanMeters: 2000 });
 
 describe('orderPath, for random point sets', () => {
@@ -95,9 +78,10 @@ describe('shortenLoop, for random point sets', () => {
         fc.integer({ min: 0, max: 50 }),
         (points, budget) => {
           const indexed = points.map((point, index) => ({ ...point, index }));
-          const loop = shortenLoop(indexed, { maxMoveEvaluations: budget }).map(
-            (point) => point.index,
-          );
+          const loop = shortenLoop(indexed, {
+            legMeters: distanceMeters,
+            maxMoveEvaluations: budget,
+          }).map((point) => point.index);
           expect(loop[0]).toBe(0);
           expect([...loop].sort((a, b) => a - b)).toEqual(
             indexed.map((point) => point.index),
@@ -113,10 +97,17 @@ describe('shortenLoop, for random point sets', () => {
         smallSets,
         fc.integer({ min: 0, max: 400 }),
         (points, budget) => {
-          const given = tourLength(projectToPlane(points));
+          const indexed = points.map((point, index) => ({ ...point, index }));
+          const loop = shortenLoop(indexed, {
+            legMeters: distanceMeters,
+            maxMoveEvaluations: budget,
+          });
+          const closed = { closed: true };
           expect(
-            tourLength(shortenedPlane(points, budget)),
-          ).toBeLessThanOrEqual(given + 1e-6);
+            walkedLength(loop, distanceMeters, closed),
+          ).toBeLessThanOrEqual(
+            walkedLength(indexed, distanceMeters, closed) + 1e-6,
+          );
         },
       ),
     );

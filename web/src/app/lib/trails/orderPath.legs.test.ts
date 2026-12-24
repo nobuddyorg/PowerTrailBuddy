@@ -250,7 +250,9 @@ describe('shortenLoop by walking legs', () => {
       [from.label, to.label].sort().join() === '0,1'
         ? Infinity
         : straight(from, to);
-    expect(labelsOf(shortenLoop(square))).toEqual([0, 1, 2, 3]);
+    expect(
+      labelsOf(shortenLoop(square, { legMeters: distanceMeters })),
+    ).toEqual([0, 1, 2, 3]);
     expect(
       labelsOf(shortenLoop(square, { legMeters: noPathAlongTheBottom })),
     ).toEqual([0, 2, 1, 3]);
@@ -266,7 +268,9 @@ describe('shortenLoop by walking legs', () => {
     // Walked, the diagonals are the short way: the crossed loop stays.
     const diagonalsShort = (from: Labelled, to: Labelled) =>
       (from.label + to.label) % 2 === 1 ? 10 : 100;
-    expect(labelsOf(shortenLoop(crossed))).toEqual([0, 2, 1, 3]);
+    expect(
+      labelsOf(shortenLoop(crossed, { legMeters: distanceMeters })),
+    ).toEqual([0, 2, 1, 3]);
     expect(
       labelsOf(shortenLoop(crossed, { legMeters: diagonalsShort })),
     ).toEqual([0, 1, 2, 3]);

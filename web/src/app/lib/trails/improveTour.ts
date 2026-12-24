@@ -27,8 +27,8 @@ interface Search extends TourSearch {
   points: Int32Array;
   placeOf: Int32Array;
   steps: number;
-  /** Every stretch turned round since the last swap began, so that the swap can be taken back. */
-  turned: Stretch[];
+  /** During a swap, every stretch turned round since it began, so that it can be taken back. */
+  turned?: Stretch[];
 }
 
 /** Turns a stretch round, or all the rest where that is shorter: the same round trip either way. */
@@ -54,11 +54,11 @@ function turnRound(search: Search, [first, last]: Stretch): void {
 
 function turnAndRemember(search: Search, stretch: Stretch): void {
   turnRound(search, stretch);
-  search.turned.push(stretch);
+  search.turned?.push(stretch);
 }
 
-function takeBack(search: Search): void {
-  [...search.turned].reverse().forEach((stretch) => {
+function takeBack(search: Search, turned: readonly Stretch[]): void {
+  [...turned].reverse().forEach((stretch) => {
     turnRound(search, stretch);
   });
 }
@@ -151,13 +151,14 @@ function trySwap(search: Search, swap: number): void {
     metersBetween(before, a) + metersBetween(b, c) + metersBetween(d, after);
   const added =
     metersBetween(before, c) + metersBetween(d, a) + metersBetween(b, after);
-  search.turned = [];
+  const turned: Stretch[] = [];
+  search.turned = turned;
   // Both turned round together, then each on its own: the two change places.
   turnAndRemember(search, [placeAfter(1), placeAfter(first + second)]);
   turnAndRemember(search, [placeAfter(1), placeAfter(second)]);
   turnAndRemember(search, [placeAfter(second + 1), placeAfter(first + second)]);
   const saved = settle(search, [before, a, b, c, d, after]) + removed - added;
-  if (saved <= NOISE_METERS) takeBack(search);
+  if (saved <= NOISE_METERS) takeBack(search, turned);
 }
 
 /** The order as a round trip, made shorter, never longer: 2-opt, then swaps of neighbouring stretches, which cuts detours 2-opt cannot. */
@@ -180,7 +181,6 @@ export function improveTour(
     points: Int32Array.from(order),
     placeOf,
     steps: 0,
-    turned: [],
   };
   settle(search, order);
   const swaps = SWAPS_PER_POINT * order.length;

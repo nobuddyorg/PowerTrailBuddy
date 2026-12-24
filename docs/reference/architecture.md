@@ -305,13 +305,17 @@ routing planner.
    least `minCaches` are left out. Only where `maxWalkMinutes` is set and a
    component gives no walk at all is it split again with half of `minCaches`,
    rounded up, at least 2.
-   With `loopsOnly` (`roundTrips.ts`), each walk is then closed into a round
-   trip: the closed tour improved from the walk's order (`shortenLoop` in
-   `orderPath.ts`, as in step 3; the first cache stays put, the same work cap,
-   by legs once any leg is routed), kept only if it walks shorter than the
-   order it started from, then started after its shortest leg, the earliest on a tie, so that leg is the way back. Walks
-   whose way back is longer than `maxReturnMeters` are dropped. A round trip
-   is never longer than its walk, so it stays within `maxWalkKilometers`.
+   With `loopsOnly` (`roundTrips.ts`), the same programme measures each piece
+   as the round trip it can become: the shorter of the walk as ordered, the
+   metres of its way back beyond `maxReturnMeters` counted twice, and going
+   out on every other cache and back on the rest. `closeLoop` then improves
+   that round trip (`shortenLoop` in `orderPath.ts`, as in step 3, the same
+   work cap) by a cost per leg: its metres, those beyond `maxReturnMeters`
+   counted twice. Improving by cost can add metres; where they no longer fit,
+   the round trip it started from stays, which always fits. So each round trip
+   keeps `maxWalkKilometers`, `maxWalkMinutes` and `minCaches` like any walk.
+   Last, it is started after its shortest leg, the earliest on a tie, so that
+   leg is the way back, and dropped if that is longer than `maxReturnMeters`.
 5. **Score** each walk (`scoreTrail.ts`, the `Trail` fields above). The id is
    the smallest code (plain character order, `compareCodes.ts`) + `-` + the
    cache count, the same whichever way the trail is walked. The shape is

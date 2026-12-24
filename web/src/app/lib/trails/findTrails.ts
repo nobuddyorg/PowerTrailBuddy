@@ -2,8 +2,8 @@ import type { Geocache } from '../geocache/types';
 import { compareCodes } from './compareCodes';
 import { filterCandidates } from './filterCaches';
 import { linkComponentsWhere } from './linkComponents';
-import { orderPath } from './orderPath';
-import { roundTrips, type LoopLegs } from './roundTrips';
+import { orderPath, type OrderOptions } from './orderPath';
+import { roundTrips } from './roundTrips';
 import { scoreTrail, walkMinutes } from './scoreTrail';
 import { splitWalks } from './splitWalks';
 import type { Trail, TrailSettings } from './types';
@@ -29,7 +29,7 @@ export interface TrailInput {
 function legsOf(
   walkingDistances: WalkingDistances,
   detourFactor: number,
-): Required<LoopLegs> {
+): { legMeters: LegMeters; ordering: OrderOptions<Geocache> } {
   if (walkingDistances.size === 0)
     return { legMeters: estimatedLegMeters(detourFactor), ordering: {} };
   const legMeters = legMetersFor(walkingDistances, detourFactor);
@@ -76,34 +76,28 @@ function walksOf(
     settings,
     maxWalkMinutes,
     legMeters,
-    ordering,
-  }: { settings: TrailSettings; maxWalkMinutes: number } & LoopLegs,
+  }: {
+    settings: TrailSettings;
+    maxWalkMinutes: number;
+    legMeters: LegMeters;
+  },
 ): Geocache[][] {
   const limits = {
     fits: (walkMeters: number, cacheCount: number) =>
       walkMeters <= settings.maxWalkKilometers * 1000 &&
       walkMinutes({ walkMeters, cacheCount }, settings) <= maxWalkMinutes,
     legMeters,
-    minCaches: settings.minCaches,
-  };
-  const walksIn = (group: readonly Geocache[]) => {
-    const walks = splitWalks(group, limits);
-    if (walks.length > 0 || maxWalkMinutes === Infinity) return walks;
-    return splitWalks(group, {
-      ...limits,
-      minCaches: fewestInShortTime(settings.minCaches),
-    });
-  };
-  // A round trip is never longer than the walk it closes, so it still fits.
-  const walks = groups
-    .filter((group) => group.length >= settings.minCaches)
-    .flatMap(walksIn);
-  if (!settings.loopsOnly) return walks;
-  return roundTrips(walks, {
     maxReturnMeters: settings.maxReturnMeters,
-    legMeters,
-    ordering,
-  });
+  };
+  const cut = settings.loopsOnly ? roundTrips : splitWalks;
+  return groups
+    .filter((group) => group.length >= settings.minCaches)
+    .flatMap((group) => {
+      const walks = cut(group, { ...limits, minCaches: settings.minCaches });
+      if (walks.length > 0 || maxWalkMinutes === Infinity) return walks;
+      const minCaches = fewestInShortTime(settings.minCaches);
+      return cut(group, { ...limits, minCaches });
+    });
 }
 
 /** Filter, link, order, split by length and time, close into round trips if asked, and score: deterministic for the same input. */
@@ -111,14 +105,9 @@ export function findTrails(
   caches: readonly Geocache[],
   input: TrailInput,
 ): Trail[] {
-  const {
-    settings,
-    walkingDistances = NO_WALKING_DISTANCES,
-    maxWalkMinutes = Infinity,
-  } = input;
+  const { settings, maxWalkMinutes = Infinity } = input;
   const { groups, legMeters } = orderedGroups(caches, input);
-  const { ordering } = legsOf(walkingDistances, settings.detourFactor);
-  return walksOf(groups, { settings, maxWalkMinutes, legMeters, ordering })
+  return walksOf(groups, { settings, maxWalkMinutes, legMeters })
     .map((walk) => scoreTrail(walk, { settings, legMeters }))
     .sort(compareTrails);
 }

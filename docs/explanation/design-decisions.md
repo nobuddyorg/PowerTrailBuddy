@@ -191,18 +191,27 @@ whatever the size, but it adds a second bundle, a message protocol and a
 loading state for every result; that is a design change of its own, not a
 bound on work.
 
-## Why round trips are opt-in, and closed after the split
+## Why round trips are opt-in, and cut as round trips
 
 A walk is already scored with its way back, but in an open order that way
 back is a long walk past caches already found, and the car is at the start.
-**Round trips only** reorders each walk so it ends next to where it starts:
-2-opt and stretch swaps over the closed tour, which shorten exactly the walk
-the score counts, then the start moves to just after the shortest leg. A chain
-along a road becomes out along it and back to the car, no longer than before. It
-works on each walk after the split, not on the whole group, so the
-round trips still fit `maxWalkKilometers`; the setting adds a limit on the
-way back, and walks that cannot meet it are dropped. It is off by default so
-the open walks people know, starting at one end of a chain, stay as they are.
+**Round trips only** reorders each walk so it ends next to where it starts,
+then starts it just after its shortest leg. The shortest tour alone is not
+enough: along a road, walking all the way out and kilometres straight back
+past caches already found is exactly as short as going out on every other
+cache and back on the rest, and only the second is a round trip anyone wants.
+So a leg's metres beyond the longest way back count twice, and the search
+starts from whichever of the two is cheaper.
+
+The cut along the order already measures each piece as the cheaper of the
+two, so every round trip fits `maxWalkKilometers` and the time without being
+closed, shortened and closed again. Filling walks from the first cache on,
+closing each and dropping caches until it fits kept 1–2 % fewer caches over
+ten shapes of trail and took twice as long; cutting by out and back alone kept
+0.2 % more, but in 10 % more and shorter walks. The setting also limits the
+way back itself, and walks that cannot meet it are dropped. It is off by
+default so the open walks people know, starting at one end of a chain, stay as
+they are.
 
 ## Why the time you have re-cuts the trails instead of filtering them
 
@@ -216,8 +225,9 @@ time, by the same estimate the trail shows. An hour often holds no walk of
 pieces hold half as many, so that a short outing still gets an offer, while
 wherever a full walk fits nothing smaller crowds the list. The time is a
 choice in the trail list, not a trail setting, because it changes with every
-outing: it is kept for the visit only and not stored. A walk already started does not depend on it.
-It replaces the earlier fixed "≤ 2 h" filter, which it covers.
+outing: it is kept for the visit only and not stored. A walk already started
+does not depend on it. It replaces the earlier fixed "≤ 2 h" filter, which it
+covers.
 
 ## Why caches close by are only some types, out and back
 

@@ -135,6 +135,20 @@ describe('splitWalks', () => {
     ]);
   });
 
+  it('cuts up to 25 caches short of the longest walk, for a gap worth it', () => {
+    // At most 30 caches a walk: only the first five before the gap leave 30 beyond it.
+    const offsets = Array.from({ length: 35 }, (_, index) =>
+      index < 5 ? index * 10 : 1000 + index * 10,
+    );
+    expect(
+      splitWalks(atMeters(offsets), {
+        fits: (_walkMeters, cacheCount) => cacheCount <= 30,
+        legMeters: straightTimes(1),
+        minCaches: 5,
+      }).map((walk) => walk.length),
+    ).toEqual([5, 30]);
+  });
+
   it('takes in caches on the way back past a stretch whose way back is too long', () => {
     // Out and round: the third point's routed way back is long, the fourth's is short again.
     const [first, second, third, fourth] = chain;

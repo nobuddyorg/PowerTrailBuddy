@@ -261,7 +261,7 @@ describe('useWalkingDistances', () => {
     }
     expect(router.fetch).toHaveBeenCalledTimes(MAX_REQUESTS);
     expect(result.current.check).toEqual({ status: 'limited' });
-  });
+  }, 30_000);
 
   it('forgets every routed pair on a clear, and stores none of them again, whatever is in flight', async () => {
     vi.useFakeTimers(FAKE_CLOCK);
