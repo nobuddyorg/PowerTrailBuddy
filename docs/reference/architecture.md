@@ -235,6 +235,10 @@ appended. A query in `sources` replaces its earlier caches: an existing cache
 loses each of its sources the import read, and is dropped once none is left
 and the import does not list it, so a cache another query still lists stays.
 A cache without sources (stored before they were kept) always stays.
+The caches only the bundled sample lists (`isSampleOnly` in `sample.ts`: every
+source is one of `SAMPLE_SOURCES`, the names of the files in `public/sample/`)
+go first, uncounted, when the import brings any other cache; an import without
+caches, a refused file and a query's removal leave them alone.
 `removedCount` is the number dropped. Merging the same import twice changes
 nothing. `sourcesOf(...lists)` (also used by the importer) is every query
 named in the lists, once each, in code-unit order (`compareCodes`). The marks of a dropped cache (`locally-found`, `ignored`) stay: they

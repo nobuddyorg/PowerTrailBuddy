@@ -129,6 +129,10 @@ a repeated download (`26071826 (1).zip`) but never what is inside it. Caches
 stored before sources were kept cannot be attributed to a query, so they stay
 rather than vanish on a guess.
 
+The bundled sample is no query of the user's, so it does not stay beside
+one: its invented trails would rank among the real ones. It goes with the
+first import that brings any other cache.
+
 ## Why connected components on a grid instead of DBSCAN
 
 A power trail is "caches each within a short walk of the next". That is

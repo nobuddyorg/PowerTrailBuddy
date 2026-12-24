@@ -42,8 +42,8 @@ and import too.
 ## Try it without a Pocket Query
 
 On the first screen, **Try with sample data** loads an invented Pocket Query
-(three trails somewhere that does not exist) so you can look around. Clear it
-from **Your data** when you are done.
+(three trails somewhere that does not exist) so you can look around. It goes
+by itself as soon as you import caches of your own.
 
 ## Import files
 

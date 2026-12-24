@@ -246,6 +246,22 @@ describe('the sample', () => {
     expect(result.current.caches).toHaveLength(3);
   });
 
+  it('makes way for the first query of the user', async () => {
+    const { result } = await renderReady();
+    await act(() =>
+      result.current.importFiles([pqFile(CACHES, 'powertrail-sample.gpx')]),
+    );
+    await act(() =>
+      result.current.importFiles([pqFile(makeCaches(2, 'GCOWN'))]),
+    );
+    expect(result.current.caches.map((cache) => cache.code)).toEqual([
+      'GCOWN1',
+      'GCOWN2',
+    ]);
+    expect(result.current.lastImport?.removedCount).toBe(0);
+    expect(storedValue('caches')).toHaveLength(2);
+  });
+
   it('reports a sample it cannot fetch', async () => {
     vi.stubGlobal('fetch', () =>
       Promise.resolve(new Response('', { status: 404 })),

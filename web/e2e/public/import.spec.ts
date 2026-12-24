@@ -224,4 +224,22 @@ test.describe('importing a Pocket Query', () => {
     await expect(app.home.locators.importSummary).toContainText('from 2 files');
     await expect(app.trails.locators.count).toHaveText('3 trails');
   });
+
+  test('replaces the sample with the first query of the user', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.trySample();
+
+    await app.data.do.open();
+    await app.data.do.importFiles([await pocketQueryZip()]);
+
+    await expect(app.trails.locators.cacheCount).toHaveText(
+      `${ALL_CACHES.length} caches imported`,
+    );
+    await expect(app.trails.locators.count).toHaveText('2 trails');
+    await expect(app.home.locators.removedCaches).toBeHidden();
+  });
 });

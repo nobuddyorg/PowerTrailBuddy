@@ -4,12 +4,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { importFiles } from '../../lib/geocache/importFiles';
+import { isSampleOnly, SAMPLE_SOURCES } from '../../lib/geocache/sample';
 import { findTrails } from '../../lib/trails/findTrails';
 import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
 import { withPreset } from '../../lib/ui-logic/presets';
 
 // The files "Try with sample data" loads; useAppState fetches them from public/sample/.
-const SAMPLE_FILES = ['powertrail-sample.gpx', 'powertrail-sample-wpts.gpx'];
+const SAMPLE_FILES = SAMPLE_SOURCES.map((source) => `${source}.gpx`);
 
 async function importSample() {
   const files = SAMPLE_FILES.map((name) => {
@@ -27,6 +28,12 @@ describe('the sample Pocket Query', () => {
     const { caches } = await importSample();
     expect(caches).toHaveLength(76);
     expect(caches.every((cache) => /^GCSU/.test(cache.code))).toBe(true);
+  });
+
+  it('is known as the sample, so that a query of the user takes its place', async () => {
+    const { caches, sources } = await importSample();
+    expect([...sources].sort()).toEqual([...SAMPLE_SOURCES].sort());
+    expect(caches.every(isSampleOnly)).toBe(true);
   });
 
   it('shows three power trails with the default settings, each with parking at its start', async () => {

@@ -24,6 +24,7 @@ import type { DataCore, StoredData } from './dataCore';
 import { withBasePath } from './env';
 import { importFiles, type ImportedFile } from './lib/geocache/importFiles';
 import { mergeCaches } from './lib/geocache/mergeCaches';
+import { SAMPLE_SOURCES } from './lib/geocache/sample';
 import {
   isSharedLaunch,
   withoutSharedParam,
@@ -58,10 +59,7 @@ const EMPTY_DATA: StoredData = {
 };
 
 // Served from public/sample/: invented caches, the same two files a Pocket Query download holds.
-const SAMPLE_FILES = [
-  'powertrail-sample.gpx',
-  'powertrail-sample-wpts.gpx',
-] as const;
+const SAMPLE_FILES = SAMPLE_SOURCES.map((source) => `${source}.gpx`);
 
 async function loadStoredData(): Promise<StoredData> {
   const [
