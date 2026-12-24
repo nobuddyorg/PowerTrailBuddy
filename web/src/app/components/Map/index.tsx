@@ -21,6 +21,7 @@ import {
   textElement,
 } from './elements';
 import { nearestMarker } from './nearestMarker';
+import { retryFailedTiles } from './retryFailedTiles';
 import { GUIDE_STYLE, lineStyle, markerStyle } from './styles';
 import { stackAtBottom } from './stacking';
 import type { MapMarker, MapProps } from './types';
@@ -312,7 +313,10 @@ export default function MapView({
 
   // After the fits above: added with the map, the tiles of its start view are fetched from OpenStreetMap only to be dropped.
   useEffect(() => {
-    loaded?.tiles.addTo(loaded.map);
+    if (!loaded) return;
+    const stopRetrying = retryFailedTiles(loaded.tiles);
+    loaded.tiles.addTo(loaded.map);
+    return stopRetrying;
   }, [loaded]);
 
   // Leaflet caches the container size, so a resize leaves grey tiles until it re-measures.

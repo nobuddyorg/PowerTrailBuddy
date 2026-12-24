@@ -5,6 +5,8 @@ import { panelOf } from './panel';
 interface MapView {
   (): Locator;
   do: {
+    /** Waits until tiles have failed and none is still loading. */
+    awaitFailedTiles(): Promise<void>;
     locate(): Promise<void>;
     openTrailByBadge(index: number): Promise<void>;
     /** Taps the map exactly at `point`, once the map is at rest. */
@@ -19,6 +21,8 @@ interface MapView {
     position: Locator;
     tiles: Locator;
     loadedTiles: Locator;
+    /** Tiles that did not load, or not yet. */
+    missingTiles: Locator;
     zoomOut: Locator;
   };
   /** The zoom level the map has come to rest at. */
@@ -55,6 +59,7 @@ export function initMap(page: Page): MapView {
     position: root.locator('.ptb-position'),
     tiles: root.locator('img.leaflet-tile'),
     loadedTiles: root.locator('img.leaflet-tile-loaded'),
+    missingTiles: root.locator('img.leaflet-tile:not(.leaflet-tile-loaded)'),
     zoomOut: root.locator('.leaflet-control-zoom-out'),
   };
   const tileLevel = async () => {
@@ -84,6 +89,18 @@ export function initMap(page: Page): MapView {
     await expect.poll(tileLevel).toBe(before - 1);
   };
   const interactions = {
+    awaitFailedTiles: async () => {
+      // A failed image is as complete as a loaded one; only one still on its way is not.
+      await expect
+        .poll(() =>
+          locators.missingTiles.evaluateAll(
+            (tiles) =>
+              tiles.length > 0 &&
+              tiles.every((tile) => (tile as HTMLImageElement).complete),
+          ),
+        )
+        .toBe(true);
+    },
     locate: async () => {
       await locators.locate.click();
     },

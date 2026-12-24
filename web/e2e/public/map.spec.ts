@@ -1,5 +1,6 @@
 import { expect, test } from '../fixture';
 
+import { failMapTiles, fakeMapTiles } from '../helpers';
 import { FOUND_CACHE, pocketQueryZip, QUICK_TRAIL } from '../pocketQuery';
 
 test.use({ locale: 'en-GB' });
@@ -33,5 +34,26 @@ test.describe('tapping a cache on the map', () => {
     await app.map.do.tapAt(FOUND_CACHE);
 
     await expect(app.cache.locators.code).toHaveText(FOUND_CACHE.code);
+  });
+});
+
+test.describe('map tiles', () => {
+  test('that failed are asked for again once the network is back', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await failMapTiles(page);
+    const app = on(page);
+    // A closer view, so of tiles the browser has not loaded before.
+    await app.trails.do.openTrail(0);
+    await app.map.do.awaitFailedTiles();
+    await context.setOffline(true);
+
+    // The newest route answers, so the tile server is up again.
+    await fakeMapTiles(page);
+    await context.setOffline(false);
+
+    await expect(app.map.locators.missingTiles).toHaveCount(0);
   });
 });
