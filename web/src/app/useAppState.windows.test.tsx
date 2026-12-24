@@ -120,6 +120,43 @@ describe('one walk in two open windows', () => {
     ]);
   });
 
+  it('takes heading for a cache back, keeping what the other window recorded since', async () => {
+    const { first, second } = await openTwoOnAWalk();
+    await act(async () => second.current.recordOutcome('GCAPP2', 'skipped'));
+    await act(async () => first.current.recordOutcome('GCAPP1', 'found'));
+    const skip = storedWalk()?.outcomes.GCAPP2;
+    let takeBack = () => {};
+    await act(async () => {
+      takeBack = second.current.headForCache('GCAPP2');
+    });
+    expect(storedWalk()?.history).toEqual(['GCAPP1']);
+    await act(async () => first.current.recordOutcome('GCAPP4', 'dnf'));
+
+    await act(async () => takeBack());
+
+    expect(storedWalk()?.codes).toEqual(CACHES.map((cache) => cache.code));
+    expect(storedWalk()?.outcomes).toMatchObject({
+      GCAPP1: { outcome: 'found' },
+      GCAPP2: skip,
+      GCAPP4: { outcome: 'dnf' },
+    });
+    expect(second.current.walk?.history).toEqual(['GCAPP2']);
+  });
+
+  it('does not bring back a walk ended elsewhere by taking a heading back', async () => {
+    const { first, second } = await openTwoOnAWalk();
+    let takeBack = () => {};
+    await act(async () => {
+      takeBack = second.current.headForCache('GCAPP3');
+    });
+    await act(async () => first.current.endWalk());
+
+    await act(async () => takeBack());
+
+    expect(storedWalk()).toBeUndefined();
+    expect(second.current.walk).toBeUndefined();
+  });
+
   it('never brings back a walk the other window ended, and ends it here too', async () => {
     const { first, second } = await openTwoOnAWalk();
     await act(async () => first.current.endWalk());

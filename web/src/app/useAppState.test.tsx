@@ -536,7 +536,8 @@ describe('walking', () => {
     expect(codes(result.current.walk)).toEqual(['GCAPP2', 'GCAPP3', 'GCAPP1']);
     expect(storedValue('walk')).toEqual(result.current.walk);
     act(() => takeBack());
-    expect(result.current.walk).toBe(started);
+    expect(result.current.walk).toEqual(started);
+    expect(storedValue('walk')).toEqual(started);
 
     act(() => {
       takeBack = result.current.headForCache('GCAPP2');

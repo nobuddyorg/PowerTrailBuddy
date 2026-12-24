@@ -127,6 +127,21 @@ export function headFor(state: WalkState, code: string): WalkState {
   );
 }
 
+/** Takes back heading for `code`: the order of the walk `before` and its skip again, and whatever was recorded since stays. */
+export function takeBackHeading(
+  state: WalkState,
+  { before, code }: { before: WalkState; code: string },
+): WalkState {
+  const outcomes = {
+    ...(hasOutcome(before, code) && { [code]: before.outcomes[code] }),
+    ...state.outcomes,
+  };
+  const history = [...new Set([...before.history, ...state.history])].filter(
+    (each) => Object.hasOwn(outcomes, each),
+  );
+  return { ...state, codes: before.codes, outcomes, history };
+}
+
 /** Opens the skipped caches again, the last one first, as the way back passes them. */
 export function reopenSkipped(state: WalkState): WalkState {
   const skipped = codesWith(state, 'skipped');

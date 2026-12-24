@@ -12,6 +12,7 @@ import {
   reopenSkipped,
   reverseWalk,
   startWalk,
+  takeBackHeading,
   walkPace,
   walkProgress,
   withoutMissingCaches,
@@ -250,6 +251,18 @@ describe('walk state machine properties', () => {
           (each) => state.codes.indexOf(each) > before,
         );
         expect(others).toEqual([...ahead, ...passed]);
+      }),
+    );
+  });
+
+  it('takes heading for any cache back to the state before it', () => {
+    fc.assert(
+      fc.property(scenario, fc.nat(), ([codes, commands], pick) => {
+        const before = commands.reduce(apply, startWalk(trailOf(codes), START));
+        const code = codes[pick % codes.length];
+        expect(
+          takeBackHeading(headFor(before, code), { before, code }),
+        ).toEqual(before);
       }),
     );
   });

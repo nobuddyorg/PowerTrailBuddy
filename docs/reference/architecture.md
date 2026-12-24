@@ -561,6 +561,8 @@ measures the time to there, not to now);
 next, or back to a skipped one, taking its skip back: the open codes are
 rotated to start there, never reversed; any other code, for which
 `canHeadFor(state, code)` is false, changes nothing);
+`takeBackHeading(state, { before, code })` (the order and the skip as before
+the heading, whatever was recorded since kept);
 `reopenSkipped(state)` (every skipped cache open again, last first);
 `withoutMissingCaches(state, present)` (the walk without the open codes not in
 `present`; recorded ones stay). Recording
@@ -724,7 +726,8 @@ storage, each with its own copy in memory. So `caches`, `locally-found`,
 that copy: an import is merged into the stored caches
 (`mergeIntoStoredCaches`), a mark is applied to the stored codes
 (`updateLocallyFound`, `updateIgnored`, each given the change, such as "add
-this code"), and an outcome, its undo and turning around to the stored walk
+this code"), and an outcome, its undo, turning around, reopening skipped caches
+and heading for one, or taking that back, to the stored walk
 (`updateWalk`), each read, changed and written in one IndexedDB
 transaction (idb-keyval's `update`). If the merge is refused, the import is
 merged into the copy in memory and the app shows the save notice. Undo takes

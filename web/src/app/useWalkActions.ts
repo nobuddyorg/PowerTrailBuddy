@@ -12,6 +12,7 @@ import {
   reopenSkipped,
   reverseWalk,
   startWalk,
+  takeBackHeading,
   withoutOutcome,
   type WalkOutcome,
   type WalkState,
@@ -132,10 +133,11 @@ export function useWalkActions({ current, update, persist }: DataCore) {
       changeWalk((walk) => headFor(walk, code));
       const after = current().walk;
       return () => {
-        if (current().walk === after) setWalk(before);
+        if (current().walk !== after) return;
+        changeWalk((walk) => takeBackHeading(walk, { before, code }));
       };
     },
-    [changeWalk, current, setWalk],
+    [changeWalk, current],
   );
 
   const reopen = useCallback(() => changeWalk(reopenSkipped), [changeWalk]);

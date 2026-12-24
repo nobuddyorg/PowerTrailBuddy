@@ -13,6 +13,7 @@ import {
   reopenSkipped,
   reverseWalk,
   startWalk,
+  takeBackHeading,
   walkPace,
   walkProgress,
   withoutMissingCaches,
@@ -315,6 +316,42 @@ describe('headFor', () => {
       expect(canHeadFor(missed, code)).toBe(false);
       expect(headFor(missed, code)).toBe(missed);
     }
+  });
+});
+
+describe('takeBackHeading', () => {
+  const before = record(
+    startWalk(fiveCaches, START),
+    ['GCB', 'skipped'],
+    ['GCA', 'found'],
+  );
+
+  it('puts the order, the skip and its place in the history back', () => {
+    for (const code of ['GCB', 'GCD']) {
+      expect(takeBackHeading(headFor(before, code), { before, code })).toEqual(
+        before,
+      );
+    }
+  });
+
+  it('keeps what was recorded since, elsewhere and for the cache itself', () => {
+    const since = record(
+      headFor(before, 'GCB'),
+      ['GCE', 'dnf'],
+      ['GCB', 'found'],
+    );
+    expect(takeBackHeading(since, { before, code: 'GCB' })).toEqual({
+      ...since,
+      codes: before.codes,
+      history: ['GCB', 'GCA', 'GCE'],
+    });
+  });
+
+  it('keeps an outcome taken back since open', () => {
+    const since = withoutOutcome(headFor(before, 'GCB'), 'GCA');
+    expect(takeBackHeading(since, { before, code: 'GCB' })).toEqual(
+      withoutOutcome(before, 'GCA'),
+    );
   });
 });
 
