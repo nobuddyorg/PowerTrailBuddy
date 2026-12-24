@@ -1,7 +1,13 @@
 import { expect, test } from '../fixture';
 
 import { lookAt, placeDevice } from '../helpers';
-import { offset, pocketQueryZip, QUICK_TRAIL } from '../pocketQuery';
+import {
+  gpxFile,
+  LONG_TRAIL,
+  offset,
+  pocketQueryZip,
+  QUICK_TRAIL,
+} from '../pocketQuery';
 
 test.use({ locale: 'en-GB' });
 
@@ -44,5 +50,33 @@ test.describe('two open windows', () => {
     await first.walk.summary.do.backToTrails();
     await lookAt(otherPage);
     await expect(second.walk()).toBeHidden();
+  });
+
+  test('a query removed in one is gone from the other', async ({
+    on,
+    page,
+    context,
+  }) => {
+    const first = on(page);
+    await first.home.do.open();
+    await first.emptyState.do.importFiles([
+      gpxFile('26071826.gpx', LONG_TRAIL),
+      gpxFile('26071827.gpx', QUICK_TRAIL),
+    ]);
+    await first.home.do.dismissImportSummary();
+    const otherPage = await context.newPage();
+    const second = on(otherPage);
+    await second.home.do.open();
+    await expect(second.trails.locators.count).toHaveText('2 trails');
+
+    await first.data.do.open();
+    await first.data.do.removeQuery('26071827');
+    // The dialog closes before the removal is stored.
+    await expect(first.trails.locators.count).toHaveText('1 trail');
+    await lookAt(otherPage);
+
+    await expect(second.trails.locators.count).toHaveText('1 trail');
+    await second.data.do.open();
+    await expect(second.data.locators.queries).toHaveCount(1);
   });
 });
