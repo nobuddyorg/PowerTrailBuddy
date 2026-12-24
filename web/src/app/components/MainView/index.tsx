@@ -45,11 +45,15 @@ interface MainViewProps {
 // One object, so no render hands the map a new line to draw.
 const NO_GUIDE_LINE: Coordinates[] = [];
 
+/** The caches on the trails, else all; right after an import the trails can still hold caches that have gone. */
 function framePoints(
   trails: readonly Trail[],
   caches: readonly Geocache[],
 ): Geocache[] {
-  const trailCaches = trails.flatMap((trail) => trail.caches);
+  const imported = new Set(caches.map((cache) => cache.code));
+  const trailCaches = trails
+    .flatMap((trail) => trail.caches)
+    .filter((cache) => imported.has(cache.code));
   return trailCaches.length > 0 ? trailCaches : [...caches];
 }
 
@@ -76,7 +80,9 @@ export function MainView({
     id: 0,
     points: framePoints(trails, app.caches),
   }));
-  const [framedTrails, setFramedTrails] = useState(trails.length > 0);
+  const [framedTrails, setFramedTrails] = useState(
+    !pending && trails.length > 0,
+  );
   const { following, locate, stopFollowing } = useFollow({
     location,
     start: startLocation,
@@ -86,12 +92,12 @@ export function MainView({
   const located = location.status === 'located' ? location : undefined;
   const position = located?.position;
 
-  // The first search can finish after the first paint; the map then frames the trails once.
-  if (!framedTrails && trails.length > 0) {
+  // The search for these caches can finish after the first paint; the map then frames its trails once.
+  if (!framedTrails && !pending && trails.length > 0) {
     setFramedTrails(true);
     setFrame((current) => ({
       id: current.id + 1,
-      points: framePoints(trails, []),
+      points: framePoints(trails, app.caches),
     }));
   }
 
@@ -100,6 +106,16 @@ export function MainView({
   const opened = useMemo(
     () => followTrail(trails, openedTrail),
     [trails, openedTrail],
+  );
+  // The opened trail can be turned round from how the search found it; the map and the panel show that one.
+  const shownTrails = useMemo(
+    () =>
+      opened.kind === 'open'
+        ? trails.map((trail, index) =>
+            index === opened.rank - 1 ? opened.trail : trail,
+          )
+        : trails,
+    [trails, opened],
   );
   const openedId = opened.kind === 'open' ? opened.trail.id : '';
   const selectedTrailId = view.kind === 'trail' ? openedId : '';
@@ -114,11 +130,11 @@ export function MainView({
     () =>
       overviewContent({
         caches: app.caches,
-        trails,
+        trails: shownTrails,
         selectedTrailId,
         focusCode,
       }),
-    [app.caches, trails, selectedTrailId, focusCode],
+    [app.caches, shownTrails, selectedTrailId, focusCode],
   );
   const background = useMemo(
     () =>
@@ -186,6 +202,8 @@ export function MainView({
 
   const moveMap = (next: Omit<MapFrame, 'id'>) => {
     stopFollowing();
+    // A view chosen before the first search is done outlasts it.
+    setFramedTrails(true);
     setFrame((current) => ({ ...next, id: current.id + 1 }));
   };
 
@@ -214,7 +232,11 @@ export function MainView({
 
   // Back to a trail shows it whole again, after a cache of it was looked at from close by.
   const goBack = () => {
-    panel.back();
+    panel.back(
+      viewKey(
+        view.kind === 'trail' ? { kind: 'trail', trailId: openedId } : view,
+      ),
+    );
     if (view.kind === 'cache' && opened.kind === 'open')
       moveMap({ points: opened.trail.caches });
   };
@@ -238,7 +260,7 @@ export function MainView({
       returnFocus={panel.returnFocus}
       backToList={panel.backToList}
       onBack={goBack}
-      trails={trails}
+      trails={shownTrails}
       cards={cards}
       pending={pending}
       routeCheck={routeCheck}

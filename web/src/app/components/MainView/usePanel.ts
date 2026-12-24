@@ -24,7 +24,7 @@ export function viewKey(
 
 interface PanelState {
   stack: PanelView[];
-  /** The key of the view Back just left, '' after anything else. */
+  /** The key Back was told the view it left has now, '' after anything else. */
   returnFocus: string;
 }
 
@@ -50,14 +50,12 @@ export function usePanel() {
     });
   }, []);
 
+  // Told the key, as an open trail's id can have changed since, and its card's key with it.
   const back = useCallback(
-    () =>
+    (returnFocus: string) =>
       setState((current) =>
         current.stack.length > 1
-          ? {
-              stack: current.stack.slice(0, -1),
-              returnFocus: viewKey(current.stack[current.stack.length - 1]),
-            }
+          ? { stack: current.stack.slice(0, -1), returnFocus }
           : current,
       ),
     [],

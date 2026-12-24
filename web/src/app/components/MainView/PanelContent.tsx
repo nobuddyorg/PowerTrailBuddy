@@ -204,14 +204,18 @@ function focusTarget(panel: HTMLElement, returnFocus: string): HTMLElement {
   );
 }
 
-/** The current view, with focus moved into it whenever it changes, so keyboard and screen-reader users follow along. */
+/** The current view, with focus and scroll position moved to it whenever it changes, so keyboard and screen-reader users follow along. */
 export function PanelContent(props: PanelContentProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const focused = useRef<Element>(null);
   const { view, returnFocus, trails } = props;
   useEffect(() => {
     const panel = panelRef.current!;
-    if (mayTakeFocus(panel)) focusQuietly(focusTarget(panel, returnFocus));
+    const target = focusTarget(panel, returnFocus);
+    if (mayTakeFocus(panel)) focusQuietly(target);
+    // The panel scrolls as one, so the next view would start wherever the last one was scrolled to.
+    if (target.dataset.focusKey) target.scrollIntoView({ block: 'nearest' });
+    else panel.scrollIntoView();
   }, [view, returnFocus]);
   useEffect(() => {
     const panel = panelRef.current!;
@@ -228,7 +232,7 @@ export function PanelContent(props: PanelContentProps) {
       focusQuietly(focusTarget(panelRef.current!, ''));
   }, [trails]);
   return (
-    <div ref={panelRef} tabIndex={-1} className="outline-none">
+    <div ref={panelRef} tabIndex={-1} className="scroll-mt-4 outline-none">
       <CurrentView {...props} />
     </div>
   );

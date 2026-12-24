@@ -158,15 +158,19 @@ export function WalkView(props: WalkViewProps) {
     points: walkCaches,
   }));
   const [framedDone, setFramedDone] = useState(done);
+  // The end shows the whole walk, so the map follows the walker there only once asked to.
+  const [locatedAtEnd, setLocatedAtEnd] = useState(false);
   // Framed again when the walk ends, as following stops then, and when it goes on; never by a record, which would undo a view set by hand.
   if (framedDone !== done) {
     setFramedDone(done);
+    setLocatedAtEnd(false);
     setFrame((current) => ({ id: current.id + 1, points: walkCaches }));
   }
-  const follow = useMemo(
-    () => (following && position && target ? [position, target] : []),
-    [following, position, target],
-  );
+  const follow = useMemo(() => {
+    if (!following || !position) return [];
+    if (target) return [position, target];
+    return locatedAtEnd ? [position] : [];
+  }, [following, position, target, locatedAtEnd]);
   const mapPosition = useMemo<MapPosition | undefined>(
     () =>
       located && {
@@ -177,6 +181,11 @@ export function WalkView(props: WalkViewProps) {
       },
     [located, guide.heading],
   );
+
+  const locateWalker = () => {
+    locate();
+    setLocatedAtEnd(done);
+  };
 
   const headFor = (code: string) => {
     const cache = byCode.get(code);
@@ -209,8 +218,8 @@ export function WalkView(props: WalkViewProps) {
           />
         </div>
         <MapControls
-          following={following && position !== undefined}
-          onLocate={locate}
+          following={follow.length > 0}
+          onLocate={locateWalker}
           showOtherCaches={props.showOtherCaches}
           onToggleOtherCaches={props.onToggleOtherCaches}
         />

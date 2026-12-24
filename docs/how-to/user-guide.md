@@ -163,8 +163,8 @@ and a route, for a navigation app such as OsmAnd or Locus. The file is named
 after the trail's lowest cache code and its number of caches, as in
 `powertrail-GC1ABCD-20.gpx`, so the files of different trails import side by
 side. Open a cache in the list for its links and marks. A cache you mark found
-or ignore leaves the trail, which stays open with the rest; when settings or
-routes split it, you see the part with the most of its caches.
+or ignore leaves the trail, which stays open with the rest, the same way round;
+when settings or routes split it, you see the part with the most of its caches.
 
 Below the numbers, the trail says when you are back if you start now, and when
 the sun sets there; it warns when the walk runs past sunset or starts in the
@@ -276,7 +276,8 @@ skipped again, the last one first, for the way back.
 **Back to the start** says how far it is to the walk's first cache and in which
 direction, and opens it in your navigation app; where the Pocket Query lists
 parking within 400 m of that cache, it leads there instead. It is not shown
-once you are there.
+once you are there. The map shows the whole walk; the target button shows and
+follows you.
 Type a **log text** first if you want one: the same text goes on every log
 (line breaks become spaces, `"` becomes `'`), and it is not kept after the
 summary closes. **Export field notes** saves `geocache_visits.txt`; upload it on

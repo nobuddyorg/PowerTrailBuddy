@@ -63,6 +63,36 @@ describe('followTrail', () => {
     expect(followTrail([withLess], OPENED)).toEqual({ kind: 'gone' });
   });
 
+  it('faces the way it was opened when what is left is found from the other end', () => {
+    const left = CODES.slice(1);
+    const turned = trailOf('opened-1', left.toReversed());
+    expect(followTrail([turned], OPENED)).toEqual({
+      kind: 'open',
+      trail: trailOf('opened-1', left),
+      rank: 1,
+    });
+  });
+
+  it('faces the way it was opened under the same id too, and leaves the trail given as it is', () => {
+    const turned = trailOf('opened', CODES.toReversed());
+    expect(followTrail([turned], OPENED)).toMatchObject({
+      trail: trailOf('opened', CODES),
+    });
+    expect(turned).toEqual(trailOf('opened', CODES.toReversed()));
+  });
+
+  it('faces the way most of its caches did, whatever caches joined between them', () => {
+    const joined = ['GCG1', 'GCF6', 'GCG2', 'GCF4', 'GCG3', 'GCF5', 'GCF3'];
+    expect(followTrail([trailOf('joined', joined)], OPENED)).toMatchObject({
+      trail: trailOf('joined', joined.toReversed()),
+    });
+  });
+
+  it('stays as found when its caches run neither way more than the other', () => {
+    const between = trailOf('between', ['GCF1', 'GCF3', 'GCF2']);
+    expect(followTrail([between], OPENED)).toMatchObject({ trail: between });
+  });
+
   it('is gone when no trail holds any of its caches', () => {
     expect(followTrail([OTHER], OPENED)).toEqual({ kind: 'gone' });
     expect(followTrail([], OPENED)).toEqual({ kind: 'gone' });
