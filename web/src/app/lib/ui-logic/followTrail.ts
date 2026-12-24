@@ -30,7 +30,20 @@ function successorIndex(
   return successor;
 }
 
-/** The trail with the opened one's id, else the one its caches went to: a find, an ignored cache or a routing answer changes the id. */
+/** The trail in the direction most of `codes` run in it: without one cache, the search can start at the other end. */
+function facingAsOpened(trail: Trail, codes: readonly string[]): Trail {
+  const places = trail.caches
+    .map((cache) => codes.indexOf(cache.code))
+    .filter((place) => place !== -1);
+  const forwardSteps = places
+    .slice(1)
+    .reduce((sum, place, index) => sum + Math.sign(place - places[index]), 0);
+  return forwardSteps < 0
+    ? { ...trail, caches: [...trail.caches].reverse() }
+    : trail;
+}
+
+/** The trail with the opened one's id, else the one its caches went to, the way round it was opened: a find, an ignored cache or a routing answer changes the id. */
 export function followTrail(
   trails: readonly Trail[],
   { trailId, codes }: OpenedTrail,
@@ -39,5 +52,9 @@ export function followTrail(
   const index = sameId === -1 ? successorIndex(trails, new Set(codes)) : sameId;
   return index === -1
     ? { kind: 'gone' }
-    : { kind: 'open', trail: trails[index], rank: index + 1 };
+    : {
+        kind: 'open',
+        trail: facingAsOpened(trails[index], codes),
+        rank: index + 1,
+      };
 }

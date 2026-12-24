@@ -107,6 +107,16 @@ export function MainView({
     () => followTrail(trails, openedTrail),
     [trails, openedTrail],
   );
+  // The opened trail can be turned round from how the search found it; the map and the panel show that one.
+  const shownTrails = useMemo(
+    () =>
+      opened.kind === 'open'
+        ? trails.map((trail, index) =>
+            index === opened.rank - 1 ? opened.trail : trail,
+          )
+        : trails,
+    [trails, opened],
+  );
   const openedId = opened.kind === 'open' ? opened.trail.id : '';
   const selectedTrailId = view.kind === 'trail' ? openedId : '';
   const focusCode = view.kind === 'cache' ? view.code : '';
@@ -120,11 +130,11 @@ export function MainView({
     () =>
       overviewContent({
         caches: app.caches,
-        trails,
+        trails: shownTrails,
         selectedTrailId,
         focusCode,
       }),
-    [app.caches, trails, selectedTrailId, focusCode],
+    [app.caches, shownTrails, selectedTrailId, focusCode],
   );
   const background = useMemo(
     () =>
@@ -246,7 +256,7 @@ export function MainView({
       returnFocus={panel.returnFocus}
       backToList={panel.backToList}
       onBack={goBack}
-      trails={trails}
+      trails={shownTrails}
       cards={cards}
       pending={pending}
       routeCheck={routeCheck}

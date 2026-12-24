@@ -465,12 +465,16 @@ it was opened. `followTrail(trails, { trailId, codes })` →
 `{ kind: 'open', trail, rank }` or `{ kind: 'gone' }`: the trail with that
 id, else the one holding the most of `codes` (the best ranked on a tie), as
 long as they are at least half of the caches it was opened with or half of
-that trail's own. `MainView` resolves it once for the map's selection and the
-panel. Opening the same trail again, by its line on the map or from one of its
-caches, keeps the id and codes it was opened with. The direction and the
-pickups chosen (`useTrailPlans`) belong to that id: they survive those changes
-and a look at a cache, go into a walk started from one of the trail's caches
-("Start the walk here"), and are forgotten back at the list.
+that trail's own. The search starts at the cache farthest from the middle, so
+one cache less can turn its order round; `trail` is then a turned copy, in the
+direction most of `codes` had when it was opened. `MainView` resolves it once
+and hands the map and the panel that trail in the place of the one found, so
+the list, the parking, the export and the walk agree. Opening the same trail
+again, by its line on the map or from one of its caches, keeps the id and
+codes it was opened with. The direction and the pickups chosen
+(`useTrailPlans`) belong to that id: they survive those changes and a look at
+a cache, go into a walk started from one of the trail's caches ("Start the
+walk here"), and are forgotten back at the list.
 
 ### `lib/ui-logic/seriesName.ts`
 

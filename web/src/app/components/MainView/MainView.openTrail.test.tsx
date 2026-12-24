@@ -30,6 +30,12 @@ const HARD_ONE = makeCache({
 });
 const OTHER = makeTrail({ id: 'other', caches: makeCaches(3, 'GCTWO') });
 
+/** The opened trail once its last cache is marked, found again from its other end. */
+const TURNED = makeTrail({
+  id: 'GCONE1-3',
+  caches: OPENED.caches.slice(0, 3).reverse(),
+});
+
 const APP_CACHES = [...OPENED.caches, ...OTHER.caches, HARD_ONE];
 
 function renderMain() {
@@ -76,6 +82,53 @@ describe('a trail left open while the trails change', () => {
       CONTINUED,
       expect.anything(),
     );
+  });
+
+  it('keeps its direction when the search finds what is left from the other end', () => {
+    const { props, rerenderWith } = renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    const forwards = OPENED.caches.slice(0, 3);
+
+    rerenderWith([TURNED, OTHER]);
+
+    expect(rows().map((row) => row.textContent)).toEqual(
+      forwards.map(({ code }) => expect.stringContaining(code) as unknown),
+    );
+    expect(mapStub.props?.content.lines.at(-1)?.points).toEqual(forwards);
+    expect(mapStub.props?.content.badges[0]).toMatchObject(forwards[0]);
+    press(button('Start walk'));
+    expect(props.app.startWalk).toHaveBeenCalledWith(
+      { ...TURNED, caches: forwards },
+      { reversed: false, caches: forwards },
+    );
+
+    // Back at the list, it is as the search found it.
+    press(screen.getByTestId('trail-back'));
+    expect(mapStub.props?.content.badges[0]).toMatchObject(TURNED.caches[0]);
+  });
+
+  it('is not drawn anew for a new position, also once turned back to its direction', () => {
+    const { rerenderWith } = renderMainView({
+      app: makeApp({ caches: APP_CACHES }),
+      trails: [OPENED, OTHER],
+    });
+    press(screen.getAllByTestId('trail-card')[0]);
+    const trails = [TURNED, OTHER];
+    rerenderWith({ trails });
+    const drawn = mapStub.props?.content;
+    rerenderWith({
+      trails,
+      location: {
+        status: 'located',
+        position: { latitude: 47.5, longitude: 9.5 },
+        accuracyMeters: 8,
+        gpsHeading: 45,
+        speed: 1.5,
+        fixedAt: 0,
+      },
+    });
+    expect(mapStub.props?.position).toBeDefined();
+    expect(mapStub.props?.content).toBe(drawn);
   });
 
   it('is there on Back from a cache marked meanwhile', () => {
@@ -178,6 +231,24 @@ describe('what was chosen for a trail', () => {
     expect(props.app.startWalk).toHaveBeenLastCalledWith(OTHER, {
       fromCode: 'GCTWO2',
     });
+  });
+
+  it('is on the walk started from a cache of the trail found again from its other end', () => {
+    const { props, rerenderWith } = renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    choose();
+    rerenderWith([TURNED, OTHER]);
+    press(button('map cache GCONE3'));
+    press(button('Start the walk here'));
+    const [first, second, third] = OPENED.caches;
+    expect(props.app.startWalk).toHaveBeenLastCalledWith(
+      { ...TURNED, caches: [first, second, third] },
+      {
+        reversed: true,
+        fromCode: 'GCONE3',
+        caches: [first, second, HARD_ONE, third],
+      },
+    );
   });
 
   it('is still chosen when a cache left the trail', () => {
