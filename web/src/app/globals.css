@@ -150,6 +150,26 @@ body {
     0 1px 4px rgb(0 0 0 / 0.35);
 }
 
+.ptb-arrow {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+
+.ptb-arrow::before,
+.ptb-arrow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  clip-path: polygon(6% 0, 100% 50%, 6% 100%, 30% 50%);
+}
+
+.ptb-arrow::after {
+  inset: 3px 3.5px 3px 2.5px;
+  background: var(--primary);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .ptb-target-pulse {
     animation: ptb-pulse 1.6s ease-out infinite;

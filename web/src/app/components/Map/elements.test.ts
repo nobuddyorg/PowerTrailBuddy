@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  arrowElement,
   badgeElement,
   foundElement,
   parkingElement,
@@ -32,6 +33,12 @@ describe('map elements', () => {
     expect(foundElement().textContent).toBe('✓');
     expect(foundElement().className).toBe('ptb-found');
     expect(targetPulseElement().className).toBe('ptb-target-pulse');
+  });
+
+  it('turns an arrow into the direction it shows', () => {
+    const arrow = arrowElement(-90);
+    expect(arrow.className).toBe('ptb-arrow');
+    expect(arrow.style.transform).toBe('rotate(-90deg)');
   });
 
   it('turns the position cone to the heading, and leaves it out without one', () => {

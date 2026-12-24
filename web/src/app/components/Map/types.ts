@@ -49,6 +49,8 @@ export interface MapContent {
   lines: MapLine[];
   badges: MapBadge[];
   parking: Coordinates[];
+  /** The part of a walk still to be done, from the last cache done on, drawn with arrows along it; empty for none. */
+  wayAhead: Coordinates[];
 }
 
 /** Numbered, so asking for the same view twice is a new object and still reads as a change. */

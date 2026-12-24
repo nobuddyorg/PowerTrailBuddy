@@ -31,6 +31,7 @@ import { stackAtBottom } from './stacking';
 import type { MapMarker, MapProps } from './types';
 import { watchUserMoves } from './userMoves';
 import { followView, revealPoint, showView, toLatLng } from './views';
+import { drawWayArrows } from './wayArrows';
 
 type Leaflet = typeof import('leaflet');
 
@@ -251,6 +252,11 @@ export default function MapView({
     }).addTo(guideLayer);
     stackAtBottom(lineLayer, guideLayer);
   }, [loaded, guideLine]);
+
+  useEffect(() => {
+    if (!loaded || content.wayAhead.length === 0) return;
+    return drawWayArrows(loaded, content.wayAhead);
+  }, [loaded, content.wayAhead]);
 
   useEffect(() => {
     if (!loaded) return;

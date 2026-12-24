@@ -28,6 +28,8 @@ interface MapView {
     missingTiles: Locator;
     zoomOut: Locator;
   };
+  /** Where the arrows along a walk's line point: degrees clockwise from east, one per arrow. */
+  arrowDirections(): Promise<number[]>;
   /** The zoom level the map has come to rest at. */
   settledZoom(): Promise<number>;
 }
@@ -137,7 +139,20 @@ export function initMap(page: Page): MapView {
       while ((await settledZoom()) > level) await zoomOut();
     },
   };
+  const arrowDirections = async () => {
+    // Drawn anew once the map has come to rest.
+    await settledZoom();
+    const turns = await root
+      .locator('.ptb-arrow')
+      .evaluateAll((arrows) => arrows.map((arrow) => arrow.style.transform));
+    // `rotate(-90deg)` and `rotate(270deg)` point the same way.
+    return turns.map(
+      (turn) =>
+        (Math.round(parseFloat(turn.slice('rotate('.length))) + 360) % 360,
+    );
+  };
   return Object.assign(() => root, {
+    arrowDirections,
     locators,
     do: interactions,
     settledZoom,

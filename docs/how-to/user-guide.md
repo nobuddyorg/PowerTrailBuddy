@@ -201,7 +201,9 @@ other, and count in its progress and field notes.
 
 - **Found**, **Not found** (a DNF) or **Skip** moves on to the next cache;
   **Undo** takes the last one back.
-- The reverse button turns the rest of the walk around.
+- The reverse button turns the rest of the walk around. Arrows on the map's
+  line show which way the rest goes, once you are close enough to tell the
+  caches apart.
 - **Finish** ends early; **Resume walk** goes on.
 - The map keeps you and the next cache in view. Drag or zoom it and it stays
   where you put it, also as you log caches; the target button follows you

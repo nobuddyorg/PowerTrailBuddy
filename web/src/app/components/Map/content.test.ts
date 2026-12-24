@@ -274,6 +274,18 @@ describe('walkContent', () => {
     expect(parking).toEqual([{ latitude: 47.4, longitude: 9.4 }]);
   });
 
+  it.each([
+    ['GCSUW1', ['GCSUW1', 'GCSUW2', 'GCSUW3', 'GCSUW4', 'GCSUW5']],
+    ['GCSUW2', ['GCSUW1', 'GCSUW2', 'GCSUW3', 'GCSUW4', 'GCSUW5']],
+    ['GCSUW4', ['GCSUW3', 'GCSUW4', 'GCSUW5']],
+    ['', []],
+  ])('has the way ahead start before the target %s', (targetCode, codes) => {
+    const { wayAhead } = walkContent({ caches, walk, targetCode });
+    expect(wayAhead).toEqual(
+      caches.filter((cache) => codes.includes(cache.code)),
+    );
+  });
+
   it('draws the route', () => {
     const { lines } = walkContent({ caches, walk, targetCode: 'GCSUW4' });
     expect(lines).toEqual([

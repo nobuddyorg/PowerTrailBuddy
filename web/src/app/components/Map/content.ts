@@ -160,6 +160,7 @@ export function overviewContent(input: OverviewInput): MapContent {
     ],
     badges,
     parking: selectedTrail ? parkingOf(selectedTrail.caches) : [],
+    wayAhead: [],
   };
 }
 
@@ -202,6 +203,7 @@ export function walkContent({
   targetCode: string;
 }): MapContent {
   const color = trailColor(1);
+  const next = caches.findIndex((cache) => cache.code === targetCode);
   const markers = caches.map((cache) =>
     marker(cache, { tone: walkTone(walk, cache.code, targetCode), color }),
   );
@@ -215,5 +217,7 @@ export function walkContent({
     ],
     badges: [],
     parking: parkingOf(caches),
+    // The done caches come first, so all from the target on are still ahead.
+    wayAhead: next < 0 ? [] : caches.slice(Math.max(0, next - 1)),
   };
 }
