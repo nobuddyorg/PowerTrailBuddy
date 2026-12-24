@@ -1,5 +1,7 @@
 'use client';
 
+import { useMemo } from 'react';
+
 import { useI18n } from '../../i18n/useI18n';
 import {
   formatDistance,
@@ -7,6 +9,7 @@ import {
   formatRate,
 } from '../../lib/format/format';
 import { walkLight, walksInDark } from '../../lib/ui-logic/daylight';
+import { seriesName } from '../../lib/ui-logic/seriesName';
 import {
   healthSummary,
   type TrailCard as Card,
@@ -42,7 +45,7 @@ function HealthLine({ card }: { card: Card }) {
   );
 }
 
-/** One ranked trail: how many caches, how far, how long, how fast, how far away, and whether it ends in the dark if started `now`. */
+/** One ranked trail: the series it belongs to, how many caches, how far, how long, how fast, how far away, and whether it ends in the dark if started `now`. */
 export function TrailCard({
   card,
   now,
@@ -54,6 +57,7 @@ export function TrailCard({
 }) {
   const { t, tCount, locale } = useI18n();
   const { trail, rank, distanceMeters } = card;
+  const series = useMemo(() => seriesName(trail.caches), [trail]);
   const inDark = walksInDark(
     walkLight({
       startMs: now,
@@ -87,6 +91,14 @@ export function TrailCard({
             })}
           </span>
         </span>
+        {series && (
+          <span
+            data-testid="trail-card-series"
+            className="block truncate text-sm"
+          >
+            {series}
+          </span>
+        )}
         <span
           data-testid="trail-card-summary"
           className="block text-sm text-muted-foreground"

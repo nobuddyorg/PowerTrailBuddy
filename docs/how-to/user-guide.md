@@ -97,7 +97,10 @@ iOS does not let web apps receive shared files; use **Import** there.
 
 <img src="../images/phone-trails.png" alt="The trail list on a phone: a numbered trail on the map above, its card with caches per hour below" width="280">
 
-Trails are numbered best first: most caches per hour, then most caches. Each
+Trails are numbered best first: most caches per hour, then most caches. The
+number changes as you find caches or change a setting. The name below it is
+the series: what most of the caches' names share apart from the number, as in
+"Feldweg-Runde 07"; there is none when they share nothing. Each
 card shows its number of caches, walking distance and time, caches per hour,
 whether it is a **line** (a chain along a path) or an **area** (a cluster to
 criss-cross), how far away it is once the app knows your position, and a

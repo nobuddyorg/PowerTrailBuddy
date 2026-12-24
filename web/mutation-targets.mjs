@@ -42,6 +42,7 @@ export const MUTATE_TARGETS = [
   'src/app/lib/ui-logic/parking.ts',
   'src/app/lib/ui-logic/presets.ts',
   'src/app/lib/ui-logic/search.ts',
+  'src/app/lib/ui-logic/seriesName.ts',
   'src/app/lib/ui-logic/sheet.ts',
   'src/app/lib/ui-logic/trailCards.ts',
   'src/app/lib/ui-logic/trailSort.ts',

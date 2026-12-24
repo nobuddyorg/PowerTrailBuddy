@@ -97,6 +97,25 @@ describe('TrailList', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('names the series the caches of a trail share, if any', () => {
+    const mixed = makeTrail({
+      id: 'M',
+      caches: ['Bench', 'Lamp', 'Sign'].map((name) =>
+        makeCache({ name, code: name }),
+      ),
+    });
+    renderList({
+      cards: arrangeTrails([plain, mixed], { sort: 'rate', filters: [] }),
+    });
+    const [first, second] = screen.getAllByTestId('trail-card');
+    expect(within(first).getByTestId('trail-card-series')).toHaveTextContent(
+      /^Row stop$/,
+    );
+    expect(
+      within(second).queryByTestId('trail-card-series'),
+    ).not.toBeInTheDocument();
+  });
+
   it('uses the singular for one of a kind', () => {
     const one = makeTrail({
       caches: [

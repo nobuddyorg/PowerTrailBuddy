@@ -13,6 +13,21 @@ test.describe('planning a walk on a trail', () => {
     await app.home.do.dismissImportSummary();
   });
 
+  test('tells the trails apart by the name their caches share', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await expect(app.trails.card(0).locators.series).toHaveText(
+      'E2E GCE2B stop',
+    );
+    await expect(app.trails.card(1).locators.series).toHaveText(
+      'E2E GCE2A stop',
+    );
+    await app.trails.do.openTrail(0);
+    await expect(app.trail.locators.series).toHaveText('E2E GCE2B stop');
+  });
+
   test('exports the caches added from close by, where the walk fetches them', async ({
     on,
     page,

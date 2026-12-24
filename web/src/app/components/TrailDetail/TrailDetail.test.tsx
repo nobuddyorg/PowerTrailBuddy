@@ -126,6 +126,19 @@ describe('TrailDetail', () => {
     expect(screen.queryByText(/look doubtful/)).not.toBeInTheDocument();
   });
 
+  it('names the series the caches share, if any', () => {
+    renderDetail();
+    expect(screen.getByTestId('trail-series')).toHaveTextContent(/^Row stop$/);
+    cleanup();
+    const names = ['Bench', 'Lamp', 'Sign'];
+    renderDetail({
+      trail: makeTrail({
+        caches: names.map((name) => makeCache({ name, code: name })),
+      }),
+    });
+    expect(screen.queryByTestId('trail-series')).not.toBeInTheDocument();
+  });
+
   it('lists the caches in walking order and goes back', () => {
     const { props } = renderDetail();
     expect(

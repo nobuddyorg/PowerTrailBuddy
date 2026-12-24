@@ -51,6 +51,8 @@ interface TrailDetail {
     pickups: Locator;
     pickupSummary: Locator;
     rows: Locator;
+    /** The name the trail's caches share but for their numbers. */
+    series: Locator;
     title: Locator;
   };
   /** One stop, by its place in the walking order shown (0 is the first). */
@@ -97,6 +99,7 @@ export function initTrailDetail(page: Page): TrailDetail {
     pickups: root.getByTestId('trail-pickup'),
     pickupSummary: root.getByTestId('trail-pickups-summary'),
     rows: root.getByTestId('trail-cache'),
+    series: root.getByTestId('trail-series'),
     title: root.getByTestId('trail-detail-title'),
   };
   const walkView = page.getByTestId('walk-view');

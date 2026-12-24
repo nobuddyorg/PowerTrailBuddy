@@ -20,6 +20,7 @@ import {
 } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
 import { nearestParking } from '../../lib/ui-logic/parking';
+import { seriesName } from '../../lib/ui-logic/seriesName';
 import { healthSummary } from '../../lib/ui-logic/trailCards';
 import { useApplePlatform } from '../../useBrowserState';
 import type { WalkStart } from '../../useWalkActions';
@@ -95,6 +96,7 @@ export function TrailDetail({
   const parking = nearestParking(caches, caches[0]);
   const end = position ? nearestEnd(trail, position) : undefined;
   const health = healthSummary(trail);
+  const series = useMemo(() => seriesName(trail.caches), [trail]);
   const title = t('trails.name', { rank });
 
   const exportGpx = () => {
@@ -136,15 +138,25 @@ export function TrailDetail({
         >
           {rank}
         </span>
-        <h2
-          id="trail-detail-title"
-          data-testid="trail-detail-title"
-          data-view-heading
-          tabIndex={-1}
-          className="flex-1 text-xl font-bold outline-none"
-        >
-          {title}
-        </h2>
+        <div className="min-w-0 flex-1">
+          <h2
+            id="trail-detail-title"
+            data-testid="trail-detail-title"
+            data-view-heading
+            tabIndex={-1}
+            className="text-xl font-bold outline-none"
+          >
+            {title}
+          </h2>
+          {series && (
+            <p
+              data-testid="trail-series"
+              className="truncate text-sm text-muted-foreground"
+            >
+              {series}
+            </p>
+          )}
+        </div>
       </header>
 
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">

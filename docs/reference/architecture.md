@@ -395,6 +395,16 @@ caches, keeps the id and codes it was opened with. The direction and the
 pickups chosen (`useTrailPlans`) belong to that id: they survive those changes
 and a look at a cache, and are forgotten back at the list.
 
+### `lib/ui-logic/seriesName.ts`
+
+`seriesName(caches)`: the name more than half of the caches share but for
+their numbers, shown under "Trail #n" on the card and in the trail view, or
+`''`. Each cache votes for its name without its first number and without its
+last (`7`, `#07`, `7/40`, `(7)`), so a number that belongs to the name stays
+(`B9-Runde #5`, `#5 Route 66`); separators at the edges go, and so does a name
+under three characters. The most frequent wins, the first in plain string
+order on a tie.
+
 ### `lib/ui-logic/daylight.ts`
 
 `sunDay(atMs, place)` → `{ kind: 'rises', sunriseMs, sunsetMs }`,
