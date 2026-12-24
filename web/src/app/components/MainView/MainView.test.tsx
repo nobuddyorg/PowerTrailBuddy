@@ -2,6 +2,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stubCloseWatchers } from '../../closeWatcher.test-support';
 import { DEFAULT_PREFERENCES } from '../../data/store';
 import { DEFAULT_TRAIL_SETTINGS, type Trail } from '../../lib/trails/types';
 import { NO_WALKING_DISTANCES } from '../../lib/trails/walkingDistances';
@@ -96,6 +97,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('MainView', () => {
@@ -226,6 +228,21 @@ describe('MainView', () => {
     expect(
       screen.getByRole('heading', { name: 'Trail #2' }),
     ).toBeInTheDocument();
+  });
+
+  it("goes back one view at a time on Android's Back, and leaves the list's to the browser", () => {
+    const { pressBack } = stubCloseWatchers();
+    renderMain();
+    tap('map trail second');
+    tap('map cache GCLONE');
+    tap('map cache GCTWO1');
+    expect(pressBack()).toBe(true);
+    expect(
+      screen.getByRole('heading', { name: 'Trail #2' }),
+    ).toBeInTheDocument();
+    expect(pressBack()).toBe(true);
+    expect(screen.getAllByTestId('trail-card')).toHaveLength(2);
+    expect(pressBack()).toBe(false);
   });
 
   it('finds a cache by name in the search and shows it', () => {

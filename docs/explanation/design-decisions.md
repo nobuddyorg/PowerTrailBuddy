@@ -255,6 +255,21 @@ hour (walking time plus a fixed time per cache) ranks a dense short loop above
 a long sparse one, and ties go to the larger trail, then to the stable `id`,
 so the list never reshuffles between runs.
 
+## Why Back closes a layer through a close watcher
+
+On Android, Back is the way out of a dialog, a cache or a trail. It is a close
+request: the browser asks the page's newest `CloseWatcher` first and goes back
+in the history, out of this one-page app, only when there is none. An entry in
+the history for every view would do the same with more to go wrong: it has to
+be taken out again when a view closes by its button, it survives a reload that
+the open view does not, and it shares the history with Next's router and the
+share launch. A close watcher is gone with its view, and a browser without it
+behaves as before.
+
+It also makes Escape go back one view on a desktop, as it closes a dialog. A
+walk has no watcher: it is saved as it goes, so leaving the app loses nothing
+of it, and Back must not end it.
+
 ## Why German is the default locale
 
 The project and most of its first users are German-speaking geocachers, as in

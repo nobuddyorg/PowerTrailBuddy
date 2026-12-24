@@ -14,6 +14,7 @@ import { arrangeTrails } from '../../lib/ui-logic/trailCards';
 import type { TimeBudget, TrailFilter } from '../../lib/ui-logic/trailSort';
 import type { AppState } from '../../useAppState';
 import { useMediaQuery } from '../../useBrowserState';
+import { useCloseRequest } from '../../useCloseRequest';
 import { useFollow } from '../../useFollow';
 import type { GeolocationState } from '../../useGeolocation';
 import type { RouteCheck } from '../../useWalkingDistances';
@@ -24,7 +25,7 @@ import type { MapFrame, MapPosition } from '../Map/types';
 import { useMapLabels } from '../Map/useMapLabels';
 import { MapControls } from './MapControls';
 import { PanelContent } from './PanelContent';
-import { usePanel } from './usePanel';
+import { usePanel, viewKey } from './usePanel';
 import { useTrailPlans } from './useTrailPlans';
 
 interface MainViewProps {
@@ -92,6 +93,10 @@ export function MainView({
   }
 
   const { view, openedTrail } = panel;
+  useCloseRequest({
+    key: view.kind === 'list' ? '' : viewKey(view),
+    onClose: panel.back,
+  });
   const { plan, changePlan } = useTrailPlans(view);
   const opened = useMemo(
     () => followTrail(trails, openedTrail),

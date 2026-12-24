@@ -170,6 +170,12 @@ than the single detours, and it counts in the time back. What you added, and
 **Reverse**, stay while you look at a cache, and are forgotten when you go
 back to the list.
 
+Your phone's Back button or gesture closes what is on top: a dialog, then the
+cache, then the trail, as **Escape** does on a keyboard. From the list it
+leaves the app. During a walk it leaves the app too, with the walk saved;
+reopen the app to go on. This needs a current browser; in an older one Back
+leaves the app at once.
+
 ## Look at a cache
 
 A cache shows its code, name, type, ratings, size and owner, how far away and
@@ -230,8 +236,8 @@ Type a **log text** first if you want one: the same text goes on every log
 summary closes. **Export field notes** saves `geocache_visits.txt`; upload it on
 geocaching.com under **Drafts** (the link is beside the button) to log every
 visit at once. Caches of other platforms come last in the file, and
-geocaching.com skips them. **Share** sends a short summary through your phone's share
-sheet. **Back to trails** ends the walk.
+geocaching.com skips them. **Share** sends a short summary through your
+phone's share sheet. **Back to trails** ends the walk.
 
 ## Change the trail settings
 

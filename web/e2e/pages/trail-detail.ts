@@ -29,6 +29,7 @@ interface TrailDetail {
     /** Adds the cache close by at `index` to the walk. */
     addPickup(index: number): Promise<void>;
     back(): Promise<void>;
+    backWithEscape(): Promise<void>;
     exportGpx(): Promise<Download>;
     /** Shows the cache close by at `index` in the panel. */
     openPickup(index: number): Promise<void>;
@@ -115,6 +116,10 @@ export function initTrailDetail(page: Page): TrailDetail {
     },
     back: async () => {
       await locators.buttons.back.click();
+      await expect(root).toBeHidden();
+    },
+    backWithEscape: async () => {
+      await page.keyboard.press('Escape');
       await expect(root).toBeHidden();
     },
     exportGpx: async () => {

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
+import { useCloseRequest } from '../../useCloseRequest';
 import { Icon } from '../Icon';
 
 const FOCUSABLE =
@@ -55,7 +56,7 @@ function isTopMost(panel: HTMLElement): boolean {
   return open[open.length - 1] === panel;
 }
 
-/** A modal dialog: focus moves in and is trapped, Escape closes, focus returns to where it was. */
+/** A modal dialog: focus moves in and is trapped, Escape and Android's Back close, focus returns to where it was. */
 export function Modal({
   title,
   description,
@@ -75,6 +76,8 @@ export function Modal({
     onCloseRef.current = onClose;
   }, [onClose]);
 
+  useCloseRequest({ key: 'dialog', onClose });
+
   useEffect(() => {
     // An SVG element focuses alike, so either kind gets its focus back.
     const opener = document.activeElement as HTMLElement | null;
@@ -88,6 +91,8 @@ export function Modal({
       if (event.key === 'Escape') {
         // So the dialog below, once this one is gone, does not close on the same key press.
         event.stopImmediatePropagation();
+        // Nor what waits for a close request, this dialog's own included.
+        event.preventDefault();
         onCloseRef.current();
       } else if (event.key === 'Tab') {
         event.stopImmediatePropagation();

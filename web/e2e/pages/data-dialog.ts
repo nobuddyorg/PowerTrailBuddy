@@ -10,6 +10,8 @@ import type { FilePayload } from '../pocketQuery';
 interface DataDialog {
   (): Locator;
   do: {
+    /** Asks to clear everything, leaving the question open. */
+    askToClear(): Promise<void>;
     clearAll(): Promise<void>;
     close(): Promise<void>;
     importFiles(files: FilePayload[]): Promise<void>;
@@ -24,6 +26,7 @@ interface DataDialog {
       close: Locator;
       saveFieldNotes: Locator;
     };
+    clearQuestion: Locator;
     counts: {
       caches: Locator;
       ignored: Locator;
@@ -47,12 +50,14 @@ interface DataDialog {
 /** What is stored on this device: counts, importing more, and clearing it all. */
 export function initDataDialog(page: Page): DataDialog {
   const root = page.getByTestId('data-dialog');
+  const confirm = page.getByTestId('confirm-dialog');
   const locators = {
     buttons: {
       clear: root.getByTestId('clear-data'),
       close: root.getByTestId('dialog-close').first(),
       saveFieldNotes: root.getByTestId('export-field-notes'),
     },
+    clearQuestion: confirm,
     counts: {
       caches: root.getByTestId('data-caches'),
       ignored: root.getByTestId('data-ignored'),
@@ -71,8 +76,11 @@ export function initDataDialog(page: Page): DataDialog {
       uploadDrafts: root.getByTestId('upload-drafts-link'),
     },
   };
-  const confirm = page.getByTestId('confirm-dialog');
   const interactions = {
+    askToClear: async () => {
+      await locators.buttons.clear.click();
+      await expect(confirm).toBeVisible();
+    },
     // Answers the confirmation too: an action spanning two dialogs belongs to the one that starts it.
     clearAll: async () => {
       await locators.buttons.clear.click();
