@@ -71,6 +71,15 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* iOS zooms the page into a focused field whose text is under 16 px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Map overlays drawn by components/Map/elements.ts as DOM nodes. */
 .ptb-badge {
   display: grid;

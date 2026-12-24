@@ -42,3 +42,30 @@ test.describe('the panel over the map on a phone', () => {
     await expect(sheet()).toHaveAttribute('data-snap', 'full');
   });
 });
+
+test.describe('typing on a touch screen', () => {
+  // Under 16 px, iOS zooms the page into the field; 320 px is the narrowest phone.
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test('fields are large enough not to zoom the page, and still fit it', async ({
+    on,
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'a mouse keeps the smaller text');
+    const { search, sort, time } = on(page).trails.locators.inputs;
+
+    await expect(search).toHaveCSS('font-size', '16px');
+    await expect(sort).toHaveCSS('font-size', '16px');
+    await expect(time).toHaveCSS('font-size', '16px');
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    for (const field of [search, sort, time]) {
+      const box = await field.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+    }
+  });
+});
