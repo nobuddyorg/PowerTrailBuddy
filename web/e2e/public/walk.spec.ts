@@ -296,7 +296,7 @@ test.describe('walking a trail', () => {
 test.describe('walking with a small phone', () => {
   test.use({ viewport: { width: 360, height: 640 } });
 
-  test('keeps the logging buttons and the distance on screen, from cache to cache', async ({
+  test('keeps the logging buttons and the distance on screen, from cache to cache, and the summary at the end', async ({
     on,
     page,
     context,
@@ -325,6 +325,15 @@ test.describe('walking with a small phone', () => {
 
     for (const part of [heading, distance, ...inView])
       await expect(part).toBeInViewport({ ratio: 1 });
+
+    for (let left = codes.length - 1; left > 1; left -= 1) {
+      await app.walk.do.found();
+    }
+    await app.walk.locators.links.locators.links.cachePage.scrollIntoViewIfNeeded();
+    await app.walk.do.found();
+    const { title } = app.walk.summary.locators;
+    await expect(title).toHaveText('Walk complete!');
+    await expect(title).toBeInViewport({ ratio: 1 });
   });
 });
 

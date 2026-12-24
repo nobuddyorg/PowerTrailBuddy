@@ -8,6 +8,7 @@ import {
   button,
   CACHES,
   figure,
+  NEAR,
   NOW,
   renderWalk,
   walkWith,
@@ -58,6 +59,27 @@ describe('the end of the walk', () => {
     );
     expect(screen.queryByTestId('walk-target')).not.toBeInTheDocument();
     expect(mapStub.props?.follow).toEqual([]);
+  });
+
+  it('comes into view from wherever the last cache was scrolled to, once', () => {
+    const scrolledTo: Element[] = [];
+    const scrollIntoView = vi
+      .spyOn(Element.prototype, 'scrollIntoView')
+      .mockImplementation(function (this: Element) {
+        scrolledTo.push(this);
+      });
+    const { rerenderWith } = renderWalk({ walk: DONE });
+    expect(scrolledTo).toHaveLength(1);
+    expect(scrolledTo[0]).toContainElement(
+      screen.getByRole('heading', { name: 'Walk complete!' }),
+    );
+    expect(scrolledTo[0]).toContainElement(
+      screen.getByTestId('walk-summary-text'),
+    );
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    rerenderWith({ location: NEAR });
+    expect(scrolledTo).toHaveLength(1);
+    scrollIntoView.mockRestore();
   });
 
   it('ends the time at the last cache logged, however much later it is opened again', () => {

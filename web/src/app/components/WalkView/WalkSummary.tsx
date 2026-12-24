@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { formatDuration, formatRate } from '../../lib/format/format';
@@ -53,6 +53,11 @@ export function WalkSummary({
   const { t, tCount, locale } = useI18n();
   const titleRef = useRef<HTMLHeadingElement>(null);
   useFocusOnMount(titleRef);
+  const outcomeRef = useRef<HTMLDivElement>(null);
+  // Scrolled down to the last cache's hint, the walker sees how the walk ended.
+  useEffect(() => {
+    outcomeRef.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   // The buttons come up where Found was: a double tap on the last cache must not share, undo or leave the walk.
   const { settling } = useSettling();
   const entries = visitEntries(walk);
@@ -88,7 +93,10 @@ export function WalkSummary({
       aria-labelledby="walk-summary-title"
       className="space-y-4"
     >
-      <div className="flex flex-col items-center gap-2 pt-2 text-center">
+      <div
+        ref={outcomeRef}
+        className="flex flex-col items-center gap-2 pt-2 text-center"
+      >
         <span className="grid h-14 w-14 place-items-center rounded-full bg-primary-soft text-primary">
           <Icon name="trophy" className="h-7 w-7" />
         </span>
