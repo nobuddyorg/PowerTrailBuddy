@@ -145,6 +145,7 @@
     "parkingLabel": "Parkplatz, Trail #{rank}",
     "startWalk": "Tour starten",
     "startNearest": "Am nächsten Ende starten ({distance} entfernt)",
+    "startNearestCache": "Am nächsten Cache starten ({distance} entfernt)",
     "reverse": "Umdrehen",
     "exportGpx": "GPX exportieren",
     "cacheList": "Caches in Laufreihenfolge",

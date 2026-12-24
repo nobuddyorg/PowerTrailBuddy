@@ -12,7 +12,7 @@ import {
 } from '../../lib/format/format';
 import type { Coordinates } from '../../lib/geocache/types';
 import { appleMapsUrl, geoUri } from '../../lib/navigation/links';
-import { nearestEnd } from '../../lib/trails/nearby';
+import { nearestStart } from '../../lib/trails/nearby';
 import {
   pickupsFor,
   withPickups,
@@ -94,7 +94,10 @@ export function TrailDetail({
     onPlanChange({ ...plan, added: next });
   };
   const parking = nearestParking(caches, caches[0]);
-  const end = position ? nearestEnd(trail, position) : undefined;
+  const { maxGapMeters } = pickupInput.settings;
+  const nearest = position
+    ? nearestStart(trail, { position, maxGapMeters })
+    : undefined;
   const health = healthSummary(trail);
   const series = useMemo(() => seriesName(trail.caches), [trail]);
   const title = t('trails.name', { rank });
@@ -186,10 +189,10 @@ export function TrailDetail({
               : t('trails.shape.area')
           }
         />
-        {end && (
+        {nearest && (
           <Stat
             label={t('detail.stat.away')}
-            value={formatDistance(end.meters, locale)}
+            value={formatDistance(nearest.meters, locale)}
           />
         )}
       </dl>
@@ -240,19 +243,22 @@ export function TrailDetail({
           <Icon name="walk" />
           {t('detail.startWalk')}
         </button>
-        {end && (
+        {nearest && (
           <button
             type="button"
             onClick={() =>
-              onStartWalk({ fromCode: end.code, caches: walk.caches })
+              onStartWalk({ fromCode: nearest.code, caches: walk.caches })
             }
             data-testid="start-nearest"
             className={buttonClasses('soft', 'w-full')}
           >
             <Icon name="flag" />
-            {t('detail.startNearest', {
-              distance: formatDistance(end.meters, locale),
-            })}
+            {t(
+              nearest.anywhere
+                ? 'detail.startNearestCache'
+                : 'detail.startNearest',
+              { distance: formatDistance(nearest.meters, locale) },
+            )}
           </button>
         )}
         <div className="flex flex-wrap gap-2">
@@ -282,7 +288,7 @@ export function TrailDetail({
         pickups={pickups}
         added={added}
         detour={walk}
-        maxGapMeters={pickupInput.settings.maxGapMeters}
+        maxGapMeters={maxGapMeters}
         onToggle={toggle}
         onOpenCache={onOpenCache}
       />

@@ -1,7 +1,7 @@
 import { expect, test } from '../fixture';
 
-import { downloadedBytes } from '../helpers';
-import { pocketQueryZip, QUICK_TRAIL } from '../pocketQuery';
+import { downloadedBytes, placeDevice } from '../helpers';
+import { gpxFile, offset, pocketQueryZip, QUICK_TRAIL } from '../pocketQuery';
 
 test.use({ locale: 'en-GB' });
 
@@ -46,5 +46,40 @@ test.describe('planning a walk on a trail', () => {
       'GCE2D01',
       ...codes.slice(4),
     ]);
+  });
+});
+
+test.describe('a trail that closes into a circle', () => {
+  // Twelve caches on a circle of 150 m radius, 78 m apart.
+  const onCircle = (index: number, radius: number) => {
+    const angle = (index / 12) * 2 * Math.PI;
+    return offset(radius * Math.cos(angle), radius * Math.sin(angle));
+  };
+  const circle = Array.from({ length: 12 }, (_, index) => ({
+    code: `GCE2R${String(index + 1).padStart(2, '0')}`,
+    name: `E2E circle ${index + 1}`,
+    ...onCircle(index, 150),
+  }));
+
+  test('starts at the cache next to the user, whichever it is', async ({
+    on,
+    page,
+    context,
+  }) => {
+    const nearest = circle[5];
+    await placeDevice(context, onCircle(5, 200));
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([gpxFile('circle.gpx', circle)]);
+    await app.home.do.dismissImportSummary();
+    await app.trails.do.openTrail(0);
+    await expect(app.trail.locators.buttons.startNearest).toHaveText(
+      'Start at the nearest cache (50 m away)',
+    );
+
+    await app.trail.do.startAtNearestEnd();
+
+    await expect(app.walk.locators.targetCode).toHaveText(nearest.code);
+    await expect(app.walk.locators.progress).toHaveText('0/12');
   });
 });

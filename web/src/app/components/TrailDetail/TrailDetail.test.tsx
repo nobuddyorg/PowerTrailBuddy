@@ -187,6 +187,26 @@ describe('TrailDetail', () => {
     });
   });
 
+  it('offers to start at the nearest cache of a round trip', () => {
+    const { props } = renderDetail({
+      trail: { ...TRAIL, returnMeters: DEFAULT_TRAIL_SETTINGS.maxGapMeters },
+      position: { latitude: 47.5, longitude: 9.5025 },
+    });
+    expect(
+      within(screen.getByRole('article')).getByText('From you')
+        .nextElementSibling,
+    ).toHaveTextContent('38 m');
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /^Start at the nearest cache \(38\s+m away\)$/,
+      }),
+    );
+    expect(props.onStartWalk).toHaveBeenCalledWith({
+      fromCode: 'GCSUT2',
+      caches,
+    });
+  });
+
   it('points to the parking nearest the start, which turns with the order', () => {
     renderDetail();
     const parking = screen.getByTestId('trail-parking');

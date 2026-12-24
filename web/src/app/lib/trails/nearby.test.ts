@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { distanceMeters } from './geo';
-import { distanceToTrail, nearestEnd } from './nearby';
+import { distanceToTrail, nearestStart } from './nearby';
 import {
   anyCoordinates,
   DEGREES_PER_METER,
@@ -35,10 +35,17 @@ const meters = (north: number) => ({
 });
 const trail = trailThrough([meters(0), meters(100), meters(200)]);
 
-describe('nearestEnd', () => {
+/** Where to start when the way back is one metre longer than a normal step. */
+const nearestEnd = (
+  open: Trail,
+  position: { latitude: number; longitude: number },
+) =>
+  nearestStart({ ...open, returnMeters: 101 }, { position, maxGapMeters: 100 });
+
+describe('nearestStart', () => {
   it('picks the first cache when it is closer', () => {
     const end = nearestEnd(trail, meters(-50));
-    expect(end.code).toBe('GCN0');
+    expect(end).toMatchObject({ code: 'GCN0', anywhere: false });
     expect(end.meters).toBeCloseTo(50, 6);
   });
 
@@ -88,6 +95,27 @@ describe('nearestEnd', () => {
         },
       ),
     );
+  });
+});
+
+describe('nearestStart on a round trip', () => {
+  const startOf = (loop: Trail, north: number) =>
+    nearestStart(
+      { ...loop, returnMeters: 100 },
+      { position: meters(north), maxGapMeters: 100 },
+    );
+
+  it('picks the nearest cache, wherever it is in the walking order', () => {
+    const start = startOf(trail, 110);
+    expect(start).toMatchObject({ code: 'GCN1', anywhere: true });
+    expect(start.meters).toBeCloseTo(10, 6);
+    expect(startOf(trail, -10).code).toBe('GCN0');
+    expect(startOf(trail, 230).code).toBe('GCN2');
+  });
+
+  it('picks the first of two as near', () => {
+    const twins = trailThrough([meters(0), meters(100), meters(100)]);
+    expect(startOf(twins, 110).code).toBe('GCN1');
   });
 });
 

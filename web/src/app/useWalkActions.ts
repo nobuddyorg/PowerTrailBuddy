@@ -19,7 +19,7 @@ import type { DataCore } from './dataCore';
 export interface WalkStart {
   /** Walk the trail backwards. */
   reversed?: boolean;
-  /** Begin at this end of the trail, e.g. the one nearest to the user. */
+  /** Begin at this cache of the trail, e.g. the one nearest to the user. */
   fromCode?: string;
   /** The trail's caches with the ones close by to fetch, in the trail's direction; its own alone when left out. */
   caches?: readonly Geocache[];

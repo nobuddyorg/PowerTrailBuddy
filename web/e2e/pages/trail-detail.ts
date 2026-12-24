@@ -33,6 +33,7 @@ interface TrailDetail {
     /** Shows the cache close by at `index` in the panel. */
     openPickup(index: number): Promise<void>;
     reverse(): Promise<void>;
+    /** At the nearest cache, on a round trip. */
     startAtNearestEnd(): Promise<void>;
     startWalk(): Promise<void>;
   };

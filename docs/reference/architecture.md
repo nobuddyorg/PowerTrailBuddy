@@ -422,8 +422,11 @@ time zone (`formatClockTime` in `lib/format/dates.ts`).
 
 ### `lib/trails/nearby.ts`
 
-`nearestEnd(trail, position)` → `{ code, meters }`, the first or last cache,
-whichever is closer (the first on a tie); `distanceToTrail(trail, position)`,
+`nearestStart(trail, { position, maxGapMeters })` → `{ code, meters,
+anywhere }`: when the way back from the last cache to the first is no longer
+than `maxGapMeters`, a normal step, the walk is as long whichever cache it
+starts at, so this is the nearest of them all (`anywhere: true`); else the
+nearer of the first and the last cache. The first on a tie. `distanceToTrail(trail, position)`,
 straight-line metres to its nearest cache.
 
 ### `lib/walk/walk.ts`
