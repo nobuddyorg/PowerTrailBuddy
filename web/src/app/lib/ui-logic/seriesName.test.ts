@@ -62,6 +62,7 @@ describe('seriesName', () => {
       'Weg 1 Teil',
     );
     expect(seriesOf('Zug A2 B1', 'Zug A2 B1')).toBe('Zug A B1');
+    expect(seriesOf('Zug 2 b 1', 'Zug 2 b 1')).toBe('Zug 2 b');
     expect(seriesOf('Zug 2 b 1', 'Zug 2 b 1', 'Zug 2 b 3')).toBe('Zug 2 b');
   });
 

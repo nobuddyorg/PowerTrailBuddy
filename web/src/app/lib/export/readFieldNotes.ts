@@ -18,13 +18,13 @@ const NOT_FIELD_NOTES: FieldNotesReading = {
   line: 0,
 };
 
-/** The text after a little-endian byte order mark; nothing for any other bytes. */
-function decode(bytes: Uint8Array): string | undefined {
-  if (bytes[0] !== 0xff || bytes[1] !== 0xfe) return undefined;
+/** The text after a little-endian byte order mark; empty for any other bytes. */
+function decode(bytes: Uint8Array): string {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xfe) return '';
   try {
     return new TextDecoder('utf-16le', { fatal: true }).decode(bytes);
   } catch {
-    return undefined;
+    return '';
   }
 }
 
@@ -36,10 +36,8 @@ function entryOf(line: string): FieldNoteEntry | undefined {
 
 /** Reads a `geocache_visits.txt` back: UTF-16LE with a byte order mark, one Found it or Didn't find it per line; stops at the first line that is neither. */
 export function readFieldNotes(bytes: Uint8Array): FieldNotesReading {
-  const text = decode(bytes);
-  if (text === undefined) return NOT_FIELD_NOTES;
   const entries: FieldNoteEntry[] = [];
-  for (const [index, line] of text.split(/\r?\n/).entries()) {
+  for (const [index, line] of decode(bytes).split(/\r?\n/).entries()) {
     if (line === '') continue;
     const entry = entryOf(line);
     if (entry === undefined) return { problem: 'bad-line', line: index + 1 };

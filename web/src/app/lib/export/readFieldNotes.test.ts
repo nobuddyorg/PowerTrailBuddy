@@ -59,6 +59,8 @@ describe('readFieldNotes', () => {
     for (const bytes of [
       new TextEncoder().encode('GC0FN1,2001-02-03T04:05Z,Found it,""\r\n'),
       Uint8Array.from([0xfe, 0xff, 0x00, 0x47]),
+      Uint8Array.from([0xff, 0x00, 0x47, 0x00]),
+      Uint8Array.from([0x47, 0xfe, 0x47, 0x00]),
       Uint8Array.of(),
       Uint8Array.of(0xff),
     ]) {
