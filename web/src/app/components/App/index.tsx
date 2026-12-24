@@ -47,6 +47,8 @@ function Shell() {
   const [dialog, setDialog] = useState<OpenDialog>('none');
   // For this visit only: the time the user has today says nothing about tomorrow's.
   const [timeBudget, setTimeBudget] = useState<TimeBudget>('any');
+  // The caches stay until the store is empty: no route is asked for them meanwhile.
+  const [clearing, setClearing] = useState(false);
   const close = () => setDialog('none');
   // Ignored caches leave the trails the same way found ones do.
   const excluded = useMemo(
@@ -66,7 +68,7 @@ function Shell() {
     locallyFound: heldExcluded,
     maxWalkMinutes: maxWalkMinutes(timeBudget),
     enabled: app.preferences.walkingRoutes,
-    paused: walking,
+    paused: walking || clearing,
   });
   const { trails, pending } = useTrails({
     caches: app.caches,
@@ -92,6 +94,15 @@ function Shell() {
   const importAndClose = (files: File[]) => {
     close();
     void app.importFiles(files);
+  };
+
+  const clearEverything = async () => {
+    close();
+    // Before the store empties, so no answer in flight writes a routed pair back into it.
+    clearWalkingDistances();
+    setClearing(true);
+    await app.clearData();
+    setClearing(false);
   };
 
   const screen = () => {
@@ -212,12 +223,7 @@ function Shell() {
               close();
               void app.removeQuery(source);
             }}
-            onClear={() => {
-              close();
-              // Before the store empties, so no answer in flight writes a routed pair back into it.
-              clearWalkingDistances();
-              void app.clearData();
-            }}
+            onClear={() => void clearEverything()}
             onClose={close}
           />
         )}

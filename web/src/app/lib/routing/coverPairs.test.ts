@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Geocache } from '../geocache/types';
 import { eastwardChain, makeCache } from '../trails/trails.test-support';
 import { BATCH_SIZE, coverPairs, filledUp, type Pair } from './coverPairs';
+import { MAX_REQUESTS } from './requestPolicy';
 
 const row: Geocache[] = eastwardChain(
   { latitude: 48, longitude: 11 },
@@ -27,7 +28,7 @@ const lineFrom = (start: number, size: number): [number, number][] =>
 
 describe('coverPairs', () => {
   it('needs no batch for no pair', () => {
-    expect(coverPairs([])).toEqual([]);
+    expect(coverPairs([], MAX_REQUESTS)).toEqual([]);
   });
 
   it('starts with the first pair, and puts unrelated pairs into the same batch', () => {
@@ -38,6 +39,7 @@ describe('coverPairs', () => {
             [7, 3],
             [20, 21],
           ]),
+          MAX_REQUESTS,
         ),
       ),
     ).toEqual([[7, 3, 20, 21]]);
@@ -54,30 +56,43 @@ describe('coverPairs', () => {
             [1, 3],
             [4, 3],
           ]),
+          MAX_REQUESTS,
         ),
       ),
     ).toEqual([[0, 1, 3, 2, 4]]);
   });
 
   it('holds a batch to BATCH_SIZE caches, and leaves only what it did not answer for the next', () => {
-    expect(indicesOf(coverPairs(pairsAt(lineFrom(0, BATCH_SIZE + 1))))).toEqual(
-      [
-        Array.from({ length: BATCH_SIZE }, (_, index) => index),
-        [BATCH_SIZE - 1, BATCH_SIZE],
-      ],
-    );
+    expect(
+      indicesOf(coverPairs(pairsAt(lineFrom(0, BATCH_SIZE + 1)), MAX_REQUESTS)),
+    ).toEqual([
+      Array.from({ length: BATCH_SIZE }, (_, index) => index),
+      [BATCH_SIZE - 1, BATCH_SIZE],
+    ]);
   });
 
   it('fills the last two places with a whole pair, but never the last one with a lone cache', () => {
     const next: [number, number] = [100, 101];
     expect(
-      indicesOf(coverPairs(pairsAt([...lineFrom(0, BATCH_SIZE - 2), next]))),
+      indicesOf(
+        coverPairs(
+          pairsAt([...lineFrom(0, BATCH_SIZE - 2), next]),
+          MAX_REQUESTS,
+        ),
+      ),
     ).toHaveLength(1);
     const [first, second] = indicesOf(
-      coverPairs(pairsAt([...lineFrom(0, BATCH_SIZE - 1), next])),
+      coverPairs(pairsAt([...lineFrom(0, BATCH_SIZE - 1), next]), MAX_REQUESTS),
     );
     expect(first).toHaveLength(BATCH_SIZE - 1);
     expect(second).toEqual(next);
+  });
+
+  it('stops at the most batches asked for, the same ones as without a limit', () => {
+    const pairs = pairsAt(lineFrom(0, 3 * BATCH_SIZE));
+    const all = coverPairs(pairs, MAX_REQUESTS);
+    expect(all.length).toBeGreaterThan(2);
+    expect(coverPairs(pairs, 2)).toEqual(all.slice(0, 2));
   });
 
   it('puts every pair into a batch of 2 to BATCH_SIZE caches, none of them twice', () => {
@@ -89,7 +104,7 @@ describe('coverPairs', () => {
           { maxLength: 600, size: 'max' },
         ),
         (indices) => {
-          const batches = indicesOf(coverPairs(pairsAt(indices)));
+          const batches = indicesOf(coverPairs(pairsAt(indices), MAX_REQUESTS));
           for (const batch of batches) {
             expect(batch.length).toBeGreaterThanOrEqual(2);
             expect(batch.length).toBeLessThanOrEqual(BATCH_SIZE);

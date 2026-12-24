@@ -12,6 +12,7 @@ import { DEFAULT_TRAIL_SETTINGS, type TrailSettings } from '../trails/types';
 import { pairKey } from '../trails/walkingDistances';
 import { BATCH_SIZE } from './coverPairs';
 import { routingBatches } from './planRouting';
+import { MAX_REQUESTS } from './requestPolicy';
 
 function chain(prefix: string, count: number, latitude = 48): Geocache[] {
   return eastwardChain(
@@ -116,6 +117,18 @@ describe('routingBatches', () => {
     expect(routeUntilDone(caches, { settings }).requests).toBeLessThanOrEqual(
       6,
     );
+  });
+
+  it('plans no more requests than a visit may send', () => {
+    // 400 caches within one gap of each other: 79,800 links, and a request answers at most 1,225.
+    const caches = Array.from({ length: 20 }, (_, index) =>
+      chain(`GC${index + 10}X`, 20, 48 + index * 50 * DEGREES_PER_METER),
+    ).flat();
+    const batches = routingBatches(caches, {
+      settings: { ...settings, maxGapMeters: 5000 },
+      locallyFound: nothingFound,
+    });
+    expect(batches).toHaveLength(MAX_REQUESTS);
   });
 
   it('asks for the best trail first, whatever the codes', () => {

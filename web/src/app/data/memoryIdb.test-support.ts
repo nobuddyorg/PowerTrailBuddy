@@ -5,10 +5,13 @@ export const memoryIdb = {
   values: new Map<string, unknown>(),
   refuseReads: false,
   refuseWrites: false,
+  /** A clear empties the store at once, as its transaction goes before later ones, but answers only after this. */
+  clearAnswersAfter: Promise.resolve(),
   reset() {
     this.values.clear();
     this.refuseReads = false;
     this.refuseWrites = false;
+    this.clearAnswersAfter = Promise.resolve();
   },
 };
 
@@ -85,8 +88,9 @@ export function delMany(names: string[], store: unknown) {
   });
 }
 
-export function clear(store: unknown) {
-  return delMany(namesIn(store), store);
+export async function clear(store: unknown) {
+  await delMany(namesIn(store), store);
+  await memoryIdb.clearAnswersAfter;
 }
 
 /** What the app stored under `name`, as it would read it back. */

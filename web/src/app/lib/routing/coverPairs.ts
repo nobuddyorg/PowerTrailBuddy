@@ -76,11 +76,14 @@ function close(open: OpenPairs, batch: ReadonlySet<Geocache>): void {
   }
 }
 
-/** Batches of at most BATCH_SIZE caches that together hold every pair, those of the first pairs first. */
-export function coverPairs(pairs: readonly Pair[]): Geocache[][] {
+/** Up to maxBatches batches of at most BATCH_SIZE caches, those of the first pairs first; fewer than that hold every pair. */
+export function coverPairs(
+  pairs: readonly Pair[],
+  maxBatches: number,
+): Geocache[][] {
   const open = openPairsOf(pairs);
   const batches: Geocache[][] = [];
-  while (open.size > 0) {
+  while (open.size > 0 && batches.length < maxBatches) {
     const batch = growBatch(open);
     close(open, batch);
     batches.push([...batch]);
