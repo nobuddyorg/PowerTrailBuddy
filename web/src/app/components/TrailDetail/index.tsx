@@ -100,7 +100,14 @@ export function TrailDetail({
   const exportGpx = () => {
     downloadFile({
       name: `powertrail-${rank}.gpx`,
-      data: buildTrailGpx({ ...trail, caches }, `PowerTrailBuddy – ${title}`),
+      data: buildTrailGpx(
+        // Reversed as a whole, as the walk is.
+        {
+          ...trail,
+          caches: reversed ? [...walk.caches].reverse() : [...walk.caches],
+        },
+        `PowerTrailBuddy – ${title}`,
+      ),
       type: 'application/gpx+xml',
     });
     toast.show(t('toast.gpxSaved'));

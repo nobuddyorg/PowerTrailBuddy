@@ -132,7 +132,8 @@ A trail shows its numbers, the nearest parking with a link that opens your
 navigation app (Apple Maps on an iPhone, iPad or Mac), and its caches in
 walking order. **Reverse** walks it the
 other way round. **Export GPX** saves `powertrail-<number>.gpx` with the caches
-in order, the parking and a route, for a navigation app such as OsmAnd or
+in order, those you added from **Close by** included, the parking and a route,
+for a navigation app such as OsmAnd or
 Locus. Open a cache in the list for its links and marks. A cache you mark
 found or ignore leaves the trail, which stays open with the rest; when
 settings or routes split it, you see the part with the most of its caches.

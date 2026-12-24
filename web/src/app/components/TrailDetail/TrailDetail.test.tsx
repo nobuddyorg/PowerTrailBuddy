@@ -350,6 +350,30 @@ describe('TrailDetail', () => {
     expect(screen.getByTestId('toast')).toHaveTextContent('GPX file saved');
   });
 
+  it('exports the caches added from close by, in the order the walk fetches them', () => {
+    renderDetail({ pickupInput: WITH_PICKUP });
+    const exportedCodes = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Export GPX' }));
+      const gpx = vi.mocked(downloadFile).mock.lastCall![0].data as string;
+      const codesOf = (tag: string) =>
+        [...gpx.matchAll(new RegExp(`<${tag}[^>]*><name>(GC\\w+)<`, 'g'))].map(
+          (match) => match[1],
+        );
+      const route = codesOf('rtept');
+      expect(codesOf('wpt')).toEqual(route);
+      return route;
+    };
+    const own = ['GCSUT1', 'GCSUT2', 'GCSUT3', 'GCSUT4'];
+    expect(exportedCodes()).toEqual(own);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Add Hard one nearby to the walk' }),
+    );
+    const walked = ['GCSUT1', 'GCSUH', ...own.slice(1)];
+    expect(exportedCodes()).toEqual(walked);
+    fireEvent.click(screen.getByRole('button', { name: 'Reverse' }));
+    expect(exportedCodes()).toEqual(walked.reverse());
+  });
+
   it('opens a cache row to every action, and shows the cache on the map', () => {
     const { props } = renderDetail({
       trail: makeTrail({

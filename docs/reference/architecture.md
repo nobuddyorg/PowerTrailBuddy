@@ -449,7 +449,8 @@ and a later import that brings the cache back puts it back in the walk.
 
 - `buildTrailGpx(trail, title)`: GPX 1.1 with one waypoint per cache in
   walking order, the parking areas as `PK…` waypoints, and a route through
-  the caches; text XML-escaped, characters XML cannot carry dropped
+  the caches; the trail view passes the walk as it would start, the chosen
+  pickups in it; text XML-escaped, characters XML cannot carry dropped
   (`withoutNotXmlCharacters`, shared with the parser),
   coordinates to six decimals. Saved as `powertrail-<rank>.gpx`.
 - `buildFieldNotes(entries, message)`: Geocaching.com's drafts format,
