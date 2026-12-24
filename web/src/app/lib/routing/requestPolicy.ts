@@ -19,6 +19,7 @@ export const MAX_SERVER_WAIT_MS = 24 * 60 * 60 * 1000;
 
 export type RouteCheck =
   | { status: 'off' }
+  /** The requests still needed, never more than this visit may still send. */
   | { status: 'checking'; remaining: number }
   | { status: 'done' }
   | { status: 'unsaved' }
@@ -143,5 +144,8 @@ export function checkOf({
   if (remaining === 0) return { status: unsaved ? 'unsaved' : 'done' };
   if (failures > 0) return { status: 'failed' };
   if (!belowRequestCap(requestCount)) return { status: 'limited' };
-  return { status: 'checking', remaining };
+  return {
+    status: 'checking',
+    remaining: Math.min(remaining, MAX_REQUESTS - requestCount),
+  };
 }

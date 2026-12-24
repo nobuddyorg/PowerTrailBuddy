@@ -189,9 +189,16 @@ describe('RoutingError', () => {
 describe('checkOf', () => {
   it('says how many requests are left while checking', () => {
     expect(checkOf(checking)).toEqual({ status: 'checking', remaining: 3 });
-    expect(checkOf({ ...checking, requestCount: MAX_REQUESTS - 1 })).toEqual({
+    expect(checkOf({ ...checking, requestCount: MAX_REQUESTS - 3 })).toEqual({
       status: 'checking',
       remaining: 3,
+    });
+  });
+
+  it('promises no more requests than the visit may still send', () => {
+    expect(checkOf({ ...checking, requestCount: MAX_REQUESTS - 1 })).toEqual({
+      status: 'checking',
+      remaining: 1,
     });
   });
 

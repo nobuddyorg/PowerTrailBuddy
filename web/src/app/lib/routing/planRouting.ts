@@ -13,6 +13,7 @@ import {
   type WalkingDistances,
 } from '../trails/walkingDistances';
 import { coverPairs, filledUp, type Pair } from './coverPairs';
+import { MAX_REQUESTS } from './requestPolicy';
 
 /** Every unrouted pair closer than maxGapMeters, through the grid: each one links on its estimate alone. */
 function unroutedLinks(
@@ -51,7 +52,7 @@ function unroutedLegs(
     .filter(([from, to]) => !distances.has(pairKey(from, to)));
 }
 
-/** The requests still needed to route the links and legs of every group big enough for a trail, the best trails first; none once all are known. */
+/** The requests still needed to route the links and legs of every group big enough for a trail, the best trails first, at most a visit's worth; none once all are known. */
 export function routingBatches(
   caches: readonly Geocache[],
   input: TrailInput,
@@ -71,7 +72,7 @@ export function routingBatches(
   // Trail legs wait for the links: until they are routed, the trails they would join may still split.
   const pairs = links.length > 0 ? links : unroutedLegs(trails, distances);
   // Only the first is sent before the next plan, so only it is worth the search for its nearest caches.
-  return coverPairs(pairs).map((batch, position) =>
+  return coverPairs(pairs, MAX_REQUESTS).map((batch, position) =>
     position === 0 ? filledUp(batch, bestFirst) : batch,
   );
 }

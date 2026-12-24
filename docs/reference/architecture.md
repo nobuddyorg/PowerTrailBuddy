@@ -400,9 +400,11 @@ caches. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
   unrouted link of the groups of at least `minCaches` (a pair closer than
   `maxGapMeters`, found through the spatial grid), so any barrier splits its
   group. Once those are routed, every leg of every trail, the way back first,
-  that is still unrouted. Empty once everything is known.
-- `coverPairs(pairs)` (`coverPairs.ts`): batches of 2 to `BATCH_SIZE`
-  distinct caches that together hold every pair. Each is grown greedily from
+  that is still unrouted. Empty once everything is known, and never more than
+  the `MAX_REQUESTS` a visit can send.
+- `coverPairs(pairs, maxBatches)` (`coverPairs.ts`): batches of 2 to
+  `BATCH_SIZE` distinct caches that together hold every pair, or the first
+  `maxBatches` of them. Each is grown greedily from
   the first pair left, always by the cache with the most open pairs into the
   batch, then from the next pair left, so unrelated groups share a request.
   `filledUp(batch, caches)` gives a batch's free places to the nearest of the
@@ -655,7 +657,8 @@ batch never re-sends it, and a plan behind its input keeps the request it
 has. Once sent, a request is answered and used even if the input changes, and
 no other is sent meanwhile; only turning routes off, leaving the page or
 `clear()` aborts it. `walkingDistances` is empty while off.
-`check` is `off`, `checking` (with the batches left), `done`, `limited` (the
+`check` is `off`, `checking` (with the batches left, at most what the visit
+may still send), `done`, `limited` (the
 cap was reached), `failed` or `unsaved`; it stays `off` until a plan with
 routes on exists. `failed` stands from a failed request until one is answered
 or nothing is left to ask: the same batch is tried again after 5, 20 and 80 s,
