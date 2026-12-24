@@ -7,6 +7,7 @@ import type { Geocache } from '../../lib/geocache/types';
 import type { TrailSettings } from '../../lib/trails/types';
 import { remainingWalkMinutes } from '../../lib/ui-logic/walkStats';
 import {
+  lastRecordedAt,
   nextCode,
   walkPace,
   walkProgress,
@@ -97,7 +98,9 @@ export function WalkView(props: WalkViewProps) {
   });
 
   const progress = walkProgress(walk);
-  const pace = walkPace(walk, new Date(now).toISOString());
+  const nowIso = new Date(now).toISOString();
+  // Over once done: reopened at home hours later, the way there was no walking time.
+  const pace = walkPace(walk, done ? lastRecordedAt(walk, nowIso) : nowIso);
   // Done caches stay in front of the walk's codes, so the first is where it began.
   const remainingMinutes = remainingWalkMinutes({
     position,

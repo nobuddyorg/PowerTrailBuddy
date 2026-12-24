@@ -2,81 +2,21 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
-import { recordOutcome, startWalk, type WalkState } from '../../lib/walk/walk';
 import type { GeolocationState } from '../../useGeolocation';
-import {
-  makeCache,
-  makeCaches,
-  makeTrail,
-  renderWithProviders,
-} from '../fixtures.test-support';
 import { mapStub } from '../Map/mapStub.test-support';
-import { downloadFile } from '../ui/download';
-import { WalkView } from '.';
+import {
+  button,
+  CACHES,
+  figure,
+  located,
+  NEAR,
+  NOW,
+  OTHER,
+  renderWalk,
+  walkWith,
+} from './walkView.test-support';
 
 vi.mock('../Map', () => import('../Map/mapStub.test-support'));
-vi.mock('../ui/download', () => ({ downloadFile: vi.fn() }));
-
-const NOW = new Date('2026-06-01T10:30:00Z');
-const STARTED = '2026-06-01T10:00:00Z';
-const HINTS = ['Under the root', 'In the hedge', ''];
-const CACHES = makeCaches(3, 'GCWALK').map((cache, index) => ({
-  ...cache,
-  hint: HINTS[index],
-}));
-const OTHER = makeCache({ code: 'GCAWAY', latitude: 47.6 });
-const TRAIL = makeTrail({ id: 'walk', caches: CACHES });
-
-const located = (
-  longitude: number,
-  movement: { gpsHeading: number; speed: number; fixedAt?: number } = {
-    gpsHeading: 0,
-    speed: 0,
-  },
-): GeolocationState => ({
-  status: 'located',
-  position: { latitude: 47.5, longitude },
-  accuracyMeters: 6,
-  fixedAt: NOW.getTime(),
-  ...movement,
-});
-// About a hundred metres west of the first cache, and fifteen.
-const FAR = located(9.4987);
-const NEAR = located(9.4998);
-
-function walkWith(
-  outcomes: [string, 'found' | 'dnf' | 'skipped', string][] = [],
-): WalkState {
-  return outcomes.reduce(
-    (walk, [code, outcome, at]) => recordOutcome(walk, code, outcome, at),
-    startWalk(TRAIL, STARTED),
-  );
-}
-
-function renderWalk(overrides: Partial<Parameters<typeof WalkView>[0]> = {}) {
-  const props = {
-    walk: walkWith(),
-    caches: [...CACHES, OTHER],
-    settings: DEFAULT_TRAIL_SETTINGS,
-    location: FAR,
-    startLocation: vi.fn(),
-    showOtherCaches: true,
-    onToggleOtherCaches: vi.fn(),
-    onRecord: vi.fn(),
-    onUndo: vi.fn(),
-    onReverse: vi.fn(),
-    onEnd: vi.fn(),
-    ...overrides,
-  };
-  const view = renderWithProviders(<WalkView {...props} />);
-  return {
-    ...view,
-    props,
-    rerenderWith: (next: Partial<typeof props>) =>
-      view.rerender(<WalkView {...props} {...next} />),
-  };
-}
 
 const SETTLE_MS = 600;
 const fakeTimers = () => {
@@ -89,14 +29,10 @@ const wait = (milliseconds: number) =>
   });
 const settle = () => wait(SETTLE_MS);
 
-const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const figure = (label: string) => screen.getByText(label).nextElementSibling;
-
 beforeEach(() => {
   localStorage.setItem('lang', 'en');
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
-  vi.mocked(downloadFile).mockClear();
 });
 
 afterEach(() => {
@@ -423,110 +359,6 @@ describe('after a re-import dropped caches of the walk', () => {
       screen.queryByRole('button', { name: /resume/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByTestId('walk-progress')).toHaveTextContent('1/1');
-  });
-});
-
-describe('the end of the walk', () => {
-  const DONE = walkWith([
-    ['GCWALK1', 'found', '2026-06-01T10:10:00Z'],
-    ['GCWALK2', 'dnf', '2026-06-01T10:20:00Z'],
-    ['GCWALK3', 'skipped', '2026-06-01T10:25:00Z'],
-  ]);
-
-  it('sums up a finished walk and exports its field notes', () => {
-    renderWalk({ walk: DONE });
-    const summary = screen.getByTestId('walk-summary');
-    expect(
-      within(summary).getByRole('heading', { name: 'Walk complete!' }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('walk-summary-text')).toHaveTextContent(
-      /^Power trail walk with PowerTrailBuddy: 1 of 3 caches found in 30\s+min \(2\.0 per hour\)\.$/,
-    );
-    fireEvent.click(button('Export field notes'));
-    const [{ name, data, type }] = vi.mocked(downloadFile).mock.calls[0];
-    expect(name).toBe('geocache_visits.txt');
-    expect(type).toBe('text/plain;charset=utf-16le');
-    const text = new TextDecoder('utf-16le').decode(data as Uint8Array);
-    expect(text).toContain('GCWALK1,2026-06-01T10:10Z,Found it');
-    expect(text).not.toContain('GCWALK3');
-    expect(screen.getByTestId('toast')).toHaveTextContent('Field notes saved');
-    expect(screen.getByRole('link', { name: 'Upload drafts' })).toHaveAttribute(
-      'target',
-      '_blank',
-    );
-    expect(screen.queryByTestId('walk-target')).not.toBeInTheDocument();
-    expect(mapStub.props?.follow).toEqual([]);
-  });
-
-  it('writes the log text typed in the summary on every exported line', () => {
-    renderWalk({ walk: DONE });
-    fireEvent.change(
-      screen.getByLabelText('Log text for every cache (optional)'),
-      {
-        target: { value: 'TFTC' },
-      },
-    );
-    fireEvent.click(button('Export field notes'));
-    const [{ data }] = vi.mocked(downloadFile).mock.calls[0];
-    const lines = new TextDecoder('utf-16le')
-      .decode(data as Uint8Array)
-      .trim()
-      .split('\r\n');
-    expect(lines).toHaveLength(2);
-    expect(lines.every((line) => line.endsWith(',"TFTC"'))).toBe(true);
-  });
-
-  it('shares the summary where the device can, and ends the walk', () => {
-    const share = vi.fn(() =>
-      Promise.reject(new DOMException('dismissed', 'AbortError')),
-    );
-    Object.defineProperty(navigator, 'share', {
-      value: share,
-      configurable: true,
-    });
-    const { props } = renderWalk({ walk: DONE });
-    fireEvent.click(button('Share'));
-    expect(share).toHaveBeenCalledWith({
-      title: 'PowerTrailBuddy',
-      text: expect.stringContaining('1 of 3 caches found') as string,
-    });
-    fireEvent.click(button('Undo'));
-    expect(props.onUndo).toHaveBeenCalledTimes(1);
-    fireEvent.click(button('Back to trails'));
-    expect(props.onEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it('offers no share without the share sheet, and no export with nothing to log', () => {
-    vi.setSystemTime(new Date('2026-06-01T10:05:00Z'));
-    renderWalk({
-      walk: walkWith(CACHES.map(({ code }) => [code, 'skipped', STARTED])),
-    });
-    expect(
-      screen.queryByRole('button', { name: 'Share' }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Export field notes' }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByTestId('walk-summary-text')).toHaveTextContent(
-      /0 of 3 caches found in 5\s+min\.$/,
-    );
-  });
-
-  it('can be finished early and taken up again', () => {
-    renderWalk({
-      walk: walkWith([['GCWALK1', 'found', '2026-06-01T10:10:00Z']]),
-    });
-    fireEvent.click(button('Finish'));
-    expect(
-      screen.getByRole('heading', { name: 'Walk finished early' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Undo' }),
-    ).not.toBeInTheDocument();
-    fireEvent.click(button('Resume walk'));
-    expect(
-      screen.getByRole('heading', { name: 'Row stop 2' }),
-    ).toBeInTheDocument();
   });
 });
 

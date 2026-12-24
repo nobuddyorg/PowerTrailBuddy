@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeCache } from '../trails/trails.test-support';
 import type { Trail } from '../trails/types';
 import {
+  lastRecordedAt,
   nextCode,
   orientWalk,
   recordOutcome,
@@ -390,5 +391,32 @@ describe('walkPace', () => {
       elapsedMinutes: 5,
       cachesPerHour: 0,
     });
+  });
+});
+
+describe('lastRecordedAt', () => {
+  const at = (minute: number) =>
+    new Date(Date.parse(START) + minute * 60_000).toISOString();
+  const walk = recordOutcome(
+    recordOutcome(startWalk(trail, START), 'GCW1', 'found', at(10)),
+    'GCW2',
+    'skipped',
+    at(20),
+  );
+
+  it('is the time of the latest record, whatever its outcome and place in the walk', () => {
+    expect(lastRecordedAt(walk, LATER)).toBe(at(20));
+    expect(
+      lastRecordedAt(recordOutcome(walk, 'GCW1', 'dnf', at(30)), LATER),
+    ).toBe(at(30));
+  });
+
+  it('falls back to the time given while nothing is recorded', () => {
+    expect(lastRecordedAt(startWalk(trail, START), LATER)).toBe(LATER);
+  });
+
+  it('passes over a code without an outcome, from a stored state', () => {
+    const stored = { ...walk, history: [...walk.history, 'GCW3'] };
+    expect(lastRecordedAt(stored, LATER)).toBe(at(20));
   });
 });

@@ -413,6 +413,8 @@ replaces an earlier one; a code outside the walk is ignored);
 `undoLast(state)`; `nextCode(state)` (the first code without an outcome,
 `undefined` when done); `walkProgress(state)` → `{ done, total, found, dnf }`;
 `walkPace(state, now)` → `{ elapsedMinutes, cachesPerHour }`;
+`lastRecordedAt(state, fallback)` (when a finished walk ended: the summary
+measures the time to there, not to now);
 `withoutMissingCaches(state, present)` (the walk without the open codes not in
 `present`; recorded ones stay). Recording
 `found` also marks the cache found in the app (`useWalkActions.ts`), and undo

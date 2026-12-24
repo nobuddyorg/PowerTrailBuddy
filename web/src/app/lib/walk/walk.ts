@@ -146,3 +146,9 @@ export function walkPace(state: WalkState, now: string): WalkPace {
     cachesPerHour: elapsedMinutes > 0 ? (found * 60) / elapsedMinutes : 0,
   };
 }
+
+/** The time of the latest outcome (ISO date-time), which is when a finished walk ended; `fallback` with none recorded. */
+export function lastRecordedAt(state: WalkState, fallback: string): string {
+  const code = state.history.findLast((each) => hasOutcome(state, each));
+  return code === undefined ? fallback : state.outcomes[code].at;
+}
