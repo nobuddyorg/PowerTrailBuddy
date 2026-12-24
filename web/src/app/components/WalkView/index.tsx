@@ -11,6 +11,8 @@ import {
 } from '../../lib/trails/walkingDistances';
 import { remainingWalkMinutes } from '../../lib/ui-logic/walkStats';
 import {
+  canHeadFor,
+  codesWith,
   lastRecordedAt,
   nextCode,
   walkPace,
@@ -30,6 +32,7 @@ import { walkContent } from '../Map/content';
 import type { MapPosition } from '../Map/types';
 import { useMapLabels } from '../Map/useMapLabels';
 import { MapControls } from '../MainView/MapControls';
+import { useToast } from '../Toast/ToastProvider';
 import { buttonClasses } from '../ui/classes';
 import { TargetCard } from './TargetCard';
 import { useWalkGuide } from './useWalkGuide';
@@ -49,6 +52,9 @@ interface WalkViewProps {
   onRecord: (code: string, outcome: WalkOutcome) => void;
   onUndo: () => void;
   onReverse: () => void;
+  /** Makes a cache the next one; what it returns takes that back. */
+  onHeadFor: (code: string) => () => void;
+  onReopenSkipped: () => void;
   onEnd: () => void;
 }
 
@@ -68,10 +74,12 @@ export function WalkView(props: WalkViewProps) {
   );
   const { t } = useI18n();
   const labels = useMapLabels();
+  const toast = useToast();
   const [finishedEarly, setFinishedEarly] = useState(false);
   const openCode = nextCode(walk);
   const targetCode = finishedEarly ? undefined : openCode;
   const done = targetCode === undefined;
+  const canResume = done && openCode !== undefined;
 
   useWakeLock(!done);
   const compass = useCompass(!done);
@@ -164,6 +172,15 @@ export function WalkView(props: WalkViewProps) {
     [located, guide.heading],
   );
 
+  const headFor = (code: string) => {
+    if (!canHeadFor(walk, code)) return;
+    const undo = props.onHeadFor(code);
+    toast.show(t('walk.headingFor', { name: byCode.get(code)?.name ?? code }), {
+      label: t('common.undo'),
+      onAction: undo,
+    });
+  };
+
   return (
     <div
       data-testid="walk-view"
@@ -177,6 +194,7 @@ export function WalkView(props: WalkViewProps) {
             frame={frame}
             follow={follow}
             coveredBottom={0}
+            onSelectCache={canResume ? undefined : headFor}
             onUserPan={stopFollowing}
             labels={labels}
           />
@@ -234,9 +252,14 @@ export function WalkView(props: WalkViewProps) {
             walk={walk}
             progress={progress}
             pace={pace}
-            canResume={openCode !== undefined}
+            canResume={canResume}
+            skippedCount={
+              codesWith(walk, 'skipped').filter((code) => byCode.has(code))
+                .length
+            }
             canUndo={walk.history.length > 0}
             onResume={() => setFinishedEarly(false)}
+            onReopenSkipped={props.onReopenSkipped}
             onUndo={props.onUndo}
             onDone={props.onEnd}
           />

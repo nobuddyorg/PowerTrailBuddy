@@ -4,15 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { makeCache } from '../trails/trails.test-support';
 import type { Trail } from '../trails/types';
 import {
+  canHeadFor,
+  headFor,
   nextCode,
   orientWalk,
   recordOutcome,
+  reopenSkipped,
   reverseWalk,
   startWalk,
-  undoLast,
   walkPace,
   walkProgress,
   withoutMissingCaches,
+  withoutOutcome,
   type WalkOutcome,
   type WalkState,
 } from './walk';
@@ -23,6 +26,8 @@ type Command =
   | { kind: 'record'; code: string; outcome: WalkOutcome; minute: number }
   | { kind: 'undo' }
   | { kind: 'orient'; code: string }
+  | { kind: 'head'; code: string }
+  | { kind: 'reopen' }
   | { kind: 'reverse' };
 
 function trailOf(codes: readonly string[]): Trail {
@@ -56,6 +61,8 @@ function commandArbitrary(codes: readonly string[]): fc.Arbitrary<Command> {
     }),
     fc.constant({ kind: 'undo' as const }),
     fc.record({ kind: fc.constant('orient' as const), code }),
+    fc.record({ kind: fc.constant('head' as const), code }),
+    fc.constant({ kind: 'reopen' as const }),
     fc.constant({ kind: 'reverse' as const }),
   );
 }
@@ -84,15 +91,31 @@ function apply(state: WalkState, command: Command): WalkState {
       return undoLast(state);
     case 'orient':
       return orientWalk(state, command.code);
+    case 'head':
+      return headFor(state, command.code);
+    case 'reopen':
+      return reopenSkipped(state);
     case 'reverse':
       return reverseWalk(state);
   }
 }
 
+const undoLast = (state: WalkState) =>
+  withoutOutcome(state, state.history.at(-1) ?? '');
+
 /** The plain model: the latest outcome per code, and codes in the order last recorded. */
 interface Model {
   outcomes: Map<string, WalkOutcome>;
   history: string[];
+}
+
+function without(model: Model, codes: readonly string[]): Model {
+  return {
+    outcomes: new Map(
+      [...model.outcomes].filter(([code]) => !codes.includes(code)),
+    ),
+    history: model.history.filter((code) => !codes.includes(code)),
+  };
 }
 
 function applyToModel(
@@ -109,10 +132,14 @@ function applyToModel(
     return { outcomes, history };
   }
   if (command.kind === 'undo' && model.history.length > 0) {
-    const last = model.history[model.history.length - 1];
-    const outcomes = new Map(model.outcomes);
-    outcomes.delete(last);
-    return { outcomes, history: model.history.slice(0, -1) };
+    return without(model, model.history.slice(-1));
+  }
+  const skipped = model.history.filter(
+    (code) => model.outcomes.get(code) === 'skipped',
+  );
+  if (command.kind === 'reopen') return without(model, skipped);
+  if (command.kind === 'head' && skipped.includes(command.code)) {
+    return without(model, [command.code]);
   }
   return model;
 }
@@ -201,6 +228,32 @@ describe('walk state machine properties', () => {
     );
   });
 
+  it('heads for any cache open or skipped, keeping the others in the same round', () => {
+    fc.assert(
+      fc.property(scenario, fc.nat(), ([codes, commands], pick) => {
+        const state = commands.reduce(apply, startWalk(trailOf(codes), START));
+        const code = codes[pick % codes.length];
+        const headed = headFor(state, code);
+        if (!canHeadFor(state, code)) {
+          expect(headed).toBe(state);
+          return;
+        }
+        expect(nextCode(headed)).toBe(code);
+        const openCodes = (walk: WalkState) =>
+          walk.codes.filter((each) => !Object.hasOwn(walk.outcomes, each));
+        const [, ...others] = openCodes(headed);
+        const before = state.codes.indexOf(code);
+        const passed = openCodes(state).filter(
+          (each) => state.codes.indexOf(each) < before,
+        );
+        const ahead = openCodes(state).filter(
+          (each) => state.codes.indexOf(each) > before,
+        );
+        expect(others).toEqual([...ahead, ...passed]);
+      }),
+    );
+  });
+
   it('undoes a fresh outcome back to the state before it', () => {
     fc.assert(
       fc.property(scenario, fc.nat(), ([codes, commands], pick) => {
@@ -213,6 +266,20 @@ describe('walk state machine properties', () => {
         expect(undoLast(recordOutcome(state, code, 'found', START))).toEqual(
           state,
         );
+      }),
+    );
+  });
+
+  it('takes back exactly one outcome, whichever it is', () => {
+    fc.assert(
+      fc.property(scenario, fc.nat(), ([codes, commands], pick) => {
+        const state = commands.reduce(apply, startWalk(trailOf(codes), START));
+        const code = codes[pick % codes.length];
+        const left = withoutOutcome(state, code);
+        const others = state.history.filter((each) => each !== code);
+        expect(left.history).toEqual(others);
+        expect(Object.keys(left.outcomes).sort()).toEqual([...others].sort());
+        expect(left.codes).toEqual(state.codes);
       }),
     );
   });

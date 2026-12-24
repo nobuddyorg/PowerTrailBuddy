@@ -203,6 +203,10 @@ other, and count in its progress and field notes.
   screen on a phone, and ignore a second tap for a moment (0.6 s), so a
   double tap does not log the next cache too.
 - The reverse button turns the rest of the walk around.
+- Tap a cache of the walk on the map to go there next, when a path is blocked
+  or you are nearer to a later one: the walk goes on from there and leaves the
+  caches you passed over for the end. Tapping a skipped cache goes back to it.
+  **Undo** in the message takes an accidental tap back.
 - **Finish** ends early; **Resume walk** goes on.
 - The map keeps you and the next cache in view. Drag or zoom it and it stays
   where you put it; the target button follows you again.
@@ -215,7 +219,8 @@ before your next Pocket Query.
 
 At the end, the summary shows your finds and DNFs, time and caches per hour.
 The time ends at the last cache you logged, so opening the summary at home
-later does not change it.
+later does not change it. **Fetch the skipped caches** opens the ones you
+skipped again, the last one first, for the way back.
 Type a **log text** first if you want one: the same text goes on every log
 (line breaks become spaces, `"` becomes `'`), and it is not kept after the
 summary closes. **Export field notes** saves `geocache_visits.txt`; upload it on

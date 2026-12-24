@@ -63,8 +63,10 @@ it("keeps the summary's buttons out of reach for a moment after the last cache",
       progress={walkProgress(walk)}
       pace={walkPace(walk, ENDED)}
       canResume={false}
+      skippedCount={0}
       canUndo
       onResume={vi.fn()}
+      onReopenSkipped={vi.fn()}
       onUndo={vi.fn()}
       onDone={vi.fn()}
     />,

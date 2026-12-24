@@ -110,6 +110,8 @@ function Shell() {
           onRecord={app.recordOutcome}
           onUndo={app.undoOutcome}
           onReverse={app.reverseWalk}
+          onHeadFor={app.headForCache}
+          onReopenSkipped={app.reopenSkipped}
           onEnd={app.endWalk}
         />
       );

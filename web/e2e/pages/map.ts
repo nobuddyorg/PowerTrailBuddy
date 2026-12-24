@@ -7,12 +7,15 @@ interface MapView {
   do: {
     locate(): Promise<void>;
     openTrailByBadge(index: number): Promise<void>;
+    /** Taps where the line from the position to the walk's target goes on beyond it, by this share of its length: caches have no element of their own. */
+    tapBeyondTarget(share: number): Promise<void>;
     zoomOut(): Promise<void>;
   };
   locators: {
     badges: Locator;
     locate: Locator;
     position: Locator;
+    target: Locator;
     tiles: Locator;
     loadedTiles: Locator;
     zoomOut: Locator;
@@ -35,6 +38,7 @@ export function initMap(page: Page): MapView {
     badges: root.locator('.ptb-badge'),
     locate: page.getByTestId('locate'),
     position: root.locator('.ptb-position'),
+    target: root.locator('.ptb-target-pulse'),
     tiles: root.locator('img.leaflet-tile'),
     loadedTiles: root.locator('img.leaflet-tile-loaded'),
     zoomOut: root.locator('.leaflet-control-zoom-out'),
@@ -60,6 +64,10 @@ export function initMap(page: Page): MapView {
       .toBe(true);
     return seen;
   };
+  const centreOf = async (element: Locator) => {
+    const { x, y, width, height } = (await element.boundingBox())!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
   const interactions = {
     locate: async () => {
       await locators.locate.click();
@@ -67,6 +75,15 @@ export function initMap(page: Page): MapView {
     openTrailByBadge: async (index: number) => {
       await locators.badges.nth(index).click();
       await expect(panelOf(page).getByTestId('trail-detail')).toBeVisible();
+    },
+    tapBeyondTarget: async (share: number) => {
+      await settledZoom();
+      const from = await centreOf(locators.position);
+      const target = await centreOf(locators.target);
+      await page.mouse.click(
+        target.x + (target.x - from.x) * share,
+        target.y + (target.y - from.y) * share,
+      );
     },
     zoomOut: async () => {
       const before = await settledZoom();

@@ -33,7 +33,8 @@ export function OutcomeButtons({
     settle();
   };
   return (
-    <div className={`grid grid-cols-3 gap-2 ${PINNED_BAR}`}>
+    // The attribute lifts a toast above the bar.
+    <div data-pinned-bar className={`grid grid-cols-3 gap-2 ${PINNED_BAR}`}>
       <button
         type="button"
         onClick={() => record('found')}

@@ -68,6 +68,8 @@ export function renderWalk(
     onRecord: vi.fn(),
     onUndo: vi.fn(),
     onReverse: vi.fn(),
+    onHeadFor: vi.fn<(code: string) => () => void>(() => vi.fn()),
+    onReopenSkipped: vi.fn(),
     onEnd: vi.fn(),
     ...overrides,
   };

@@ -19,9 +19,12 @@ interface WalkSummaryProps {
   pace: WalkPace;
   /** Caches still open: the walk was finished early and can be taken up again. */
   canResume: boolean;
+  /** Skipped caches still imported, to fetch on the way back. */
+  skippedCount: number;
   /** Something was recorded, so the last outcome can be taken back from here too. */
   canUndo: boolean;
   onResume: () => void;
+  onReopenSkipped: () => void;
   onUndo: () => void;
   onDone: () => void;
 }
@@ -32,12 +35,14 @@ export function WalkSummary({
   progress,
   pace,
   canResume,
+  skippedCount,
   canUndo,
   onResume,
+  onReopenSkipped,
   onUndo,
   onDone,
 }: WalkSummaryProps) {
-  const { t, locale } = useI18n();
+  const { t, tCount, locale } = useI18n();
   const titleRef = useRef<HTMLHeadingElement>(null);
   useFocusOnMount(titleRef);
   // The buttons come up where Found was: a double tap on the last cache must not share, undo or leave the walk.
@@ -137,6 +142,17 @@ export function WalkSummary({
           >
             <Icon name="walk" />
             {t('summary.resume')}
+          </button>
+        )}
+        {!canResume && skippedCount > 0 && (
+          <button
+            type="button"
+            onClick={onReopenSkipped}
+            data-testid="walk-skipped"
+            className={buttonClasses('secondary', 'flex-1')}
+          >
+            <Icon name="walk" />
+            {tCount('summary.skipped', { count: skippedCount })}
           </button>
         )}
         {!canResume && canUndo && (

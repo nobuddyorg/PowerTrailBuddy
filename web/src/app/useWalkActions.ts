@@ -6,11 +6,13 @@ import { saveWalk, updateLocallyFound } from './data/store';
 import { withPickups, type Pickup } from './lib/trails/pickups';
 import type { Trail } from './lib/trails/types';
 import {
+  headFor,
   orientWalk,
   recordOutcome,
+  reopenSkipped,
   reverseWalk,
   startWalk,
-  undoLast,
+  withoutOutcome,
   type WalkOutcome,
   type WalkState,
 } from './lib/walk/walk';
@@ -27,7 +29,7 @@ export interface WalkStart {
 
 const now = () => new Date().toISOString();
 
-/** The guided walk: start, record, undo, turn around, end; a find also marks the cache found for every trail. */
+/** The guided walk: start, record, undo, turn around, head for another cache, end; a find also marks the cache found for every trail. */
 export function useWalkActions({ current, update, persist }: DataCore) {
   const setWalk = useCallback(
     (walk: WalkState | undefined) => {
@@ -82,7 +84,7 @@ export function useWalkActions({ current, update, persist }: DataCore) {
     const code = walk?.history.at(-1);
     if (!walk || code === undefined) return;
     const undone = walk.outcomes[code].outcome;
-    setWalk(undoLast(walk));
+    setWalk(withoutOutcome(walk, code));
     if (undone === 'found') setFound(code, false);
   }, [current, setFound, setWalk]);
 
@@ -91,11 +93,32 @@ export function useWalkActions({ current, update, persist }: DataCore) {
     if (walk) setWalk(reverseWalk(walk));
   }, [current, setWalk]);
 
+  const headForCache = useCallback(
+    (code: string) => {
+      const before = current().walk;
+      if (!before) return () => {};
+      const after = headFor(before, code);
+      setWalk(after);
+      return () => {
+        if (current().walk === after) setWalk(before);
+      };
+    },
+    [current, setWalk],
+  );
+
+  const reopen = useCallback(() => {
+    const walk = current().walk;
+    if (walk) setWalk(reopenSkipped(walk));
+  }, [current, setWalk]);
+
   return {
     startWalk: begin,
     recordOutcome: record,
     undoOutcome: undo,
     reverseWalk: reverse,
+    /** Makes a cache the next one; what it returns takes that back, as long as the walk has not changed since. */
+    headForCache,
+    reopenSkipped: reopen,
     endWalk: useCallback(() => setWalk(undefined), [setWalk]),
   };
 }

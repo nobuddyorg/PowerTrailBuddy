@@ -134,6 +134,31 @@ test.describe('walking a trail', () => {
     await expect(app.walk.locators.progress).toHaveText('10/11');
   });
 
+  test('fetches a skipped cache at the end, from the summary', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trail.do.startAtNearestEnd();
+    await app.walk.do.skip();
+    for (let left = codes.length - 1; left > 0; left -= 1) {
+      await app.walk.do.found();
+    }
+    await expect(app.walk.summary.locators.text).toContainText(
+      '10 of 11 caches found',
+    );
+
+    await app.walk.summary.do.fetchSkipped();
+
+    await expect(app.walk.locators.targetCode).toHaveText(codes[0]);
+    await expect(app.walk.locators.progress).toHaveText('10/11');
+    await app.walk.do.found();
+    await expect(app.walk.summary.locators.text).toContainText(
+      '11 of 11 caches found',
+    );
+    await expect(app.walk.summary.locators.buttons.fetchSkipped).toBeHidden();
+  });
+
   test('takes a second tap on Found for a bounce', async ({ on, page }) => {
     const app = on(page);
     await app.trail.do.startAtNearestEnd();
@@ -256,6 +281,37 @@ test.describe('walking with a small phone', () => {
 
     for (const part of [heading, distance, ...inView])
       await expect(part).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test.describe('walking to another cache first', () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+
+  test('goes to the one tapped on the map, and back on Undo, the buttons in reach', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await placeDevice(context, offset(-200));
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([await pocketQueryZip()]);
+    await app.home.do.dismissImportSummary();
+    await app.trails.do.openTrail(0);
+    await app.trail.do.startAtNearestEnd();
+    await expect(app.walk.locators.distance).toHaveText('200 m');
+
+    // The third cache, 120 m on from the first.
+    await app.map.do.tapBeyondTarget(0.6);
+
+    await expect(app.walk.locators.targetCode).toHaveText(codes[2]);
+    await expect(app.toast()).toContainText('Next: E2E GCE2B stop 03');
+    const toast = (await app.toast().boundingBox())!;
+    const bar = (await app.walk.locators.buttons.found.boundingBox())!;
+    expect(toast.y + toast.height).toBeLessThan(bar.y);
+
+    await app.toast.do.undo();
+    await expect(app.walk.locators.targetCode).toHaveText(codes[0]);
   });
 });
 

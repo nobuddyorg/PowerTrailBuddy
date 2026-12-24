@@ -350,6 +350,7 @@
   "walk": {
     "title": "Walk",
     "next": "Next cache",
+    "headingFor": "Next: {name}",
     "direction": "{direction}, {degrees}°",
     "accuracy": "±{accuracy}",
     "fixAge": "Position {duration} old",
@@ -391,6 +392,8 @@
     "notesLink": "Upload drafts",
     "share": "Share",
     "resume": "Resume walk",
+    "skipped": "Fetch the {count} skipped caches",
+    "skipped_one": "Fetch the skipped cache",
     "done": "Back to trails",
     "shareTextShort": "Power trail walk with PowerTrailBuddy: {found} of {total} caches found in {duration}."
   },

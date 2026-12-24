@@ -13,6 +13,7 @@ interface WalkSummary {
     backToTrails(): Promise<void>;
     doubleTapUndo(): Promise<void>;
     exportFieldNotes(): Promise<Download>;
+    fetchSkipped(): Promise<void>;
     writeLogText(text: string): Promise<void>;
     resume(): Promise<void>;
   };
@@ -20,6 +21,7 @@ interface WalkSummary {
     buttons: {
       done: Locator;
       exportNotes: Locator;
+      fetchSkipped: Locator;
       resume: Locator;
       undo: Locator;
     };
@@ -73,6 +75,7 @@ function initSummary(page: Page, scope: Locator): WalkSummary {
     buttons: {
       done: root.getByTestId('walk-done'),
       exportNotes: root.getByTestId('export-field-notes'),
+      fetchSkipped: root.getByTestId('walk-skipped'),
       resume: root.getByTestId('walk-resume'),
       undo: root.getByTestId('summary-undo'),
     },
@@ -89,6 +92,10 @@ function initSummary(page: Page, scope: Locator): WalkSummary {
       const download = page.waitForEvent('download');
       await locators.buttons.exportNotes.click();
       return download;
+    },
+    fetchSkipped: async () => {
+      await locators.buttons.fetchSkipped.click();
+      await expect(scope.getByTestId('walk-target')).toBeVisible();
     },
     writeLogText: async (text: string) => {
       await locators.logText.fill(text);

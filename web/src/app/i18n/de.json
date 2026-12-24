@@ -350,6 +350,7 @@
   "walk": {
     "title": "Tour",
     "next": "Nächster Cache",
+    "headingFor": "Als Nächstes: {name}",
     "direction": "{direction}, {degrees}°",
     "accuracy": "±{accuracy}",
     "fixAge": "Position {duration} alt",
@@ -391,6 +392,8 @@
     "notesLink": "Entwürfe hochladen",
     "share": "Teilen",
     "resume": "Tour fortsetzen",
+    "skipped": "{count} übersprungene Caches holen",
+    "skipped_one": "Übersprungenen Cache holen",
     "done": "Zurück zu den Trails",
     "shareTextShort": "Powertrail-Tour mit PowerTrailBuddy: {found} von {total} Caches gefunden in {duration}."
   },
