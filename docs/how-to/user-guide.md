@@ -111,7 +111,8 @@ would end after sunset, or starts in the dark.
   [fewest caches per trail](#change-the-trail-settings) is left out, unless
   the time is too short for any other walk of that trail: then pieces with at
   least half as many caches are offered. The list says when none fits.
-  **Any** shows the trails as the settings make them. The choice lasts until the app is closed.
+  **Any** shows the trails as the settings make them. The choice lasts until
+  the app is closed.
 - **Sort** by best rate, most caches, nearest to you or shortest.
 - **Filter** to walks of at most 5 km, or within 10 km of you.
 - **Find a cache** by code or name with the search box.

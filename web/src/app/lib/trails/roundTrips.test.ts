@@ -134,6 +134,30 @@ describe('closeLoop', () => {
     expect(walkingMeters(loopWithin(939), legMeters)).toBe(900);
     expect(walkingMeters(loopWithin(940), legMeters)).toBe(940);
   });
+
+  it('goes out and back where no path leads from the last cache to the first', () => {
+    // Improved from the order as given, it would walk 1,400 m.
+    const meters: Record<string, number> = {
+      '01': 100,
+      '02': 800,
+      '03': 700,
+      '04': Infinity,
+      '12': 300,
+      '13': 100,
+      '14': 300,
+      '23': 500,
+      '24': 100,
+      '34': 200,
+    };
+    const legMeters: LegMeters = (from, to) =>
+      meters[numbersOf([from, to]).sort().join('')] ?? 0;
+    const loop = closeLoop(alongRoad(5), {
+      legMeters,
+      fits: upTo(1300),
+      maxReturnMeters: 500,
+    });
+    expect(walkingMeters(loop, legMeters)).toBe(1300);
+  });
 });
 
 describe('roundTrips', () => {

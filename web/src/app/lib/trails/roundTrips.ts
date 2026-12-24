@@ -12,9 +12,13 @@ export interface RoundTripLimits extends WalkLimits<Geocache> {
 /** What a leg no path walks counts as in a sum: too long for any walk, yet finite, so sums can be taken apart again. */
 const UNWALKABLE_METERS = 1e9;
 
+function metersBeyond(meters: number, maxReturnMeters: number): number {
+  return Math.max(0, meters - maxReturnMeters);
+}
+
 /** What a leg costs a round trip: its meters, and those beyond maxReturnMeters once more, as they lead past no cache. */
 function legCost(meters: number, maxReturnMeters: number): number {
-  return meters + Math.max(0, meters - maxReturnMeters);
+  return meters + metersBeyond(meters, maxReturnMeters);
 }
 
 /** Out on every other cache of the walk and back on the rest: along a road, no longer than there and straight back. */
@@ -68,9 +72,7 @@ export function closeLoop(
 ): Geocache[] {
   const wayBack = legMeters(walk[walk.length - 1], walk[0]);
   const straightBack =
-    walkingMeters(walk, legMeters) -
-    wayBack +
-    legCost(wayBack, maxReturnMeters);
+    walkingMeters(walk, legMeters) + metersBeyond(wayBack, maxReturnMeters);
   const alternating = outAndBack(walk);
   const seed =
     walkingMeters(alternating, legMeters) < straightBack ? alternating : walk;
