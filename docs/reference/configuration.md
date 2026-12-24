@@ -118,7 +118,13 @@ Stryker runs the unit suite through `web/vitest.mutation.config.mts`, which
 leaves out `*.performance.test.ts`: their wall-clock bounds hold for the plain
 code, not under Stryker's instrumentation, and a timing assertion kills no
 mutant. They run in `npm test` as usual. For the same reason a test may take
-15 s there (`testTimeout`), not Vitest's default 5 s. `vitest.related` is off: no test
+15 s there (`testTimeout`), not Vitest's default 5 s.
+
+A mutant in a module-level constant runs against every test, until one fails.
+So the file that caught the last mutant runs first, then the quick files before
+the long ones (`QuickFilesFirst`). `timeoutFactor` is 3: four runners at once
+are slower than the first run alone, and at the default 1.5 a mutant that every
+test let live was counted as caught by a timeout. `vitest.related` is off: no test
 imports `public/sw.js` (its tests read it as text, which in Stryker's sandbox
 is the instrumented copy), so Vitest's related-file lookup would run none of
 them.

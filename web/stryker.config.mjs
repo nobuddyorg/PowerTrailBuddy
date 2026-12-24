@@ -36,6 +36,8 @@ const config = {
   ],
   // A mutant covered by hundreds of tests runs the whole suite; the 5s default reported honest failures as timeouts.
   timeoutMS: 20_000,
+  // Four runners at once are slower than the first run alone: at the 1.5 default a mutant every test let live counted as a timeout.
+  timeoutFactor: 3,
   // Shared with vitest.config.mts's per-file coverage floors so the two lists cannot drift.
   mutate: [...MUTATE_TARGETS, ...MUTATE_ONLY_TARGETS],
   // Blind to non-mutated, non-test files, so main forces a full run.

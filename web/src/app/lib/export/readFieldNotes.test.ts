@@ -110,6 +110,10 @@ describe('readFieldNotes', () => {
     ['an unknown log type', 'GC0FN1,2001-02-03T04:05Z,Archive,""'],
     ['a log text without quotes', 'GC0FN1,2001-02-03T04:05Z,Found it,hello'],
     ['a log text left open', 'GC0FN1,2001-02-03T04:05Z,Found it,"hello'],
+    [
+      'something after the log text',
+      'GC0FN1,2001-02-03T04:05Z,Found it,"hello" more',
+    ],
     ['something before the code', ' GC0FN1,2001-02-03T04:05Z,Found it,""'],
   ])('refuses %s', (_name, line) => {
     expect(readFieldNotes(fileOf(line))).toEqual({

@@ -1,5 +1,9 @@
 import { configDefaults, mergeConfig } from 'vitest/config';
-import type { VitestPluginContext } from 'vitest/node';
+import {
+  BaseSequencer,
+  type TestSpecification,
+  type VitestPluginContext,
+} from 'vitest/node';
 
 import baseConfig from './vitest.config.mts';
 
@@ -21,6 +25,19 @@ const strykerTestNameSeparator = {
   },
 };
 
+// The file that caught the last mutant first, as Vitest does; then the quick ones, where Vitest starts the long: a run ends at its first failing test.
+class QuickFilesFirst extends BaseSequencer {
+  override async sort(files: TestSpecification[]) {
+    const longFirst = await super.sort(files);
+    const failedLast = (file: TestSpecification) =>
+      this.ctx.cache.getTestSpecificationResult(file)?.failed === true;
+    return [
+      ...longFirst.filter(failedLast),
+      ...longFirst.filter((file) => !failedLast(file)).reverse(),
+    ];
+  }
+}
+
 export default mergeConfig(baseConfig, {
   plugins: [strykerTestNameSeparator],
   test: {
@@ -28,6 +45,7 @@ export default mergeConfig(baseConfig, {
     exclude: [...configDefaults.exclude, 'src/**/*.performance.test.ts'],
     // The default 5 s is for uninstrumented code too: on a slow runner a property test overran it, and no mutant was tried.
     testTimeout: 15_000,
+    sequence: { sequencer: QuickFilesFirst },
     // Vitest auto-adds its `github-actions` reporter under GITHUB_ACTIONS; a killed mutant is an expected failure, not an annotation.
     reporters: ['dot'],
   },
