@@ -10,6 +10,7 @@ import type { Trail } from '../../lib/trails/types';
 import type { TrailCard } from '../../lib/ui-logic/trailCards';
 import type { TimeBudget, TrailFilter } from '../../lib/ui-logic/trailSort';
 import type { AppState } from '../../useAppState';
+import type { GeolocationState } from '../../useGeolocation';
 import type { RouteCheck } from '../../useWalkingDistances';
 import { CacheDetails } from '../CacheDetails';
 import type { Membership } from '../CacheDetails/TrailMembership';
@@ -40,6 +41,8 @@ interface PanelContentProps {
   filters: readonly TrailFilter[];
   onFiltersChange: (filters: TrailFilter[]) => void;
   position?: Coordinates;
+  locationStatus: GeolocationState['status'];
+  onNeedPosition: () => void;
   onSelectTrail: (trailId: string) => void;
   onSelectCache: (code: string) => void;
   onOpenSettings: () => void;
@@ -142,7 +145,8 @@ function CurrentView(props: PanelContentProps) {
         timeBudget={props.timeBudget}
         onTimeBudgetChange={props.onTimeBudgetChange}
         filters={props.filters}
-        located={position !== undefined}
+        locationStatus={props.locationStatus}
+        onNeedPosition={props.onNeedPosition}
         onSortChange={(sort) => app.setPreferences({ sort })}
         onFiltersChange={props.onFiltersChange}
         onSelect={onSelectTrail}

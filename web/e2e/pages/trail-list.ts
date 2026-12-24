@@ -42,6 +42,8 @@ interface TrailList {
     /** How far the walking-route check has got; absent while it is off. */
     routeStatus: Locator;
     routeAttribution: Locator;
+    /** Why "nearest" or "near me" has no effect yet. */
+    positionNotice: Locator;
     inputs: {
       search: Locator;
       sort: Locator;
@@ -80,6 +82,7 @@ export function initTrailList(page: Page): TrailList {
     empty: root.getByTestId('trails-empty'),
     routeStatus: panel.getByTestId('route-status-text'),
     routeAttribution: panel.getByTestId('route-status'),
+    positionNotice: root.getByTestId('trail-location'),
     inputs: {
       search: panel.getByRole('searchbox'),
       sort: root.getByTestId('trail-sort'),
