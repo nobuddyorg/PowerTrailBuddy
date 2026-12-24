@@ -195,7 +195,7 @@ test.describe('walking a trail', () => {
     expect(await app.map.settledZoom()).toBe(zoomed);
   });
 
-  test('keeps close on the walker and the next cache when one is done, with no new position', async ({
+  test('keeps close on the walker and the next cache when one is done or the walk goes on, with no new position', async ({
     on,
     page,
     context,
@@ -210,6 +210,11 @@ test.describe('walking a trail', () => {
 
     await expect(app.walk.locators.targetCode).toHaveText(codes[1]);
     // The whole walk fits the map at level 16 at the closest.
+    expect(await app.map.settledZoom()).toBeGreaterThanOrEqual(17);
+
+    await app.walk.do.finish();
+    expect(await app.map.settledZoom()).toBeLessThan(17);
+    await app.walk.summary.do.resume();
     expect(await app.map.settledZoom()).toBeGreaterThanOrEqual(17);
   });
 

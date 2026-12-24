@@ -63,12 +63,16 @@ test.describe('the panel over the map on a phone', () => {
     const app = on(page);
     await app.trails.do.openTrail(0);
     const zoomAtHalf = await app.map.settledZoom();
+    const placeAtHalf = await app.map.locators.badges.first().boundingBox();
     await app.trail.do.back();
 
     await app.bottomSheet.do.pressOnHandle('End');
     await app.trails.do.openTrail(0);
 
     expect(await app.map.settledZoom()).toBe(zoomAtHalf);
+    expect(await app.map.locators.badges.first().boundingBox()).toEqual(
+      placeAtHalf,
+    );
   });
 });
 
