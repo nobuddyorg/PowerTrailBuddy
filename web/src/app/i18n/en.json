@@ -320,6 +320,16 @@
     "privacy": "Everything is stored in this browser only.",
     "clear": "Clear all data"
   },
+  "queries": {
+    "title": "Imported queries",
+    "holds": "{count} caches, such as “{example}”",
+    "holds_one": "{count} cache: “{example}”",
+    "remove": "Remove {query}",
+    "confirmTitle": "Remove {query}?",
+    "confirmMessage": "{count} caches are removed from this device. Caches another query lists too stay, and so do your settings and the caches marked found or ignored.",
+    "confirmMessage_one": "{count} cache is removed from this device. Caches another query lists too stay, and so do your settings and the caches marked found or ignored.",
+    "confirm": "Remove"
+  },
   "clear": {
     "title": "Clear all data?",
     "message": "This removes every imported cache, your settings, the caches you marked found or ignored and any walk in progress from this browser.",

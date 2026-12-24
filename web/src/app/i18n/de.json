@@ -320,6 +320,16 @@
     "privacy": "Alles wird nur in diesem Browser gespeichert.",
     "clear": "Alle Daten löschen"
   },
+  "queries": {
+    "title": "Importierte Queries",
+    "holds": "{count} Caches, zum Beispiel „{example}“",
+    "holds_one": "{count} Cache: „{example}“",
+    "remove": "{query} entfernen",
+    "confirmTitle": "{query} entfernen?",
+    "confirmMessage": "{count} Caches werden von diesem Gerät entfernt. Caches, die auch eine andere Query enthält, bleiben, ebenso deine Einstellungen und die als gefunden oder ignoriert markierten Caches.",
+    "confirmMessage_one": "{count} Cache wird von diesem Gerät entfernt. Caches, die auch eine andere Query enthält, bleiben, ebenso deine Einstellungen und die als gefunden oder ignoriert markierten Caches.",
+    "confirm": "Entfernen"
+  },
   "clear": {
     "title": "Alle Daten löschen?",
     "message": "Damit werden alle importierten Caches, deine Einstellungen, die als gefunden markierten und ignorierten Caches und eine laufende Tour aus diesem Browser entfernt.",

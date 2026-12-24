@@ -228,6 +228,21 @@ export function useAppState() {
     [persist, update],
   );
 
+  const removeQuery = useCallback(
+    async (source: string) => {
+      try {
+        const { caches } = await mergeIntoStoredCaches({
+          caches: [],
+          sources: [source],
+        });
+        update({ caches });
+      } catch {
+        setError('save-failed');
+      }
+    },
+    [update],
+  );
+
   const clearData = useCallback(async () => {
     try {
       await clearAllData();
@@ -251,6 +266,7 @@ export function useAppState() {
     importSample,
     applySettings,
     setPreferences,
+    removeQuery,
     clearData,
     ...useMarkActions(core),
     ...useWalkActions(core),

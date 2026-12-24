@@ -241,9 +241,20 @@ go first, uncounted, when the import brings any other cache; an import without
 caches, a refused file and a query's removal leave them alone.
 `removedCount` is the number dropped. Merging the same import twice changes
 nothing. `sourcesOf(...lists)` (also used by the importer) is every query
-named in the lists, once each, in code-unit order (`compareCodes`). The marks of a dropped cache (`locally-found`, `ignored`) stay: they
+named in the lists, once each, in code-unit order (`compareCodes`). Merging
+`{ caches: [], sources: [query] }` removes one query, as Your data's
+**Imported queries** do (`removeQuery` in `useAppState.ts`). The marks of a dropped cache (`locally-found`, `ignored`) stay: they
 are codes, harmless without their cache, and apply again if a query brings
 it back.
+
+### `lib/geocache/storedQueries.ts`
+
+`storedQueries(caches): StoredQuery[]`, `StoredQuery = { source: string;
+cacheCount: number; ownCacheCount: number; exampleName: string }` — every
+query the stored caches name, sorted. `ownCacheCount` is how many caches no
+other query lists, so how many its removal takes away; `exampleName` is the
+name of the cache with the smallest code, since a Pocket Query's own name is
+only a number. A `-wpts.gpx` is never listed: caches name their main file.
 
 ### `lib/trails/types.ts`
 

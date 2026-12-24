@@ -192,13 +192,17 @@ function Shell() {
         )}
         {dialog === 'data' && (
           <DataDialog
-            cacheCount={app.caches.length}
+            caches={app.caches}
             trailCount={trails.length}
             locallyFoundCount={app.locallyFound.size}
             ignoredCount={app.ignored.size}
             importInfo={app.importInfo}
             importing={app.importing}
             onImport={importAndClose}
+            onRemoveQuery={(source) => {
+              close();
+              void app.removeQuery(source);
+            }}
             onClear={() => {
               close();
               // Before the store empties, so no answer in flight writes a routed pair back into it.

@@ -4,6 +4,7 @@ export const MUTATE_TARGETS = [
   'src/app/lib/geocache/importFiles.ts',
   'src/app/lib/geocache/mergeCaches.ts',
   'src/app/lib/geocache/sample.ts',
+  'src/app/lib/geocache/storedQueries.ts',
   'src/app/lib/geocache/recentLogs.ts',
   'src/app/lib/geocache/parking.ts',
   'src/app/lib/geocache/health.ts',

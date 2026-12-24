@@ -2,14 +2,18 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderWithProviders } from '../fixtures.test-support';
+import {
+  makeCache,
+  makeCaches,
+  renderWithProviders,
+} from '../fixtures.test-support';
 import { DataDialog } from '.';
 
 function renderDialog(
   overrides: Partial<Parameters<typeof DataDialog>[0]> = {},
 ) {
   const props = {
-    cacheCount: 812,
+    caches: makeCaches(812),
     trailCount: 4,
     locallyFoundCount: 3,
     ignoredCount: 1,
@@ -20,6 +24,7 @@ function renderDialog(
     },
     importing: false,
     onImport: vi.fn(),
+    onRemoveQuery: vi.fn(),
     onClear: vi.fn(),
     onClose: vi.fn(),
     ...overrides,
@@ -90,6 +95,44 @@ describe('DataDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear all data' }));
     fireEvent.click(screen.getByTestId('confirm-accept'));
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists the imported queries and removes one only after confirming', () => {
+    const { onRemoveQuery } = renderDialog({
+      caches: [
+        makeCache({ code: 'GCA', name: 'Old mill', sources: ['26071826'] }),
+        makeCache({ code: 'GCB', sources: ['26071826', '26071827'] }),
+        makeCache({ code: 'GCC', sources: ['26071826'] }),
+      ],
+    });
+    expect(
+      screen.getAllByTestId('stored-query').map((item) => item.textContent),
+    ).toEqual([
+      '260718263 caches, such as “Old mill”',
+      '260718271 cache: “Invented Bench”',
+    ]);
+
+    const remove = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Remove 26071826' }));
+    remove();
+    const confirm = screen.getByRole('alertdialog', {
+      name: 'Remove 26071826?',
+    });
+    // The third cache stays with the other query.
+    expect(confirm).toHaveTextContent('2 caches are removed from this device.');
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onRemoveQuery).not.toHaveBeenCalled();
+
+    remove();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(onRemoveQuery).toHaveBeenCalledExactlyOnceWith('26071826');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('lists no queries for caches stored before queries were kept', () => {
+    renderDialog();
+    expect(screen.queryByText('Imported queries')).not.toBeInTheDocument();
   });
 
   it('closes', () => {

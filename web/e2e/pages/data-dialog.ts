@@ -15,6 +15,7 @@ interface DataDialog {
     importFiles(files: FilePayload[]): Promise<void>;
     loadFieldNotes(file: FilePayload): Promise<void>;
     open(): Promise<void>;
+    removeQuery(query: string): Promise<void>;
     saveFieldNotes(): Promise<Download>;
     writeLogText(text: string): Promise<void>;
   };
@@ -41,6 +42,7 @@ interface DataDialog {
     links: {
       uploadDrafts: Locator;
     };
+    queries: Locator;
   };
 }
 
@@ -70,6 +72,7 @@ export function initDataDialog(page: Page): DataDialog {
     links: {
       uploadDrafts: root.getByTestId('upload-drafts-link'),
     },
+    queries: root.getByTestId('stored-query'),
   };
   const confirm = page.getByTestId('confirm-dialog');
   const interactions = {
@@ -89,6 +92,15 @@ export function initDataDialog(page: Page): DataDialog {
       await locators.importInput.setInputFiles(files);
       await expect(root).toBeHidden();
       await expect(page.getByTestId('import-summary')).toBeVisible();
+    },
+    // Like clearAll: the confirmation belongs to the action.
+    removeQuery: async (query: string) => {
+      await locators.queries
+        .filter({ hasText: query })
+        .getByTestId('remove-query')
+        .click();
+      await confirm.getByTestId('confirm-accept').click();
+      await expect(root).toBeHidden();
     },
     // What the dialog says about the file, a count or a problem, is the load's own postcondition.
     loadFieldNotes: async (file: FilePayload) => {

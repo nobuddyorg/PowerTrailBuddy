@@ -273,6 +273,40 @@ describe('the sample', () => {
   });
 });
 
+describe('removing a query', () => {
+  const importTwo = async () => {
+    const { result } = await renderReady();
+    await act(() =>
+      result.current.importFiles([
+        pqFile(CACHES, 'old.gpx'),
+        pqFile([CACHES[2], ...makeCaches(2, 'GCKEPT')], 'kept.gpx'),
+      ]),
+    );
+    act(() => result.current.markFound('GCAPP1'));
+    return result;
+  };
+
+  it('drops the caches only it lists, here and in storage, and keeps the marks', async () => {
+    const result = await importTwo();
+    await act(() => result.current.removeQuery('old'));
+    expect(result.current.caches.map((cache) => cache.code)).toEqual([
+      'GCAPP3',
+      'GCKEPT1',
+      'GCKEPT2',
+    ]);
+    expect(storedValue('caches')).toEqual(result.current.caches);
+    expect([...result.current.locallyFound]).toEqual(['GCAPP1']);
+  });
+
+  it('reports a removal the browser refuses and keeps the caches', async () => {
+    const result = await importTwo();
+    memoryIdb.refuseWrites = true;
+    await act(() => result.current.removeQuery('old'));
+    expect(result.current.error).toBe('save-failed');
+    expect(result.current.caches).toHaveLength(5);
+  });
+});
+
 describe('settings, preferences and clearing', () => {
   it('applies and stores new settings', async () => {
     const { result } = await renderReady();

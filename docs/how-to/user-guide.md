@@ -275,6 +275,13 @@ field notes before adding a log text? **Load field notes** reads the
 already in the file is replaced, and only Found it and Didn't find it entries
 are read. Nothing of the file is kept.
 
+**Imported queries** lists each query by its file name (a Pocket Query's is
+its number) with how many caches it brought and the name of one of them. The
+bin beside it removes that query, after asking: the caches only it lists go,
+those another query lists too stay, and so do your settings and the caches
+marked found or ignored. Caches imported before the app kept their query are
+not listed; only **Clear all data** removes them.
+
 **Clear all data** removes every imported cache, your settings, the caches you
 marked found or ignored, any walk in progress and the stored walking routes
 from this browser, after asking; a walking-route answer still on its way is
