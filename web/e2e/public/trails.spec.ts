@@ -178,7 +178,7 @@ test.describe('a trail', () => {
 
     const download = await app.trail.do.exportGpx();
 
-    expect(download.suggestedFilename()).toBe('powertrail-1.gpx');
+    expect(download.suggestedFilename()).toBe('powertrail-GCE2B01-11.gpx');
     const gpx = (await downloadedBytes(download)).toString('utf8');
     expect(gpx).toContain('<gpx');
     expect(gpx).toContain('<name>PKE2B01</name>');

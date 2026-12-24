@@ -452,7 +452,11 @@ and a later import that brings the cache back puts it back in the walk.
   the caches; the trail view passes the walk as it would start, the chosen
   pickups in it; text XML-escaped, characters XML cannot carry dropped
   (`withoutNotXmlCharacters`, shared with the parser),
-  coordinates to six decimals. Saved as `powertrail-<rank>.gpx`.
+  coordinates to six decimals.
+- `trailGpxFileName(trail)` → `powertrail-<trail id>.gpx`, anything but
+  letters, digits and hyphens turned into a hyphen. Not the rank: that moves
+  with every find or setting, and an import under a name seen before replaces
+  that file's caches.
 - `buildFieldNotes(entries, message)`: Geocaching.com's drafts format,
   `geocache_visits.txt`: UTF-16LE with a byte order mark, CRLF lines of
   `<code>,<YYYY-MM-DDTHH:MMZ>,<Found it|Didn't find it>,"<message>"`, UTC,

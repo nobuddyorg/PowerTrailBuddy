@@ -92,6 +92,12 @@ function routePoint(cache: Geocache): string {
   return `<rtept ${position(cache)}>${element('name', cache.code)}</rtept>`;
 }
 
+/** The file name of a trail's GPX: from its id, as the app takes two files of one name for the same query. */
+export function trailGpxFileName({ id }: Pick<Trail, 'id'>): string {
+  // The id holds a cache code, which is whatever the imported file says.
+  return `powertrail-${id.replaceAll(/[^A-Za-z0-9-]/g, '-')}.gpx`;
+}
+
 /** GPX 1.1 of a trail: a waypoint per cache with its Groundspeak details, its parking areas, and a route in walking order. */
 export function buildTrailGpx(trail: Trail, title: string): string {
   const parking = trail.caches.flatMap((cache) =>

@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
-import { buildTrailGpx } from '../../lib/export/trailGpx';
+import { buildTrailGpx, trailGpxFileName } from '../../lib/export/trailGpx';
 import { formatCoordinates } from '../../lib/format/coordinates';
 import {
   formatDistance,
@@ -99,7 +99,7 @@ export function TrailDetail({
 
   const exportGpx = () => {
     downloadFile({
-      name: `powertrail-${rank}.gpx`,
+      name: trailGpxFileName(trail),
       data: buildTrailGpx(
         // Reversed as a whole, as the walk is.
         {

@@ -342,7 +342,7 @@ describe('TrailDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reverse' }));
     fireEvent.click(screen.getByRole('button', { name: 'Export GPX' }));
     const [{ name, data, type }] = vi.mocked(downloadFile).mock.calls[0];
-    expect(name).toBe('powertrail-2.gpx');
+    expect(name).toBe('powertrail-T.gpx');
     expect(type).toBe('application/gpx+xml');
     const gpx = data as string;
     expect(gpx).toContain('PowerTrailBuddy – Trail #2');
