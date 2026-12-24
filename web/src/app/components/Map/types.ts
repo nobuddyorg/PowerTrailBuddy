@@ -75,7 +75,7 @@ export interface MapProps {
   frame?: MapFrame;
   /** Points to keep in view as they move; empty to leave the view to the user. */
   follow: Coordinates[];
-  /** Share of the map's height covered by an overlay at the bottom, so framing keeps clear of it. */
+  /** Share of the viewport's height covered by an overlay at the map's bottom, so framing keeps clear of it. */
   coveredBottom: number;
   onSelectTrail?: (trailId: string) => void;
   onSelectCache?: (code: string) => void;

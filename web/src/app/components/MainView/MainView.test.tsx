@@ -347,6 +347,15 @@ describe('MainView', () => {
     );
   });
 
+  it('frames for the half height when the sheet is full, and for less at its peek', () => {
+    renderMain();
+    const atHalf = mapStub.props?.coveredBottom;
+    fireEvent.keyDown(screen.getByTestId('sheet-handle'), { key: 'End' });
+    expect(mapStub.props?.coveredBottom).toBe(atHalf);
+    fireEvent.keyDown(screen.getByTestId('sheet-handle'), { key: 'Home' });
+    expect(mapStub.props?.coveredBottom).toBeLessThan(atHalf!);
+  });
+
   it('shows the next cache tapped on the map with its hint hidden again', () => {
     renderMain({
       app: makeApp({

@@ -92,6 +92,11 @@ export function MainView({
   const selectedTrailId = view.kind === 'trail' ? view.trailId : '';
   const focusCode = view.kind === 'cache' ? view.code : '';
 
+  // A choice made in the full sheet, which leaves hardly any map, is framed for the half height.
+  const coveredBottom = wide
+    ? 0
+    : Math.min(SNAP_FRACTION[snap], SNAP_FRACTION.half);
+
   const content = useMemo(
     () =>
       overviewContent({
@@ -212,7 +217,7 @@ export function MainView({
             position={mapPosition}
             frame={frame}
             follow={follow}
-            coveredBottom={wide ? 0 : SNAP_FRACTION[snap]}
+            coveredBottom={coveredBottom}
             onSelectTrail={selectTrail}
             onSelectCache={selectCache}
             onUserPan={stopFollowing}

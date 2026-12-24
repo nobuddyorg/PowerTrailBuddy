@@ -4,14 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import type {
   Canvas,
-  LatLngExpression,
   LayerGroup,
   LeafletMouseEvent,
   Map as LeafletMap,
   TileLayer,
 } from 'leaflet';
 
-import type { Coordinates } from '../../lib/geocache/types';
 import {
   badgeElement,
   foundElement,
@@ -26,6 +24,7 @@ import { GUIDE_STYLE, lineStyle, markerStyle } from './styles';
 import { stackAtBottom } from './stacking';
 import type { MapMarker, MapProps } from './types';
 import { watchUserMoves } from './userMoves';
+import { followView, showView, toLatLng } from './views';
 
 type Leaflet = typeof import('leaflet');
 
@@ -41,15 +40,6 @@ interface LoadedMap {
   overlayLayer: LayerGroup;
   positionLayer: LayerGroup;
 }
-
-const FIT_MAX_ZOOM = 17;
-const FOLLOW_MIN_ZOOM = 16;
-const EDGE_PADDING = 32;
-
-const toLatLng = ({ latitude, longitude }: Coordinates): LatLngExpression => [
-  latitude,
-  longitude,
-];
 
 const iconOf = (L: Leaflet, html: HTMLElement, size: number) =>
   L.divIcon({ html, className: '', iconSize: [size, size] });
@@ -280,35 +270,20 @@ export default function MapView({
   // Fits the frame once per frame object, keeping clear of what covers the map's bottom.
   useEffect(() => {
     if (!loaded || !frame || frame.points.length === 0) return;
-    const { L, map } = loaded;
+    const { map } = loaded;
     // A fit against a container Leaflet has not measured yet frames the wrong box.
     map.invalidateSize();
     // The follow fit below runs in the same commit, and this fit's zoom animation would outlast it.
     if (followRef.current.length > 0) return;
-    const covered = map.getSize().y * coveredRef.current;
-    map.fitBounds(L.latLngBounds(frame.points.map(toLatLng)), {
-      paddingTopLeft: [EDGE_PADDING, EDGE_PADDING],
-      paddingBottomRight: [EDGE_PADDING, EDGE_PADDING + covered],
-      maxZoom: FIT_MAX_ZOOM,
-    });
+    showView(map, { points: frame.points, coveredBottom: coveredRef.current });
   }, [loaded, frame]);
 
   useEffect(() => {
     if (!loaded || follow.length === 0) return;
-    const { L, map } = loaded;
-    const covered = map.getSize().y * coveredRef.current;
-    if (follow.length > 1) {
-      map.fitBounds(L.latLngBounds(follow.map(toLatLng)), {
-        paddingTopLeft: [EDGE_PADDING * 2, EDGE_PADDING * 2],
-        paddingBottomRight: [EDGE_PADDING * 2, EDGE_PADDING * 2 + covered],
-        maxZoom: FIT_MAX_ZOOM + 1,
-      });
-      return;
-    }
-    // Centred in the part of the map left uncovered.
-    const zoom = Math.max(map.getZoom(), FOLLOW_MIN_ZOOM);
-    const point = map.project(toLatLng(follow[0]), zoom).add([0, covered / 2]);
-    map.setView(map.unproject(point, zoom), zoom);
+    followView(loaded.map, {
+      points: follow,
+      coveredBottom: coveredRef.current,
+    });
   }, [loaded, follow]);
 
   // After the fits above: added with the map, the tiles of its start view are fetched from OpenStreetMap only to be dropped.
