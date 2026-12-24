@@ -646,7 +646,7 @@ shows a notice.
 returns `parseTable`'s entries; a non-OK status, a bad answer or none within
 `REQUEST_TIMEOUT_MS` (20 s) rejects.
 `useWalkingDistances({ caches, settings, locallyFound, maxWalkMinutes, enabled, paused })` loads the
-stored distances, then while `enabled` and not `paused` (a walk is on) asks for `routingBatches(...)[0]`,
+stored distances, then while `enabled` and not `paused` (a walk or Clear all data is on) asks for `routingBatches(...)[0]`,
 one request at a time and at least a second apart, at most `MAX_REQUESTS`
 (60) per page load, merges each answer and stores it under a key of its own
 (`addWalkingDistances`), and
@@ -670,7 +670,9 @@ asked for and used all the same, and `unsaved` instead of `done` says at the
 end that nothing was kept.
 `clear()` cancels the stored-distance read and the request in flight, drops
 its answer and forgets every distance in memory; the Shell calls it before
-`clearData`, so no answer routed before Clear all data is stored again.
+`clearData` and passes `paused` until that is done, so no answer routed before
+Clear all data is stored again and nothing is asked for while the store
+empties.
 
 A walk hides the trails, so the Shell passes `useTrails` and
 `useWalkingDistances` the found and ignored codes as they were when it began

@@ -44,6 +44,34 @@ const watchPosition = vi.fn(() => 1);
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
+/** The routing server's answer to a table request: every pair 200 m apart. */
+function answerTable(url: string): Promise<Response> {
+  const caches = url.split('/').at(-1)!.split(';');
+  return Promise.resolve(
+    Response.json({
+      code: 'Ok',
+      distances: caches.map(() => caches.map(() => 200)),
+      sources: caches.map(() => ({ distance: 0 })),
+    }),
+  );
+}
+
+/** Moves the clock on, so that a further routing request may go at once. */
+function letASecondPass() {
+  const now = performance.now.bind(performance);
+  vi.spyOn(performance, 'now').mockImplementation(() => now() + 1000);
+}
+
+function clearEverything() {
+  fireEvent.click(button('Your data'));
+  fireEvent.click(button('Clear all data'));
+  fireEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', {
+      name: 'Clear data',
+    }),
+  );
+}
+
 beforeEach(() => {
   shared.files = [];
   window.history.replaceState(null, '', '/');
@@ -57,6 +85,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('App', () => {
@@ -241,6 +270,40 @@ describe('App', () => {
     expect(await screen.findByTestId('empty-state')).toBeInTheDocument();
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(await loadWalkingDistances()).toEqual(new Map());
+  });
+
+  it('asks for no route while Clear all data empties the store, so no answer is stored after it', async () => {
+    const router = vi.fn(answerTable);
+    vi.stubGlobal('fetch', router);
+    storeValue('caches', CACHES);
+    storeValue('preferences', { walkingRoutes: true });
+    renderApp();
+    await screen.findByText('Distances follow real footpaths.');
+    letASecondPass();
+    let emptied = () => {};
+    memoryIdb.clearAnswersAfter = new Promise((resolve) => (emptied = resolve));
+
+    clearEverything();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(router).toHaveBeenCalledTimes(1);
+    emptied();
+    expect(await screen.findByTestId('empty-state')).toBeInTheDocument();
+    expect(await loadWalkingDistances()).toEqual(new Map());
+  });
+
+  it('checks the walking routes again when nothing could be cleared', async () => {
+    const router = vi.fn(answerTable);
+    vi.stubGlobal('fetch', router);
+    storeValue('caches', CACHES);
+    storeValue('preferences', { walkingRoutes: true });
+    renderApp();
+    await screen.findByText('Distances follow real footpaths.');
+    letASecondPass();
+    memoryIdb.refuseWrites = true;
+
+    clearEverything();
+    await waitFor(() => expect(router).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId('trail-card')).toBeInTheDocument();
   });
 
   it('merges a further import from the data panel, and clears everything after asking', async () => {

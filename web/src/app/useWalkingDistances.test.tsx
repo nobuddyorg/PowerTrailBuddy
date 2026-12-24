@@ -371,6 +371,20 @@ describe('useWalkingDistances', () => {
     expect(result.current.check).toEqual({ status: 'done' });
   });
 
+  it('drops a request sent after a clear when turned off, as the one before it', async () => {
+    vi.useFakeTimers(FAKE_CLOCK);
+    router.fetch.mockImplementation(() => new Promise(() => {}));
+    const { result, rerender } = renderRoutes();
+    await elapse(500);
+    act(() => result.current.clear());
+    await elapse(1500);
+    expect(router.fetch).toHaveBeenCalledTimes(2);
+    expect(router.fetch.mock.calls[1][1].aborted).toBe(false);
+
+    rerender({ enabled: false, caches: CACHES });
+    expect(router.fetch.mock.calls[1][1].aborted).toBe(true);
+  });
+
   it('drops stored pairs that a clear overtakes on their way in', async () => {
     storeValue('path-walking-distances', new Map(answerFor(CACHES)));
     const { result } = renderRoutes();

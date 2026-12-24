@@ -45,7 +45,7 @@ interface RouteInput {
   maxWalkMinutes: number;
   /** The user opted in to sending trail caches' coordinates to the routing server. */
   enabled: boolean;
-  /** Plans and asks for nothing, as while a walk hides the trails; what is known, or on its way, is still kept. */
+  /** Plans and asks for nothing, as while a walk hides the trails or the store is cleared; what is known, or on its way, is still kept. */
   paused: boolean;
 }
 
@@ -143,10 +143,10 @@ export function useWalkingDistances({
   // A request already sent is answered even if the input moves on; only turning routes off or leaving drops it.
   useEffect(() => {
     if (!enabled) return;
-    const controller = new AbortController();
-    sent.current = controller;
+    sent.current = new AbortController();
     return () => {
-      controller.abort();
+      // The one in use by now: a clear has put another in place.
+      sent.current.abort();
       setInFlight(false);
     };
   }, [enabled]);
