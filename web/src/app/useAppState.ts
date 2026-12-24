@@ -164,7 +164,7 @@ export function useAppState() {
     [],
   );
 
-  /** Whether the import was stored, and not only shown. */
+  /** Whether caches were read and stored, and not only shown. */
   const importSelected = useCallback(
     async (files: readonly File[]): Promise<boolean> => {
       if (files.length === 0) return false;
@@ -180,6 +180,7 @@ export function useAppState() {
           reportUnsaved();
           return mergeCaches(dataRef.current.caches, result);
         });
+        stored &&= result.caches.length > 0;
         const importInfo: ImportInfo = {
           at: new Date().toISOString(),
           cacheCount: result.caches.length,

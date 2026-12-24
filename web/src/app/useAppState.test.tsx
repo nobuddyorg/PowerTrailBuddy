@@ -364,6 +364,8 @@ describe('asking the browser to keep the data', () => {
     const persist = stubPersist();
     const { result } = await renderReady();
     await act(() => result.current.importFiles([]));
+    await act(() => result.current.importFiles([new File(['x'], 'photo.jpg')]));
+    expect(result.current.lastImport?.files[0].error).toBe('unsupported');
     importer.fail = true;
     await act(() => result.current.importFiles([pqFile(CACHES)]));
     importer.fail = false;

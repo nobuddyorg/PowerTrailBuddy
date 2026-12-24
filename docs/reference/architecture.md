@@ -717,8 +717,8 @@ never read: `useWalkingDistances` drops it at every start
 again. A new stored value is added to this table in the same change.
 
 All of it is best-effort storage, which a browser short of space may delete
-for the whole origin at once. After an import that was stored (from files or
-an accepted share, not the sample) the app asks the browser to keep it
+for the whole origin at once. After an import whose caches were stored (from files
+or an accepted share, not the sample) the app asks the browser to keep it
 (`requestPersistentStorage()` in `data/browserStorage.ts`,
 `navigator.storage.persist()`). Chrome and Safari decide by themselves,
 Firefox asks the user; the import never waits for the answer, and a refusal
