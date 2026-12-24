@@ -488,13 +488,13 @@ code list or preference in the wrong shape (an older build's included) is
 dropped rather than breaking the app; a refused write rejects, and the app
 shows a notice.
 
-### `data/walkingRoutes.ts` and `useWalkingDistances.ts`
+### `data/walkingRoutes.ts`, `useWalkingDistances.ts` and `useHeldDuringWalk.ts`
 
 `fetchWalkingDistances(caches, signal)` fetches `tableUrl(caches)` and
 returns `parseTable`'s entries; a non-OK status, a bad answer or none within
 `REQUEST_TIMEOUT_MS` (20 s) rejects.
-`useWalkingDistances({ caches, settings, locallyFound, maxWalkMinutes, enabled })` loads the
-stored distances, then while `enabled` asks for `routingBatches(...)[0]`,
+`useWalkingDistances({ caches, settings, locallyFound, maxWalkMinutes, enabled, paused })` loads the
+stored distances, then while `enabled` and not `paused` (a walk is on) asks for `routingBatches(...)[0]`,
 one request at a time and at least a second apart, at most `MAX_REQUESTS`
 (60) per page load, merges each answer and stores it under a key of its own
 (`addWalkingDistances`), and
@@ -517,6 +517,13 @@ end that nothing was kept.
 `clear()` cancels the stored-distance read and the request in flight, drops
 its answer and forgets every distance in memory; the Shell calls it before
 `clearData`, so no answer routed before Clear all data is stored again.
+
+A walk hides the trails, so the Shell passes `useTrails` and
+`useWalkingDistances` the found and ignored codes as they were when it began
+(`useHeldDuringWalk(value, walkKey)`, keyed by the walk's `startedAt`): a find
+starts no search and no planning, and one of each catches up at the walk's
+end. While paused, routed distances stay available, an answer on its way is
+still kept, and `check` is `off`.
 
 ### `data/sharedFiles.ts`
 

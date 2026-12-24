@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { maxWalkMinutes, type TimeBudget } from '../../lib/ui-logic/trailSort';
 import { useAppState, type AppState } from '../../useAppState';
 import { useGeolocation } from '../../useGeolocation';
+import { useHeldDuringWalk } from '../../useHeldDuringWalk';
 import { useInstallPrompt } from '../../useInstallPrompt';
 import { useTrails } from '../../useTrails';
 import { useWalkingDistances } from '../../useWalkingDistances';
@@ -52,6 +53,9 @@ function Shell() {
     () => new Set([...app.locallyFound, ...app.ignored]),
     [app.locallyFound, app.ignored],
   );
+  const walking = app.walk !== undefined;
+  // A find on a walk changes no trail on screen: searching them all again for it would only block the walk.
+  const heldExcluded = useHeldDuringWalk(excluded, app.walk?.startedAt ?? '');
   const {
     walkingDistances,
     check,
@@ -59,18 +63,18 @@ function Shell() {
   } = useWalkingDistances({
     caches: app.caches,
     settings: app.settings,
-    locallyFound: excluded,
+    locallyFound: heldExcluded,
     maxWalkMinutes: maxWalkMinutes(timeBudget),
     enabled: app.preferences.walkingRoutes,
+    paused: walking,
   });
   const { trails, pending } = useTrails({
     caches: app.caches,
     settings: app.settings,
-    locallyFound: excluded,
+    locallyFound: heldExcluded,
     walkingDistances,
     maxWalkMinutes: maxWalkMinutes(timeBudget),
   });
-  const walking = app.walk !== undefined;
 
   // A walk, started here or resumed after a reload, needs the position.
   useEffect(() => {

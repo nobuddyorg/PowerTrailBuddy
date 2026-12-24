@@ -62,17 +62,31 @@ async function elapse(milliseconds: number) {
   }
 }
 
+/** The status of every render, the ones too short to see included. */
+const rendered: string[] = [];
+
+interface RouteProps {
+  enabled: boolean;
+  caches: readonly Geocache[];
+  paused?: boolean;
+}
+
 function renderRoutes(enabled = true, caches: readonly Geocache[] = CACHES) {
+  const initialProps: RouteProps = { enabled, caches };
   return renderHook(
-    (props: { enabled: boolean; caches: readonly Geocache[] }) =>
-      useWalkingDistances({
+    (props: RouteProps) => {
+      const routes = useWalkingDistances({
         caches: props.caches,
         settings: SETTINGS,
         locallyFound: nothingFound,
         maxWalkMinutes: Infinity,
         enabled: props.enabled,
-      }),
-    { initialProps: { enabled, caches } },
+        paused: props.paused ?? false,
+      });
+      rendered.push(routes.check.status);
+      return routes;
+    },
+    { initialProps },
   );
 }
 
@@ -367,6 +381,66 @@ describe('useWalkingDistances', () => {
     expect(router.fetch).toHaveBeenCalledTimes(1);
     expect(result.current.walkingDistances).toEqual(
       new Map(answerFor(router.fetch.mock.calls[0][0])),
+    );
+  });
+});
+
+describe('useWalkingDistances while paused', () => {
+  const inFlight = () => {
+    let answer = () => {};
+    router.fetch.mockImplementationOnce(
+      (caches) =>
+        new Promise((resolve) => {
+          answer = () => resolve(answerFor(caches));
+        }),
+    );
+    return { answer: () => act(async () => answer()) };
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers(FAKE_CLOCK);
+  });
+
+  it('asks for nothing, whatever changes, and goes on after it, never "done" before', async () => {
+    const { result, rerender } = renderRoutes();
+    await elapse(500);
+    expect(router.fetch).toHaveBeenCalledTimes(1);
+    expect(result.current.check).toEqual({ status: 'done' });
+
+    rerender({ enabled: true, caches: TWO_REQUESTS, paused: true });
+    await elapse(3000);
+    expect(router.fetch).toHaveBeenCalledTimes(1);
+    expect(result.current.walkingDistances.size).toBe(6);
+    expect(result.current.check).toEqual({ status: 'off' });
+
+    router.fetch.mockImplementation(() => new Promise(() => {}));
+    rendered.length = 0;
+    rerender({ enabled: true, caches: TWO_REQUESTS });
+    await elapse(200);
+    expect(new Set(rendered)).toEqual(new Set(['off', 'checking']));
+    expect(router.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends nothing that was only waiting for its second', async () => {
+    const { rerender } = renderRoutes(true, TWO_REQUESTS);
+    await elapse(500);
+    expect(router.fetch).toHaveBeenCalledTimes(1);
+    rerender({ enabled: true, caches: TWO_REQUESTS, paused: true });
+    await elapse(3000);
+    expect(router.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an answer that was on its way', async () => {
+    const request = inFlight();
+    const { result, rerender } = renderRoutes();
+    await elapse(500);
+    rerender({ enabled: true, caches: CACHES, paused: true });
+    await request.answer();
+
+    expect(router.fetch.mock.calls[0][1].aborted).toBe(false);
+    expect(result.current.walkingDistances.size).toBe(6);
+    expect(await loadWalkingDistances()).toEqual(
+      result.current.walkingDistances,
     );
   });
 });

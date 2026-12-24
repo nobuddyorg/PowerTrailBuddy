@@ -45,6 +45,8 @@ interface RouteInput {
   maxWalkMinutes: number;
   /** The user opted in to sending trail caches' coordinates to the routing server. */
   enabled: boolean;
+  /** Plans and asks for nothing, as while a walk hides the trails; what is known, or on its way, is still kept. */
+  paused: boolean;
 }
 
 interface PlanInput extends RouteInput {
@@ -58,6 +60,7 @@ const NO_PLAN_INPUT: PlanInput = {
   locallyFound: new Set(),
   maxWalkMinutes: Infinity,
   enabled: false,
+  paused: false,
   distances: NO_WALKING_DISTANCES,
 };
 
@@ -68,6 +71,7 @@ export function useWalkingDistances({
   locallyFound,
   maxWalkMinutes,
   enabled,
+  paused,
 }: RouteInput): {
   walkingDistances: WalkingDistances;
   check: RouteCheck;
@@ -154,14 +158,24 @@ export function useWalkingDistances({
       locallyFound,
       maxWalkMinutes,
       enabled,
+      paused,
       distances,
     }),
-    [caches, settings, locallyFound, maxWalkMinutes, enabled, distances],
+    [
+      caches,
+      settings,
+      locallyFound,
+      maxWalkMinutes,
+      enabled,
+      paused,
+      distances,
+    ],
   );
   const deferred = useDeferredValue(input, NO_PLAN_INPUT);
+  const planning = deferred.enabled && !deferred.paused;
   const batches = useMemo(
     () =>
-      deferred.enabled
+      planning
         ? routingBatches(deferred.caches, {
             settings: deferred.settings,
             locallyFound: deferred.locallyFound,
@@ -169,13 +183,14 @@ export function useWalkingDistances({
             maxWalkMinutes: deferred.maxWalkMinutes,
           })
         : [],
-    [deferred],
+    [deferred, planning],
   );
 
   const next = nextRequest({
     // Until the stored distances are in, the batches are an estimate to show, not requests to send.
     mayRequest:
       enabled &&
+      !paused &&
       loaded &&
       mayRetry(failures) &&
       !inFlight &&
@@ -241,9 +256,9 @@ export function useWalkingDistances({
 
   return {
     walkingDistances: enabled ? distances : NO_WALKING_DISTANCES,
-    // Off until a plan with routes on exists, so turning them on never flashes "done".
+    // Off until a plan with routes on exists, so neither turning them on nor the end of a walk flashes "done".
     check: checkOf({
-      enabled: enabled && deferred.enabled,
+      enabled: enabled && planning,
       failures,
       unsaved,
       remaining: batches.length,

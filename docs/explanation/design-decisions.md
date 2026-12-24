@@ -111,6 +111,11 @@ sends the trail caches' coordinates to a third party:
   that batch. A request once sent is never thrown away for newer input: the
   server has done the work; only turning routes off, leaving the page or
   Clear all data drops it.
+- **Not during a walk.** Every find changes which trails are left, and in a
+  2D area the order with them, so each could start a search that holds up a
+  phone in the hand, and new requests, for a trail list that is not on
+  screen. The trails and the planning keep the marks from the walk's start
+  and catch up once at its end.
 - **What a route changes.** Trail finding still links caches closer than
   `maxGapMeters` in a straight line; a routed gap longer than
   `2 × maxGapMeters × detourFactor` (or unroutable) is a barrier and does not
