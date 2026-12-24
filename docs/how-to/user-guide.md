@@ -168,7 +168,7 @@ puts its coordinates on the clipboard as geocachers write them
 - **Ignore** takes out a cache you do not want to walk to, for good.
 
 Both show a message with **Undo**. **Settings** lists the ignored caches, to
-bring one back, and forgets every cache marked found at once.
+bring one back, and forgets every cache marked found at once, after asking.
 
 A cache on a trail links to it and offers **Start the walk here**, to begin
 the walk at that cache: on a round trip, the one next to your parking or

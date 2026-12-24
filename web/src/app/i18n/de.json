@@ -265,6 +265,11 @@
     "locallyFound": "In der App als gefunden markiert",
     "resetLocallyFound": "{count} als gefunden markierte Caches vergessen",
     "resetLocallyFound_one": "{count} als gefunden markierten Cache vergessen",
+    "forget": {
+      "title": "Gefundene Caches vergessen?",
+      "message": "Alle Caches, die du hier als gefunden markiert oder auf einer Tour geloggt hast, kommen in deine Trails zurück, sofern deine Pocket Query sie nicht als gefunden führt. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Vergessen"
+    },
     "ignored": "Ignorierte Caches ({count})",
     "ignored_one": "Ignorierter Cache ({count})",
     "noneIgnored": "Du ignorierst keinen Cache.",

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
@@ -131,12 +131,27 @@ describe('SettingsDialog', () => {
     expect(field('Largest gap between caches (m)')).toHaveValue('300');
   });
 
-  it('forgets the caches marked found, unless there are none', () => {
-    const { onResetLocallyFound } = renderDialog();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Forget 2 caches marked found' }),
+  it('forgets the caches marked found once confirmed, and keeps them on Cancel', () => {
+    const { onResetLocallyFound, onApply } = renderDialog();
+    const forget = screen.getByRole('button', {
+      name: 'Forget 2 caches marked found',
+    });
+    const confirmation = () => screen.queryByRole('alertdialog');
+    fireEvent.click(forget);
+    expect(confirmation()).toHaveAccessibleName(
+      'Forget the caches marked found?',
     );
+    fireEvent.click(
+      within(confirmation()!).getByRole('button', { name: 'Cancel' }),
+    );
+    expect(confirmation()).not.toBeInTheDocument();
+    expect(onResetLocallyFound).not.toHaveBeenCalled();
+
+    fireEvent.click(forget);
+    fireEvent.click(screen.getByRole('button', { name: 'Forget' }));
+    expect(confirmation()).not.toBeInTheDocument();
     expect(onResetLocallyFound).toHaveBeenCalledTimes(1);
+    expect(onApply).not.toHaveBeenCalled();
   });
 
   it('has nothing to forget without found marks', () => {

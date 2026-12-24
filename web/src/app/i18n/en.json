@@ -265,6 +265,11 @@
     "locallyFound": "Marked found in this app",
     "resetLocallyFound": "Forget {count} caches marked found",
     "resetLocallyFound_one": "Forget {count} cache marked found",
+    "forget": {
+      "title": "Forget the caches marked found?",
+      "message": "Every cache you marked found or logged on a walk here comes back into your trails, unless your Pocket Query lists it as found. This cannot be undone.",
+      "confirm": "Forget"
+    },
     "ignored": "Ignored caches ({count})",
     "ignored_one": "Ignored cache ({count})",
     "noneIgnored": "You have not ignored any cache.",
