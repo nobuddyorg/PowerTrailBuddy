@@ -11,10 +11,10 @@ interface WalkSummary {
   (): Locator;
   do: {
     backToTrails(): Promise<void>;
+    doubleTapUndo(): Promise<void>;
     exportFieldNotes(): Promise<Download>;
     writeLogText(text: string): Promise<void>;
     resume(): Promise<void>;
-    undo(): Promise<void>;
   };
   locators: {
     buttons: {
@@ -50,6 +50,7 @@ interface Walk {
       skip: Locator;
       undo: Locator;
     };
+    buttonIcons: Locator;
     close: Locator;
     distance: Locator;
     fix: Locator;
@@ -94,8 +95,8 @@ function initSummary(page: Page, scope: Locator): WalkSummary {
       await locators.buttons.resume.click();
       await expect(scope.getByTestId('walk-target')).toBeVisible();
     },
-    undo: async () => {
-      await locators.buttons.undo.click();
+    doubleTapUndo: async () => {
+      await locators.buttons.undo.dblclick();
       await expect(scope.getByTestId('walk-target')).toBeVisible();
     },
   };
@@ -115,6 +116,9 @@ export function initWalk(page: Page): Walk {
       skip: target.getByTestId('walk-skip'),
       undo: target.getByTestId('walk-undo'),
     },
+    buttonIcons: target
+      .getByTestId(/^walk-(found|dnf|skip|undo)$/)
+      .locator('svg'),
     close: target.getByTestId('walk-close'),
     distance: target.getByTestId('walk-distance'),
     fix: target.getByTestId('walk-fix'),

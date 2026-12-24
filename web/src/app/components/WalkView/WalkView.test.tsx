@@ -189,7 +189,7 @@ describe('guiding to the next cache', () => {
   });
 
   it('keeps a live region for the close message, there before the message is', () => {
-    const { rerenderWith } = renderWalk();
+    const { rerenderWith } = renderWalk({ location: { status: 'waiting' } });
     const [region, ...others] = within(
       screen.getByTestId('walk-target'),
     ).getAllByRole('status');
@@ -276,6 +276,7 @@ describe('logging', () => {
   it('records found, not found and skip for the target', () => {
     fakeTimers();
     const { props } = renderWalk();
+    settle();
     fireEvent.click(button('Found'));
     settle();
     fireEvent.click(button('Not found'));
@@ -291,6 +292,7 @@ describe('logging', () => {
   it('takes a second tap right after the first for a bounce, not for the next cache', () => {
     fakeTimers();
     const { props } = renderWalk();
+    settle();
     for (const name of ['Found', 'Not found', 'Skip']) {
       vi.mocked(props.onRecord).mockClear();
       fireEvent.click(button(name));
@@ -311,6 +313,7 @@ describe('logging', () => {
     const { props } = renderWalk({
       walk: walkWith([['GCWALK1', 'found', '2026-06-01T10:10:00Z']]),
     });
+    settle();
     fireEvent.click(button('Found'));
     fireEvent.click(button('Undo'));
     expect(props.onUndo).toHaveBeenCalledTimes(1);

@@ -1,18 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-
 import { useI18n } from '../../i18n/useI18n';
 import type { WalkOutcome } from '../../lib/walk/walk';
 import { Icon } from '../Icon';
 import { buttonClasses } from '../ui/classes';
-
-/** After an outcome the same button logs the next cache, so a second tap within this is taken for a bounce. */
-const SETTLE_MS = 600;
+import { useSettling } from './useSettling';
 
 // Below the pane's bottom edge by its own padding, so the bar sits flush; not pinned where it would cover a phone held sideways.
 const PINNED_BAR =
   'max-lg:[@media(min-height:30rem)]:sticky -bottom-4 z-10 max-lg:-mx-4 max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:px-4 max-lg:py-2';
+
+// Three to a row: side by side, a German label would squeeze its icon away on a phone.
+const SMALL_BUTTON = 'px-1! max-sm:flex-col max-sm:gap-0.5 max-sm:text-xs';
 
 interface OutcomeButtonsProps {
   canUndo: boolean;
@@ -27,16 +26,11 @@ export function OutcomeButtons({
   onUndo,
 }: OutcomeButtonsProps) {
   const { t } = useI18n();
-  const [settling, setSettling] = useState(false);
-  useEffect(() => {
-    if (!settling) return;
-    const timer = window.setTimeout(() => setSettling(false), SETTLE_MS);
-    return () => window.clearTimeout(timer);
-  }, [settling]);
+  const { settling, settle } = useSettling();
   const record = (outcome: WalkOutcome) => {
     if (settling) return;
     onRecord(outcome);
-    setSettling(true);
+    settle();
   };
   return (
     <div className={`grid grid-cols-3 gap-2 ${PINNED_BAR}`}>
@@ -56,7 +50,7 @@ export function OutcomeButtons({
         onClick={() => record('dnf')}
         aria-disabled={settling}
         data-testid="walk-dnf"
-        className={buttonClasses('secondary', 'px-2!')}
+        className={buttonClasses('secondary', SMALL_BUTTON)}
       >
         <Icon name="dnf" />
         {t('walk.dnf')}
@@ -66,7 +60,7 @@ export function OutcomeButtons({
         onClick={() => record('skipped')}
         aria-disabled={settling}
         data-testid="walk-skip"
-        className={buttonClasses('secondary', 'px-2!')}
+        className={buttonClasses('secondary', SMALL_BUTTON)}
       >
         <Icon name="skip" />
         {t('walk.skip')}
@@ -76,7 +70,7 @@ export function OutcomeButtons({
         onClick={onUndo}
         disabled={!canUndo}
         data-testid="walk-undo"
-        className={buttonClasses('ghost', 'px-2!')}
+        className={buttonClasses('ghost', SMALL_BUTTON)}
       >
         <Icon name="undo" />
         {t('walk.undo')}

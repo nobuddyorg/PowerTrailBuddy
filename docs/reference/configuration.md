@@ -63,7 +63,7 @@ A preference, not a trail setting: `walkingRoutes` in IndexedDB under
 | `NEAR_METERS`       | same                         | 10,000 m                                            | The "Near me" filter: a trail's nearest cache within this                           |
 | `CLOSE_METERS`      | `lib/ui-logic/walkStats.ts`  | 30 m                                                | On a walk, closer than this shows "You're close" and vibrates once                  |
 | `STALE_FIX_MS`      | same                         | 60 s                                                | On a walk, a position at least this old shows its age instead of its accuracy       |
-| `SETTLE_MS`         | `WalkView/OutcomeButtons`    | 600 ms                                              | On a walk, a tap on Found, Not found or Skip this soon after another is ignored     |
+| `SETTLE_MS`         | `WalkView/useSettling.ts`    | 600 ms                                              | How long a double tap's second tap is ignored: starting a walk, logging, its end    |
 | `MAX_RECENT_LOGS`   | `lib/geocache/recentLogs.ts` | 5                                                   | Logs kept per cache                                                                 |
 | `TIME_BUDGETS`      | `lib/ui-logic/trailSort.ts`  | Any, 60, 90, 120, 180, 240 min                      | The trail list's **Time**: walks are split to fit it (`maxWalkMinutes`); not stored |
 | `PICKUP_TYPES`      | `lib/trails/pickups.ts`      | Traditional, Letterbox, EarthCache, Virtual, Webcam | Types offered as caches close by; closer than `maxGapMeters` to the trail           |

@@ -38,57 +38,9 @@ function FixQuality({ location, now }: { location: Located; now: number }) {
   );
 }
 
-/** Distance and direction to the next cache, or why there is none. */
-export function Whereabouts({
-  guide,
-  location,
-  now,
-}: {
-  guide: Guide;
-  location: GeolocationState;
-  now: number;
-}) {
-  const { t, locale } = useI18n();
-  if (guide.status === 'guiding') {
-    return (
-      <div className="flex min-h-32 items-start gap-4">
-        <Compass
-          bearing={guide.bearing}
-          heading={guide.heading}
-          close={guide.close}
-        />
-        <div className="min-w-0 flex-1 space-y-1">
-          <p
-            data-testid="walk-distance"
-            className="text-4xl font-extrabold tabular-nums tracking-tight"
-          >
-            {formatDistance(guide.distanceMeters, locale)}
-          </p>
-          <p className="text-sm font-medium">
-            {t('walk.direction', {
-              direction: directionName(t, compassPoint(guide.bearing)),
-              degrees: Math.round(guide.bearing),
-            })}
-          </p>
-          {/* Always mounted, so screen readers announce what appears in it. */}
-          <div role="status">
-            {guide.close && (
-              <p
-                data-testid="walk-close"
-                className="flex items-center gap-1.5 rounded-lg bg-accent px-2 py-1 text-xs font-bold text-accent-foreground"
-              >
-                <Icon name="sparkle" className="h-4 w-4 shrink-0" />
-                {t('walk.close')}
-              </p>
-            )}
-          </div>
-          {location.status === 'located' && (
-            <FixQuality location={location} now={now} />
-          )}
-        </div>
-      </div>
-    );
-  }
+/** Why there is no distance yet. */
+function MissingPosition({ location }: { location: GeolocationState }) {
+  const { t } = useI18n();
   const blocked = location.status === 'denied';
   const missing = location.status === 'unavailable';
   return (
@@ -100,5 +52,65 @@ export function Whereabouts({
       {missing && t('location.unavailable')}
       {!blocked && !missing && t('location.waiting')}
     </p>
+  );
+}
+
+/** Distance and direction to the next cache, or why there is none. */
+export function Whereabouts({
+  guide,
+  location,
+  now,
+}: {
+  guide: Guide;
+  location: GeolocationState;
+  now: number;
+}) {
+  const { t, locale } = useI18n();
+  const guiding = guide.status === 'guiding' ? guide : undefined;
+  return (
+    <div className={`flex items-start gap-4 ${guiding ? 'min-h-32' : ''}`}>
+      {guiding && (
+        <Compass
+          bearing={guiding.bearing}
+          heading={guiding.heading}
+          close={guiding.close}
+        />
+      )}
+      <div className="min-w-0 flex-1 space-y-1">
+        {guiding ? (
+          <>
+            <p
+              data-testid="walk-distance"
+              className="text-4xl font-extrabold tabular-nums tracking-tight"
+            >
+              {formatDistance(guiding.distanceMeters, locale)}
+            </p>
+            <p className="text-sm font-medium">
+              {t('walk.direction', {
+                direction: directionName(t, compassPoint(guiding.bearing)),
+                degrees: Math.round(guiding.bearing),
+              })}
+            </p>
+          </>
+        ) : (
+          <MissingPosition location={location} />
+        )}
+        {/* Always mounted, before the first position too, so screen readers announce what appears in it. */}
+        <div role="status">
+          {guiding?.close && (
+            <p
+              data-testid="walk-close"
+              className="flex items-center gap-1.5 rounded-lg bg-accent px-2 py-1 text-xs font-bold text-accent-foreground"
+            >
+              <Icon name="sparkle" className="h-4 w-4 shrink-0" />
+              {t('walk.close')}
+            </p>
+          )}
+        </div>
+        {location.status === 'located' && (
+          <FixQuality location={location} now={now} />
+        )}
+      </div>
+    </div>
   );
 }

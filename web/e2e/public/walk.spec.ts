@@ -127,7 +127,8 @@ test.describe('walking a trail', () => {
     }
     await expect(app.walk.summary.locators.title).toHaveText('Walk complete!');
 
-    await app.walk.summary.do.undo();
+    // On a phone Found comes up under the finger: a second tap must not log it again.
+    await app.walk.summary.do.doubleTapUndo();
 
     await expect(app.walk.locators.targetCode).toHaveText(codes.at(-1)!);
     await expect(app.walk.locators.progress).toHaveText('10/11');
@@ -255,6 +256,54 @@ test.describe('walking with a small phone', () => {
 
     for (const part of [heading, distance, ...inView])
       await expect(part).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test.describe('walking with a small phone in German', () => {
+  test.use({ viewport: { width: 360, height: 640 }, locale: 'de-DE' });
+
+  test('leaves room for every icon beside the longer labels', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await placeDevice(context, offset(-200));
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([await pocketQueryZip()]);
+    await app.trails.do.openTrail(0);
+    await app.trail.do.startAtNearestEnd();
+
+    await expect(app.walk.locators.buttons.skip).toHaveText('Überspringen');
+    await expect(app.walk.locators.buttonIcons).toHaveCount(4);
+    for (const icon of await app.walk.locators.buttonIcons.all()) {
+      const { width, height } = (await icon.boundingBox())!;
+      expect(width).toBeCloseTo(height);
+    }
+  });
+});
+
+test.describe('walking with a phone held sideways', () => {
+  test.use({ viewport: { width: 740, height: 360 } });
+
+  test('scrolls a control the keyboard reaches fully into view', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await placeDevice(context, offset(-200));
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([await pocketQueryZip()]);
+    await app.home.do.dismissImportSummary();
+    await app.trails.do.openTrail(0);
+    await app.trail.do.startAtNearestEnd();
+    const { finish, found, skip } = app.walk.locators.buttons;
+
+    for (const control of [found, skip, finish]) {
+      await control.focus();
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
   });
 });
 

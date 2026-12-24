@@ -11,6 +11,7 @@ import { FieldNotesExport } from '../FieldNotesExport';
 import { Icon } from '../Icon';
 import { buttonClasses } from '../ui/classes';
 import { useFocusOnMount } from '../ui/focus';
+import { useSettling } from './useSettling';
 
 interface WalkSummaryProps {
   walk: WalkState;
@@ -39,6 +40,8 @@ export function WalkSummary({
   const { t, locale } = useI18n();
   const titleRef = useRef<HTMLHeadingElement>(null);
   useFocusOnMount(titleRef);
+  // The buttons come up where Found was: a double tap on the last cache must not share, undo or leave the walk.
+  const { settling } = useSettling();
   const entries = visitEntries(walk);
   const counts = {
     found: progress.found,
@@ -96,7 +99,10 @@ export function WalkSummary({
         </div>
       </dl>
       {entries.length > 0 && (
-        <div className="space-y-2 rounded-2xl bg-card p-3 ring-1 ring-border/60">
+        <div
+          inert={settling}
+          className="space-y-2 rounded-2xl bg-card p-3 ring-1 ring-border/60"
+        >
           <FieldNotesExport entries={entries} />
           <p className="text-xs text-muted-foreground">
             {t('summary.notesHelp')}{' '}
@@ -111,7 +117,7 @@ export function WalkSummary({
           </p>
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div inert={settling} className="flex flex-wrap gap-2">
         {'share' in navigator && (
           <button
             type="button"

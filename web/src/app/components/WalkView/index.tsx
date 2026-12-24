@@ -173,7 +173,7 @@ export function WalkView(props: WalkViewProps) {
           onToggleOtherCaches={props.onToggleOtherCaches}
         />
       </div>
-      <div className="min-h-0 flex-1 scroll-pb-36 space-y-4 overflow-y-auto px-4 py-4 lg:w-[28rem] lg:flex-none lg:border-l lg:border-border">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 max-lg:[@media(min-height:30rem)]:scroll-pb-36 lg:w-[28rem] lg:flex-none lg:border-l lg:border-border">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {t('walk.title')}
