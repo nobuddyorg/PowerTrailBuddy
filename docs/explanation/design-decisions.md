@@ -141,7 +141,7 @@ of cells `maxGapMeters` wide — each cache compares only with the 3×3 cells
 around it — so linking is near-linear and 10,000 caches stay fast on a phone,
 where all-pairs would be 50 million distance computations.
 
-## Why an open path, 2-opt, and a greedy split
+## Why an open path, 2-opt, and the best cut along it
 
 A trail is walked once, start to end, so each component is ordered as an
 **open path**: start at an extreme point (an end of the chain), extend by
@@ -162,8 +162,18 @@ tight cluster, an order can come out a little longer than it could be.
 Nearest neighbour compares a cache only with those a sweep from west to east
 meets before they are farther east or west than the nearest so far, which is
 the same answer as all pairs at a fraction of the work, under its own count
-cap. Long chains are then **split greedily** along the order into walks that fit `maxWalkKilometers` including the walk back to the
-start, which is how people actually walk long trails: one section per outing.
+cap.
+
+Long chains are then **cut along the order** into walks that fit
+`maxWalkKilometers` including the walk back to the start, which is how people
+actually walk long trails: one section per outing. Filling each walk to the
+limit from the first cache on is simpler, but leaves a rest too small for a
+trail that a slightly earlier cut would have saved, and cuts wherever the
+limit runs out, not at the longest gap. So the cut is found by a dynamic
+programme, which weighs the cuts in near-linear, counted work: the most
+caches in the fewest walks, then the least walking. Another walk must add more
+than half of `minCaches`: a chain of 26 with room for 25 stays one good walk
+and leaves one cache out, rather than becoming 16 and 10.
 
 ## Why a cap on caches per import, and no Web Worker
 
@@ -189,7 +199,7 @@ back is a long walk past caches already found, and the car is at the start.
 2-opt and stretch swaps over the closed tour, which shorten exactly the walk
 the score counts, then the start moves to just after the shortest leg. A chain
 along a road becomes out along it and back to the car, no longer than before. It
-works on each walk after the greedy split, not on the whole group, so the
+works on each walk after the split, not on the whole group, so the
 round trips still fit `maxWalkKilometers`; the setting adds a limit on the
 way back, and walks that cannot meet it are dropped. It is off by default so
 the open walks people know, starting at one end of a chain, stay as they are.
@@ -199,11 +209,14 @@ the open walks people know, starting at one end of a chain, stay as they are.
 "How much can I do in the 90 minutes I have?" is the question at the
 trailhead. A filter that hides every trail longer than that answers it badly:
 a long chain, the best one around, disappears instead of offering a piece of
-itself. So the time is a second limit on the greedy split, beside
+itself. So the time is a second limit on the cut, beside
 `maxWalkKilometers`: each walk, its way back included, must also fit the
-time, by the same estimate the trail shows. It is a choice in the trail list,
-not a trail setting, because it changes with every outing: it is kept for the
-visit only and not stored. A walk already started does not depend on it.
+time, by the same estimate the trail shows. An hour often holds no walk of
+`minCaches`, though the chain clearly is a power trail; only then may its
+pieces hold half as many, so that a short outing still gets an offer, while
+wherever a full walk fits nothing smaller crowds the list. The time is a
+choice in the trail list, not a trail setting, because it changes with every
+outing: it is kept for the visit only and not stored. A walk already started does not depend on it.
 It replaces the earlier fixed "≤ 2 h" filter, which it covers.
 
 ## Why caches close by are only some types, out and back

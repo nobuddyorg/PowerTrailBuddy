@@ -16,7 +16,7 @@ dialog refuses values outside the same ranges before Apply.
 | `maxDifficulty`     | `2`               | 1–5 (0.5)         | Highest difficulty rating a trail cache may have                                                                             |
 | `maxTerrain`        | `2`               | 1–5 (0.5)         | Highest terrain rating a trail cache may have                                                                                |
 | `maxGapMeters`      | `300`             | 10–2000 (1)       | Two caches closer than this, straight line, are linked into one group                                                        |
-| `minCaches`         | `10`              | 2–1000 (1)        | Groups and walks with fewer caches are not trails                                                                            |
+| `minCaches`         | `10`              | 2–1000 (1)        | Groups and walks with fewer caches are not trails; half as many are enough where the time chosen allows no other walk        |
 | `maxWalkKilometers` | `10`              | 1–100             | Longer chains are split into several walks no longer than this (walking distance, return included)                           |
 | `loopsOnly`         | `false`           | on or off         | Round trips only: each walk is reordered to end next to its start, and kept only if its way back is within `maxReturnMeters` |
 | `maxReturnMeters`   | `500`             | 10–10000 (1)      | With `loopsOnly`, the longest walking distance from a walk's last cache back to its first                                    |
@@ -51,6 +51,7 @@ A preference, not a trail setting: `walkingRoutes` in IndexedDB under
 | `NEAR_COUNT`          | `lib/trails/orderPath.ts`        | 8                                  | Each 2-opt move and, once any leg is routed, each ordering step looks at a cache's this many plane-nearest caches |
 | `SWAPS_PER_POINT`     | `lib/trails/improveTour.ts`      | 2                                  | Swaps of neighbouring stretches tried from each cache while ordering                                              |
 | `LONGEST_STRETCH`     | same                             | 15                                 | The most caches in a stretch a swap moves                                                                         |
+| `CUTS_COMPARED`       | `lib/trails/splitWalks.ts`       | 25                                 | From each cache, the longest walk that fits and those up to this many caches shorter are compared as cuts         |
 | `BATCH_SIZE`          | `lib/routing/planRouting.ts`     | 50 caches                          | Caches per routing request; one request answers every pair among them                                             |
 | `BATCH_OVERLAP`       | same                             | 10 caches                          | Caches each window along a trail shares with the next                                                             |
 | `REQUEST_INTERVAL_MS` | `lib/routing/requestPolicy.ts`   | 1,000 ms                           | At least this long between two requests (FOSSGIS's policy)                                                        |

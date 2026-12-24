@@ -78,10 +78,12 @@ test.describe('the trail list', () => {
     await expect(trails.locators.cards).toHaveCount(2);
     await expect(trails.card(1).locators.summary).toContainText('10 caches');
 
-    // In an hour no walk of it holds the 10 caches a trail needs; the quick trail's 56 minutes still fit.
+    // In an hour no walk of it holds the 10 caches a trail needs, so it is offered in two pieces; the quick trail's 56 minutes still fit.
     await trails.do.chooseTime(60);
-    await expect(trails.locators.cards).toHaveCount(1);
+    await expect(trails.locators.cards).toHaveCount(3);
     await expect(trails.card(0).locators.summary).toContainText('11 caches');
+    await expect(trails.card(1).locators.summary).toContainText('7 caches');
+    await expect(trails.card(2).locators.summary).toContainText('7 caches');
 
     await trails.do.chooseTime('any');
     await expect(trails.card(1).locators.summary).toContainText('14 caches');

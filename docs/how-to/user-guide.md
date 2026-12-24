@@ -107,10 +107,11 @@ would end after sunset, or starts in the dark.
 
 - **Time**: how long you have, from 1 to 4 hours. Longer chains are then cut
   into walks that fit, the walk back included, so a long trail still offers
-  a piece you can do; a walk with fewer caches than the
-  [fewest caches per trail](#change-the-trail-settings) is left out, and the
-  list says when none fits. **Any** shows the trails as the settings make
-  them. The choice lasts until the app is closed.
+  a piece you can do. A walk with fewer caches than the
+  [fewest caches per trail](#change-the-trail-settings) is left out, unless
+  the time is too short for any other walk of that trail: then pieces with at
+  least half as many caches are offered. The list says when none fits.
+  **Any** shows the trails as the settings make them. The choice lasts until the app is closed.
 - **Sort** by best rate, most caches, nearest to you or shortest.
 - **Filter** to walks of at most 5 km, or within 10 km of you.
 - **Find a cache** by code or name with the search box.

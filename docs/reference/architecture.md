@@ -292,13 +292,19 @@ routing planner.
    longer by its legs than the plane order; an unroutable (Infinity) leg counts
    as 1,000,000 km, so it is left out wherever that is possible. Both caps
    apply as before.
-4. **Split** the ordered path greedily into walks whose legs plus way back
-   stay at or below `maxWalkKilometers` and whose time (`walkMinutes` in
-   `scoreTrail.ts`, the same as `durationMinutes`) stays at or below
-   `maxWalkMinutes` (`splitWalks(ordered, { fits, legMeters })`, `fits`
-   given the walk's metres and cache count); walks with fewer than `minCaches`
-   caches are dropped. This also drops the components smaller than `minCaches`:
-   a small group can only split into small walks.
+4. **Split** the ordered path of each component of at least `minCaches` into
+   walks whose legs plus way back stay at or below `maxWalkKilometers` and
+   whose time (`walkMinutes` in `scoreTrail.ts`, the same as
+   `durationMinutes`) stays at or below `maxWalkMinutes`
+   (`splitWalks(ordered, { fits, legMeters, minCaches })`, `fits` given the
+   walk's metres and cache count). A dynamic programme from the last cache back
+   finds the best cut: the highest score, 2 for each cache walked less
+   `minCaches` for each walk, then the fewest whole metres, then the longest
+   walk first. From each cache it compares the longest walk that fits with
+   those up to 25 caches shorter (`CUTS_COMPARED`). Caches in no walk of at
+   least `minCaches` are left out. Only where `maxWalkMinutes` is set and a
+   component gives no walk at all is it split again with half of `minCaches`,
+   rounded up, at least 2.
    With `loopsOnly` (`roundTrips.ts`), each walk is then closed into a round
    trip: the closed tour improved from the walk's order (`shortenLoop` in
    `orderPath.ts`, as in step 3; the first cache stays put, the same work cap,

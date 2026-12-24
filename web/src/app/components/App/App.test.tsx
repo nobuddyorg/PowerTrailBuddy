@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { fileOf, gpxOf } from '../../lib/geocache/gpx.test-support';
+import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
 import { startWalk } from '../../lib/walk/walk';
 import {
   memoryIdb,
@@ -291,7 +292,7 @@ describe('App', () => {
     expect(await screen.findByTestId('trail-card')).toBeInTheDocument();
   });
 
-  it('cuts the trails to the time the user has, and offers more time when none fits', async () => {
+  it('cuts the trails to the time the user has, into smaller pieces where the time is short', async () => {
     storeValue('caches', CACHES);
     renderApp();
     expect(await screen.findByTestId('trail-card')).toHaveTextContent(
@@ -305,14 +306,33 @@ describe('App', () => {
       expect(screen.getByTestId('trail-card')).toHaveTextContent('10 caches'),
     );
 
+    // At most 7 fit in an hour, too few for a trail of its own, but enough for a piece of one.
     fireEvent.change(time(), { target: { value: '60' } });
-    expect(
-      await screen.findByText(/No power trail fits into this time/),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByTestId('trail-card')
+          .map((card) => /(\d+) caches/.exec(card.textContent)?.[1]),
+      ).toEqual(['6', '6']),
+    );
+
     fireEvent.change(time(), { target: { value: 'any' } });
     await waitFor(() =>
       expect(screen.getByTestId('trail-card')).toHaveTextContent('12 caches'),
     );
+  });
+
+  it('offers more time when no trail fits the time the user has', async () => {
+    storeValue('caches', CACHES);
+    storeValue('settings', { ...DEFAULT_TRAIL_SETTINGS, minutesPerCache: 20 });
+    renderApp();
+    await screen.findByTestId('trail-card');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Time' }), {
+      target: { value: '60' },
+    });
+    expect(
+      await screen.findByText(/No power trail fits into this time/),
+    ).toBeInTheDocument();
   });
 
   it('starts a walk from a trail', async () => {

@@ -65,6 +65,11 @@ export function orderedGroups(
   return { groups, legMeters };
 }
 
+/** How few caches a piece of a trail may hold where the time allows no walk of minCaches: half as many, but never one alone. */
+function fewestInShortTime(minCaches: number): number {
+  return Math.max(2, Math.ceil(minCaches / 2));
+}
+
 function walksOf(
   groups: readonly Geocache[][],
   {
@@ -79,9 +84,20 @@ function walksOf(
       walkMeters <= settings.maxWalkKilometers * 1000 &&
       walkMinutes({ walkMeters, cacheCount }, settings) <= maxWalkMinutes,
     legMeters,
+    minCaches: settings.minCaches,
+  };
+  const walksIn = (group: readonly Geocache[]) => {
+    const walks = splitWalks(group, limits);
+    if (walks.length > 0 || maxWalkMinutes === Infinity) return walks;
+    return splitWalks(group, {
+      ...limits,
+      minCaches: fewestInShortTime(settings.minCaches),
+    });
   };
   // A round trip is never longer than the walk it closes, so it still fits.
-  const walks = groups.flatMap((group) => splitWalks(group, limits));
+  const walks = groups
+    .filter((group) => group.length >= settings.minCaches)
+    .flatMap(walksIn);
   if (!settings.loopsOnly) return walks;
   return roundTrips(walks, {
     maxReturnMeters: settings.maxReturnMeters,
@@ -102,11 +118,7 @@ export function findTrails(
   } = input;
   const { groups, legMeters } = orderedGroups(caches, input);
   const { ordering } = legsOf(walkingDistances, settings.detourFactor);
-  return (
-    walksOf(groups, { settings, maxWalkMinutes, legMeters, ordering })
-      // A group below minCaches only splits into walks below it, so this one check drops both.
-      .filter((walk) => walk.length >= settings.minCaches)
-      .map((walk) => scoreTrail(walk, { settings, legMeters }))
-      .sort(compareTrails)
-  );
+  return walksOf(groups, { settings, maxWalkMinutes, legMeters, ordering })
+    .map((walk) => scoreTrail(walk, { settings, legMeters }))
+    .sort(compareTrails);
 }

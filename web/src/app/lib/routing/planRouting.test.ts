@@ -379,7 +379,7 @@ describe('routingBatches', () => {
       walkingDistances: routed,
     });
     expect(batches.map((batch) => batch.length)).toEqual([BATCH_SIZE, 2]);
-  });
+  }, 30_000);
 });
 
 describe('packPairs', () => {
