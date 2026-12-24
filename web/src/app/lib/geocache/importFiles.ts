@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 
+import { listsMoreEntriesThan } from './archiveDirectory';
 import { decodeXml } from './decodeXml';
 import { sourcesOf } from './mergeCaches';
 import { withParking, type ParkingArea } from './parking';
@@ -181,10 +182,14 @@ async function archiveOf(bytes: Uint8Array): Promise<JSZip> {
   }
 }
 
-/** Every GPX entry of an archive, refusing one whose directory promises too much before inflating anything. */
+/** Every GPX entry of an archive, refusing one whose directory promises too much before inflating anything, and too many entries before JSZip reads each. */
 async function contentOfArchive(bytes: Uint8Array): Promise<GpxContent> {
+  if (listsMoreEntriesThan(MAX_ARCHIVE_ENTRIES, bytes)) {
+    throw new ImportFailure('too-large');
+  }
   const archive = await archiveOf(bytes);
   const entries = Object.values(archive.files) as unknown as ArchiveEntry[];
+  // A Zip64 directory is only counted here.
   if (entries.length > MAX_ARCHIVE_ENTRIES)
     throw new ImportFailure('too-large');
   const gpxEntries = entries.filter(isGpxEntry);
