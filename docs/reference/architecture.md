@@ -569,9 +569,10 @@ so `next dev` never pins its changing chunks.
   sibling apps on `github.io` own too; a hashed URL is the same file in
   either build's cache. A miss is fetched and kept in the current build's
   cache. Network-first waits `NETWORK_TIMEOUT_MS` (3 s) for an answer;
-  offline, or past that on a weak signal, the request is answered by the
+  offline, past that on a weak signal, or when the host answers `429` or a
+  `5xx` (an outage, not an answer), the request is answered by the
   kept page whatever its query, so the share target's `?shared=1` landing
-  opens too. With nothing kept it waits for the network after all. Its
+  opens too. With nothing kept it answers as the network does after all. Its
   answers are never stored: after a deploy the network's page is the next
   build's, whose chunks this build's cache lacks, so the build's own install
   is the only writer of the kept shell.

@@ -108,7 +108,7 @@ describe('networkFirst', () => {
     expect(fake.urls(SHELL_CACHE)).toEqual([]);
   });
 
-  it('passes a failed response on', async () => {
+  it('passes a failed response on, still readable, when nothing is kept', async () => {
     installCaches();
     vi.stubGlobal(
       'fetch',
@@ -116,7 +116,52 @@ describe('networkFirst', () => {
     );
     const { worker } = loadWorker();
 
-    expect((await worker.networkFirst(new Request(page))).status).toBe(500);
+    const response = await worker.networkFirst(new Request(page));
+
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe('error');
+  });
+
+  // An outage or rate limit at the host must not cost the user an app that is on the device.
+  it.each([
+    [429, 'kept'],
+    [500, 'kept'],
+    [503, 'kept'],
+    [404, 'from the host'],
+    [499, 'from the host'],
+  ])(
+    'answers a page the host returns %i for with the one %s',
+    async (status, expected) => {
+      const fake = installCaches();
+      await (
+        await fake.storage.open(SHELL_CACHE)
+      ).put(page, new Response('kept'));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('from the host', { status })),
+      );
+      const { worker } = loadWorker();
+
+      const response = await worker.networkFirst(new Request(page));
+
+      expect(await response.text()).toBe(expected);
+    },
+  );
+
+  // What a hotspot's login page looks like to the worker: only the browser can follow the redirect.
+  it('passes a redirect it cannot read on', async () => {
+    const fake = installCaches();
+    await (
+      await fake.storage.open(SHELL_CACHE)
+    ).put(page, new Response('kept'));
+    const redirect = Response.error();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => redirect),
+    );
+    const { worker } = loadWorker();
+
+    expect(await worker.networkFirst(new Request(page))).toBe(redirect);
   });
 
   it('opens the last shell it kept when offline', async () => {

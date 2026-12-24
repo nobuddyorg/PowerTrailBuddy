@@ -273,7 +273,9 @@ three-second limit: on one bar of signal a request neither answers nor
 fails for tens of seconds, and the walk the app exists for starts exactly
 there. The network's answer is never stored: after a deploy it is the next
 build's page, whose chunks the old build's cache lacks, and an offline start
-from it would never hydrate. A build's own install is the only writer of its
+from it would never hydrate. A `429` or `5xx` from the host counts as no
+answer too: the whole app is on the device, so an outage at the host need not
+be one for the walker. A build's own install is the only writer of its
 shell cache, and that install already holds the page.
 
 A new worker still takes over at once (`skipWaiting`), since Pages serves only

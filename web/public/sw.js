@@ -208,18 +208,25 @@ function settlesWithin(promise, timeoutMs) {
   });
 }
 
+// The host in trouble rather than an answer; a 404, or a redirect to a hotspot's login page (status 0), is one.
+function isServerFailure(response) {
+  return response.status === 429 || response.status >= 500;
+}
+
 // Never writes the answer: after a deploy it is the next build's page, whose chunks this build's cache lacks.
 async function networkFirst(request, timeoutMs = NETWORK_TIMEOUT_MS) {
   const cache = await caches.open(CACHE_NAME);
   const network = fetch(request);
   try {
-    return await settlesWithin(network, timeoutMs);
+    const response = await settlesWithin(network, timeoutMs);
+    if (!isServerFailure(response)) return response;
   } catch {
-    // Offline or too slow: the last shell this build served; the page under any query, as after a share's `?shared=1`.
-    const cached = await cache.match(request, { ignoreSearch: true });
-    // Nothing kept: wait for the network after all, and fail as it does.
-    return cached ?? network;
+    // Offline or too slow: answered from the kept shell below, like a failing host.
   }
+  // The last shell this build served; the page under any query, as after a share's `?shared=1`.
+  const cached = await cache.match(request, { ignoreSearch: true });
+  // Nothing kept: wait for the network after all, and answer or fail as it does.
+  return cached ?? network;
 }
 
 function isFreshTile(response, now) {
