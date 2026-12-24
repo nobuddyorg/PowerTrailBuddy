@@ -68,12 +68,12 @@ function retryDelay(failures: number): number {
 
 /** The wait a Retry-After header asks for, in seconds or until a date; 0 without one that can be read. */
 export function retryAfterMs(header: string | null, now: number): number {
-  if (header === null) return 0;
+  // No header reads as 0 seconds.
   const seconds = Number(header);
   const wait = Number.isNaN(seconds)
-    ? Date.parse(header) - now
+    ? Date.parse(String(header)) - now
     : seconds * 1000;
-  return wait > 0 ? Math.min(wait, MAX_SERVER_WAIT_MS) : 0;
+  return Math.max(0, Math.min(wait || 0, MAX_SERVER_WAIT_MS));
 }
 
 /** An answer of the routing server that is no table, with the wait it asked for. */
