@@ -57,6 +57,11 @@ describe('findTrails at the largest import accepted', () => {
     }),
   );
 
+  it('spreads them all over different places', () => {
+    const places = dense.map((cache) => `${cache.latitude},${cache.longitude}`);
+    expect(new Set(places).size).toBe(MAX_IMPORT_CACHES);
+  });
+
   it.each([
     // Measured 0.8 s in Node, 4 s under coverage; the bounds catch all-pairs work returning, not jitter.
     { trails: 'open walks', loopsOnly: false },
