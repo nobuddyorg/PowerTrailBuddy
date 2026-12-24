@@ -84,6 +84,7 @@ describe('parseGpx: exporter variants', () => {
         caches: [EXPECTED_BENCH],
         skippedWaypoints: 0,
         parkingAreas: [],
+        writtenAt: Number.NaN,
       });
     });
   }
@@ -246,6 +247,7 @@ describe('parseGpx: skipped waypoints', () => {
       caches: [EXPECTED_BENCH],
       skippedWaypoints: 2,
       parkingAreas: [],
+      writtenAt: Number.NaN,
     });
   });
 
@@ -263,6 +265,7 @@ describe('parseGpx: skipped waypoints', () => {
       caches: [],
       skippedWaypoints: 1,
       parkingAreas: [],
+      writtenAt: Number.NaN,
     });
   });
 
@@ -274,6 +277,7 @@ describe('parseGpx: skipped waypoints', () => {
       caches: [],
       skippedWaypoints: 1,
       parkingAreas: [],
+      writtenAt: Number.NaN,
     });
   });
 

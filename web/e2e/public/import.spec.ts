@@ -5,6 +5,7 @@ import {
   gpxFile,
   notAPocketQuery,
   pocketQueryZip,
+  queryRun,
   QUICK_TRAIL,
 } from '../pocketQuery';
 
@@ -166,6 +167,30 @@ test.describe('importing a Pocket Query', () => {
 
     await expect(app.cache.locators.health).toHaveText('Needs maintenance');
     await expect(app.cache.locators.recentLogs).toContainText('Found it');
+  });
+
+  test('an older query picked last does not bring back what a newer one says is disabled', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    const [cache] = QUICK_TRAIL;
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([
+      queryRun('9876543.gpx', {
+        caches: [{ ...cache, available: false }],
+        writtenAt: '2026-06-10T07:00:00.1234567Z',
+      }),
+      queryRun('1234567.gpx', {
+        caches: [cache],
+        writtenAt: '2026-04-10T07:00:00.1234567Z',
+      }),
+    ]);
+
+    await app.trails.do.search(cache.code);
+    await app.trails.do.openSearchResult();
+
+    await expect(app.cache.locators.health).toHaveText('Disabled');
   });
 
   test('tries the app out on the bundled sample data', async ({ on, page }) => {

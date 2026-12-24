@@ -11,6 +11,8 @@ export interface E2eCache {
   difficulty?: number;
   found?: boolean;
   hint?: string;
+  /** False for a cache its owner disabled for now. */
+  available?: boolean;
   /** The listing's own 'Needs maintenance' attribute. */
   needsMaintenance?: boolean;
   /** Newest first, as geocaching.com writes them; one find when not given. */
@@ -139,7 +141,7 @@ function cacheWaypoint(cache: E2eCache) {
     <desc>${escapeXml(cache.name)} by E2E Owner, ${type}</desc>
     <sym>${cache.found ? 'Geocache Found' : 'Geocache'}</sym>
     <type>Geocache|${type}</type>
-    <groundspeak:cache id="1" available="True" archived="False" xmlns:groundspeak="http://www.groundspeak.com/cache/1/0/1">
+    <groundspeak:cache id="1" available="${cache.available === false ? 'False' : 'True'}" archived="False" xmlns:groundspeak="http://www.groundspeak.com/cache/1/0/1">
       <groundspeak:name>${escapeXml(cache.name)}</groundspeak:name>
       <groundspeak:placed_by>E2E Owner</groundspeak:placed_by>
       <groundspeak:type>${type}</groundspeak:type>
@@ -155,11 +157,11 @@ ${(cache.logs ?? ONE_FIND).map(logEntry).join('\n')}
   </wpt>`;
 }
 
-function gpxDocument(waypoints: string[]) {
+function gpxDocument(waypoints: string[], writtenAt?: string) {
   return `<?xml version="1.0" encoding="utf-8"?>
 <gpx xmlns="http://www.topografix.com/GPX/1/0" version="1.0" creator="PowerTrailBuddy e2e">
   <name>E2E Pocket Query</name>
-${waypoints.join('\n')}
+${writtenAt ? `  <time>${writtenAt}</time>\n` : ''}${waypoints.join('\n')}
 </gpx>
 `;
 }
@@ -213,6 +215,15 @@ export function gpxFile(
     mimeType: 'application/gpx+xml',
     buffer: Buffer.from(pocketQueryGpx(caches)),
   };
+}
+
+/** A query's `.gpx` file as one run of it, at the ISO time given, wrote it. */
+export function queryRun(
+  name: string,
+  { caches, writtenAt }: { caches: readonly E2eCache[]; writtenAt: string },
+): FilePayload {
+  const document = gpxDocument(caches.map(cacheWaypoint), writtenAt);
+  return { ...gpxFile(name), buffer: Buffer.from(document) };
 }
 
 /** A `geocache_visits.txt` as geocaching.com's drafts upload reads it: UTF-16LE with a byte order mark. */

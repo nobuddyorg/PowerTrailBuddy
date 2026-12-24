@@ -147,6 +147,38 @@ describe('parseGpx: the maintenance flag of a listing', () => {
   });
 });
 
+describe('parseGpx: when the document was written', () => {
+  const TIME = '<time> 2001-02-03T12:00:00.1234567Z\n</time>';
+  const metadata = (content: string) => `<metadata>${content}</metadata>`;
+  const written = Date.UTC(2001, 1, 3, 12);
+  const cases: [string, string, number][] = [
+    ['the time of a GPX 1.0 root', TIME, written],
+    ['the time of GPX 1.1 metadata', metadata(TIME), written],
+    [
+      'the time of the root before that of its metadata',
+      metadata('<time>1999-01-01T00:00:00Z</time>') + TIME,
+      written,
+    ],
+    [
+      'no time for metadata without one',
+      metadata('<name>x</name>'),
+      Number.NaN,
+    ],
+    ['no time for a document without one', '', Number.NaN],
+    [
+      'no time inside another element',
+      `<extensions>${TIME}</extensions>`,
+      Number.NaN,
+    ],
+  ];
+  for (const [label, content, expected] of cases) {
+    it(`reads ${label}`, () => {
+      const xml = buildGpx([bench()]).replace('<bounds', `${content}<bounds`);
+      expect(parseGpx(xml).writtenAt).toBe(expected);
+    });
+  }
+});
+
 describe('parseGpx: parking areas', () => {
   const flavours: GpxFlavour[] = [
     'pocket-query',
@@ -283,6 +315,7 @@ describe('parseGpx: parking areas', () => {
       caches: [],
       skippedWaypoints: 1,
       parkingAreas: [],
+      writtenAt: Number.NaN,
     });
   });
 });

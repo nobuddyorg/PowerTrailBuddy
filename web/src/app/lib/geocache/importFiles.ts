@@ -15,7 +15,7 @@ export interface ImportedFile {
 }
 
 export interface ImportResult {
-  /** Deduplicated by code, a later file winning, each with every query that had it; parking areas match across every file given. */
+  /** Deduplicated by code, the newer document winning by its own date, else the later file, each with every query that had it; parking areas match across every file given. */
   caches: Geocache[];
   /** One entry per file given, in the order given. */
   files: ImportedFile[];
@@ -94,9 +94,15 @@ function isArchive(name: string, bytes: Uint8Array): boolean {
   return extension === 'zip';
 }
 
+/** A cache as one document lists it, and when that document was written: NaN when it does not say. */
+interface DatedCache {
+  cache: Geocache;
+  writtenAt: number;
+}
+
 /** What GPX documents contribute: their caches, their parking areas and the queries they are. */
 interface GpxContent {
-  caches: Geocache[];
+  caches: DatedCache[];
   parkingAreas: ParkingArea[];
   sources: string[];
 }
@@ -104,9 +110,12 @@ interface GpxContent {
 function contentOf(text: string, fileName: string): GpxContent {
   const source = sourceName(fileName);
   try {
-    const { caches, parkingAreas } = parseGpx(text);
+    const { caches, parkingAreas, writtenAt } = parseGpx(text);
     return {
-      caches: caches.map((cache) => ({ ...cache, sources: [source] })),
+      caches: caches.map((cache) => ({
+        cache: { ...cache, sources: [source] },
+        writtenAt,
+      })),
       parkingAreas,
       sources: [source],
     };
@@ -239,11 +248,21 @@ async function importFile(file: File): Promise<ImportedContent> {
 
 /** How many caches the import would hold with these added, each code once. */
 function cacheCountWith(
-  byCode: ReadonlyMap<string, Geocache>,
-  caches: readonly Geocache[],
+  byCode: ReadonlyMap<string, DatedCache>,
+  caches: readonly DatedCache[],
 ): number {
-  const added = caches.filter((cache) => !byCode.has(cache.code));
-  return byCode.size + new Set(added.map((cache) => cache.code)).size;
+  const added = caches
+    .map(({ cache }) => cache.code)
+    .filter((code) => !byCode.has(code));
+  return byCode.size + new Set(added).size;
+}
+
+/** Of one cache listed twice, the newer document's data, the later one's when they do not say, with the queries of both. */
+function newerOf(present: DatedCache, incoming: DatedCache): DatedCache {
+  // NaN, an unknown date, compares false.
+  const newer = present.writtenAt > incoming.writtenAt ? present : incoming;
+  const sources = sourcesOf(present.cache.sources, incoming.cache.sources);
+  return { ...newer, cache: { ...newer.cache, sources } };
 }
 
 /** Reads Pocket Query `.zip` archives and `.gpx` files into caches, one after another, refusing a file that would take the import past maxCaches. */
@@ -251,7 +270,7 @@ export async function importFiles(
   files: readonly File[],
   { maxCaches = MAX_IMPORT_CACHES }: { maxCaches?: number } = {},
 ): Promise<ImportResult> {
-  const byCode = new Map<string, Geocache>();
+  const byCode = new Map<string, DatedCache>();
   const parkingAreas: ParkingArea[] = [];
   const reports: ImportedFile[] = [];
   const sources: string[] = [];
@@ -262,19 +281,20 @@ export async function importFiles(
       cacheCountWith(byCode, read.caches) > maxCaches
         ? refused(file, 'too-large')
         : read;
-    for (const cache of imported.caches) {
-      const earlier = byCode.get(cache.code)?.sources ?? [];
-      byCode.set(cache.code, {
-        ...cache,
-        sources: sourcesOf(earlier, cache.sources),
-      });
+    for (const incoming of imported.caches) {
+      const { code } = incoming.cache;
+      const present = byCode.get(code);
+      byCode.set(code, present ? newerOf(present, incoming) : incoming);
     }
     parkingAreas.push(...imported.parkingAreas);
     reports.push(imported.report);
     sources.push(...imported.sources);
   }
   return {
-    caches: withParking([...byCode.values()], parkingAreas),
+    caches: withParking(
+      [...byCode.values()].map(({ cache }) => cache),
+      parkingAreas,
+    ),
     files: reports,
     sources: sourcesOf(sources),
   };

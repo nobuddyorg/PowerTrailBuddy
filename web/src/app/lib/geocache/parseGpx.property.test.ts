@@ -150,6 +150,7 @@ function parsedOf(caches: readonly Geocache[]): ParsedGpx {
     caches: [...caches],
     skippedWaypoints: parkingAreas.length,
     parkingAreas,
+    writtenAt: Number.NaN,
   };
 }
 

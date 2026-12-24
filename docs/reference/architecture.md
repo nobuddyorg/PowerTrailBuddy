@@ -28,7 +28,7 @@ All paths relative to `web/src/app/`.
 
 | Directory         | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | May import                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
-| `lib/geocache/`   | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), its encoding (`decodeXml.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx), the merge                                                                                                                                                                                                                                 | `jszip`, other `lib/`         |
+| `lib/geocache/`   | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), its encoding and date (`decodeXml.ts`, `gpxTime.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx), the merge                                                                                                                                                                                                          | `jszip`, other `lib/`         |
 | `lib/trails/`     | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`)                                                                                       | other `lib/`                  |
 | `lib/routing/`    | Which caches still need walking distances (`planRouting.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`)                                                                                                                                                                                                                                                                              | other `lib/`                  |
 | `lib/walk/`       | Walk state: start, orient, reverse, record, undo, next cache, progress, pace, leaving out caches a re-import dropped                                                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
@@ -102,7 +102,7 @@ export interface Geocache extends Coordinates {
 ### `lib/geocache/parseGpx.ts`
 
 `parseGpx(xml: string): ParsedGpx`, `ParsedGpx = { caches: Geocache[];
-skippedWaypoints: number; parkingAreas: ParkingArea[] }`. Throws
+skippedWaypoints: number; parkingAreas: ParkingArea[]; writtenAt: number }`. Throws
 `GpxParseError` (`code: 'not-xml' | 'not-gpx'`) for unusable input: any XML
 parser error is `not-xml`, a root other than `gpx` is `not-gpx`. Whitespace
 before the XML declaration is tolerated, and so are characters XML 1.0
@@ -126,6 +126,9 @@ one in one log's free text no longer makes the whole query `not-xml`.
   cache it belongs to as `parent` when a `gsak:Parent` (GSAK, c:geo,
   Opencaching) names it. One at exactly 0/0 is not: that is how c:geo and
   Opencaching write unknown coordinates.
+- `writtenAt` is the document's own `<time>` (under the root in GPX 1.0, in
+  `<metadata>` in GPX 1.1) in milliseconds, to the second and read as UTC when
+  it gives no zone (`gpxTime.ts`); `NaN` when missing or unreadable.
 - Logs map to `RecentLog` types (`recentLogs.ts`, compared
   case-insensitively, `’` read as `'`) as in the table below. A log without a
   readable date, or with one no calendar has (`0000-00-00`, 30 February), is
@@ -198,8 +201,10 @@ or `.gpx`, else `unsupported`.
   (`MAX_IMPORT_CACHES`): a file that would take it past that is `too-large`
   whole, after the files before it, and names no query, so the merge keeps
   what that query had brought before. Later files that fit are still read.
-- Caches are deduplicated by code; a later file wins, with the sources of
-  every file that had the cache. Parking areas from every
+- Caches are deduplicated by code; the document written later wins
+  (`writtenAt`), or the later file when the dates are equal or one is unknown,
+  with the sources of every file that had the cache. The date is not stored:
+  between imports, the later import wins. Parking areas from every
   file and entry of one import are matched to caches after that (`parking.ts`:
   an area with a `parent` belongs to that cache alone, any other to a cache
   whose code is its name with another two-letter prefix, `GC1ABCD` →

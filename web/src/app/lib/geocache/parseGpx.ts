@@ -1,3 +1,4 @@
+import { gpxTime } from './gpxTime';
 import { namesParkingArea, withParking, type ParkingArea } from './parking';
 import { recentLogsOf, type LogEntry } from './recentLogs';
 import type { CacheType, Geocache } from './types';
@@ -10,6 +11,8 @@ export interface ParsedGpx {
   skippedWaypoints: number;
   /** The additional waypoints of type Parking Area, for matching against caches of other files. */
   parkingAreas: ParkingArea[];
+  /** When the exporter wrote the document, in milliseconds; NaN when it does not say. */
+  writtenAt: number;
 }
 
 export type GpxParseErrorCode = 'not-xml' | 'not-gpx';
@@ -193,6 +196,12 @@ function gpxRootOf(xml: string): Element {
   return root;
 }
 
+/** The document's own `<time>`: under the root in GPX 1.0, under `<metadata>` in GPX 1.1. */
+function writtenAtOf(root: Element): number {
+  const [metadata = root] = childrenNamed(root, 'metadata');
+  return gpxTime(childText(root, 'time') || childText(metadata, 'time'));
+}
+
 /** Reads the caches in one GPX document (Groundspeak extensions 1/0 or 1/0/1). */
 export function parseGpx(xml: string): ParsedGpx {
   const root = gpxRootOf(xml);
@@ -211,5 +220,6 @@ export function parseGpx(xml: string): ParsedGpx {
     caches: withParking(caches, parkingAreas),
     skippedWaypoints,
     parkingAreas,
+    writtenAt: writtenAtOf(root),
   };
 }
