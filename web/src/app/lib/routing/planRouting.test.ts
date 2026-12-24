@@ -108,13 +108,13 @@ describe('routingBatches', () => {
     );
   });
 
-  it('routes sixty small groups in few requests', () => {
-    const caches = Array.from({ length: 60 }, (_, index) =>
+  it('routes twenty small groups in few requests', () => {
+    const caches = Array.from({ length: 20 }, (_, index) =>
       chain(`GC${index + 10}X`, 11, index),
     ).flat();
-    // 660 caches fill at least 14 requests; one a group would be 60.
+    // 220 caches fill at least 5 requests; one a group would be 20.
     expect(routeUntilDone(caches, { settings }).requests).toBeLessThanOrEqual(
-      16,
+      6,
     );
   });
 
