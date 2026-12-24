@@ -32,8 +32,7 @@ interface MapView {
 // Leaflet's own zoom animation takes 250 ms; a level seen twice this far apart is where the map rests.
 const SETTLE_MS = 400;
 
-// Leaflet writes the zoom into no attribute, but every tile's URL carries its level: one level once a zoom is over.
-const TILE_LEVEL = /\/(\d+)\/\d+\/\d+\.png$/;
+// Leaflet writes the zoom into no attribute, but every tile's URL is `{z}/{x}/{y}.png`.
 const TILE_ADDRESS = /\/(\d+)\/(\d+)\/(\d+)\.png$/;
 
 /** A point's place in the tile grid of `level`, in tiles from its top left corner (Web Mercator). */
@@ -63,11 +62,15 @@ export function initMap(page: Page): MapView {
     zoomOut: root.locator('.leaflet-control-zoom-out'),
   };
   const tileLevel = async () => {
-    const sources = await locators.loadedTiles.evaluateAll((tiles) =>
-      tiles.map((tile) => (tile as HTMLImageElement).src),
+    const tiles = await locators.tiles.evaluateAll((images) =>
+      images.map((image) => ({
+        src: (image as HTMLImageElement).src,
+        // The level the map is at lies on top; on a slow machine Leaflet leaves the last one's tiles below it, or drops one while it is read.
+        height: Number(image.parentElement?.style.zIndex ?? 0),
+      })),
     );
-    const levels = new Set(sources.map((src) => TILE_LEVEL.exec(src)?.[1]));
-    return levels.size === 1 ? Number([...levels][0]) : Number.NaN;
+    const [top] = tiles.sort((one, other) => other.height - one.height);
+    return Number(TILE_ADDRESS.exec(top?.src)?.[1]);
   };
   const settledZoom = async () => {
     let seen = Number.NaN;
