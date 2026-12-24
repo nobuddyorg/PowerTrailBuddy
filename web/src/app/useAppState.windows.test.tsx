@@ -278,6 +278,42 @@ describe('a window whose writes were refused', () => {
     expect(app.current.walk).toEqual(storedWalk());
   });
 
+  it('goes on keeping what the other window records, once its walk is stored again', async () => {
+    const { first, second } = await openTwoOnAWalk();
+    memoryIdb.refuseWrites = true;
+    await act(async () => second.current.recordOutcome('GCAPP1', 'dnf'));
+    memoryIdb.refuseWrites = false;
+    await act(async () => second.current.recordOutcome('GCAPP2', 'dnf'));
+    await act(async () => first.current.recordOutcome('GCAPP3', 'dnf'));
+
+    await act(async () => second.current.recordOutcome('GCAPP4', 'dnf'));
+
+    expect(storedWalk()?.history).toEqual([
+      'GCAPP1',
+      'GCAPP2',
+      'GCAPP3',
+      'GCAPP4',
+    ]);
+  });
+
+  it('neither overwrites nor brings back the walk of the other one, if only its import was refused', async () => {
+    const { first, second } = await openTwoOnAWalk();
+    memoryIdb.refuseWrites = true;
+    const more = fileOf(gpxOf(makeCaches(2, 'GCMORE')), 'more.gpx');
+    await act(() => second.current.importFiles([more]));
+    expect(second.current.error).toBe('save-failed');
+    memoryIdb.refuseWrites = false;
+    await act(async () => first.current.recordOutcome('GCAPP1', 'found'));
+
+    await act(async () => second.current.recordOutcome('GCAPP2', 'dnf'));
+    expect(storedWalk()?.history).toEqual(['GCAPP1', 'GCAPP2']);
+
+    await act(async () => first.current.endWalk());
+    await act(async () => second.current.recordOutcome('GCAPP3', 'dnf'));
+    expect(storedWalk()).toBeUndefined();
+    expect(second.current.walk).toBeUndefined();
+  });
+
   it('keeps an outcome refused while it reads', async () => {
     const { first } = await openTwoOnAWalk();
     await act(async () => {

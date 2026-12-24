@@ -8,14 +8,15 @@ export default function CrashScreen() {
   const { t } = useI18n();
   return (
     <main
-      role="alert"
       data-testid="crash-screen"
       className="mx-auto flex min-h-[100dvh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center"
     >
-      <h1 className="text-2xl font-extrabold tracking-tight">
-        {t('crash.title')}
-      </h1>
-      <p className="text-muted-foreground">{t('crash.message')}</p>
+      <div role="alert" className="space-y-4">
+        <h1 className="text-2xl font-extrabold tracking-tight">
+          {t('crash.title')}
+        </h1>
+        <p className="text-muted-foreground">{t('crash.message')}</p>
+      </div>
       <button
         type="button"
         data-testid="crash-reload"

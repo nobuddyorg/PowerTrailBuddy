@@ -535,23 +535,25 @@ that copy: an import is merged into the stored caches
 (`mergeIntoStoredCaches`), a mark is applied to the stored codes
 (`updateLocallyFound`, `updateIgnored`, each given the change, such as "add
 this code"), an outcome, its undo and turning around to the stored walk
-(`updateWalk`), and new routed distances are added to the
-stored ones (`addWalkingDistances`), each read, changed and written in one IndexedDB
-transaction (idb-keyval's `update`). If the merge is refused, the import is merged into the copy in
-memory and the app shows the save notice. Undo takes back the outcome the
-instance itself shows, not the stored last one. A stored walk begun at
-another moment (`startedAt`), or none, is left as it is, so an instance never
-brings back a walk the other one ended; it then shows what is stored. The
-other keys hold one value the user set as a whole (`settings`, `preferences`,
-`last-import`) and are written whole, as is a walk when it starts or ends:
-the later write wins.
+(`updateWalk`), and new routed distances are added to the stored ones
+(`addWalkingDistances`), each read, changed and written in one IndexedDB
+transaction (idb-keyval's `update`). If the merge is refused, the import is
+merged into the copy in memory and the app shows the save notice. Undo takes
+back the outcome the instance itself shows, not the stored last one. A stored
+walk begun at another moment (`startedAt`), or none, is left as it is, so an
+instance never brings back a walk the other one ended; it then shows what is
+stored. The other keys hold one value the user set as a whole (`settings`,
+`preferences`, `last-import`) and are written whole, as is a walk when it
+starts or ends: the later write wins.
 
 An instance reads the walk and the marks again when it becomes visible
 (`visibilitychange`, `useStorageRefresh.ts`) and shows what the other one
 changed; it reads everything again when `last-import` differs, as after an
 import or Clear all data there. One that could not read its data at the start,
-or had a write refused, shows more than storage holds: it does not read again
-until it is reloaded, and stores its walk whole with the next outcome.
+or had a write refused, may show more than storage holds, so it does not read
+again until it is reloaded. If the refused write was the walk's, only this
+instance has all of it: the next outcome stores its copy whole, even over what
+the other one stored meanwhile.
 
 **A render that throws** is caught by `error.tsx`, Next's error boundary around
 the page below the root layout: it says in the app's language that what was

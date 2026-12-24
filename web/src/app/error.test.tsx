@@ -21,8 +21,10 @@ describe('CrashScreen', () => {
       vi.stubGlobal('location', location);
       renderWithI18n(<CrashScreen />);
 
-      const screenText = screen.getByRole('alert');
-      expect(screenText).toHaveTextContent(message);
+      expect(screen.getByRole('main')).toContainElement(
+        screen.getByRole('alert'),
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(message);
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
       expect(location.reload).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole('button', { name: reload }));

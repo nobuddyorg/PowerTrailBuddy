@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { saveWalk, updateLocallyFound, updateWalk } from './data/store';
 import { withPickups, type Pickup } from './lib/trails/pickups';
@@ -28,18 +28,24 @@ export interface WalkStart {
 const now = () => new Date().toISOString();
 
 /** The guided walk: start, record, undo, turn around, end; a find also marks the cache found for every trail. */
-export function useWalkActions({
-  current,
-  update,
-  persist,
-  matchesStorage,
-}: DataCore) {
+export function useWalkActions({ current, update, persist }: DataCore) {
+  // Whether the last write of the walk was refused, so that only this window has the whole of it.
+  const unsaved = useRef(false);
+  const trackWrite = useCallback((write: Promise<unknown>) => {
+    write.then(
+      () => (unsaved.current = false),
+      () => (unsaved.current = true),
+    );
+  }, []);
+
   const setWalk = useCallback(
     (walk: WalkState | undefined) => {
       update({ walk });
-      persist(saveWalk(walk));
+      const write = saveWalk(walk);
+      trackWrite(write);
+      persist(write);
     },
-    [persist, update],
+    [trackWrite, persist, update],
   );
 
   // The stored walk gets the same change rather than this window's copy, which another open window may have outdated.
@@ -52,10 +58,10 @@ export function useWalkActions({
         walk?.startedAt === shown.startedAt;
       update({ walk: next });
       const write = updateWalk((stored) => {
-        // After a refused write only this window has the whole walk.
-        if (!matchesStorage()) return next;
+        if (unsaved.current) return next;
         return stored && isShown(stored) ? change(stored) : stored;
       });
+      trackWrite(write);
       persist(
         write.then((stored) => {
           // Another window ended this walk, or began the next one, which this one then shows too.
@@ -65,7 +71,7 @@ export function useWalkActions({
         }),
       );
     },
-    [current, matchesStorage, persist, update],
+    [current, trackWrite, persist, update],
   );
 
   const setFound = useCallback(
