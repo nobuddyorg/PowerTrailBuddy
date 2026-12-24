@@ -92,6 +92,23 @@ describe('the scrolled panel', () => {
     ]);
   });
 
+  it('shows the card again on Back also when a cache left the trail, and its id changed', () => {
+    const scrolled = watchScrolling();
+    const { rerenderWith } = renderMainView({
+      app: makeApp({ caches: CACHES }),
+      trails: TRAILS,
+    });
+    press(screen.getAllByTestId('trail-card')[1]);
+    const left = makeTrail({ id: 'left', caches: SECOND.caches.slice(1) });
+    rerenderWith({ trails: [FIRST, left] });
+    scrolled();
+
+    press(screen.getByTestId('trail-back'));
+    const card = screen.getAllByTestId('trail-card')[1];
+    expect(card).toHaveFocus();
+    expect(scrolled()).toEqual([[card, { block: 'nearest' }]]);
+  });
+
   it('shows a trail from its top when the map opened it, which keeps the focus', () => {
     const scrolled = watchScrolling();
     renderMainView({ app: makeApp({ caches: CACHES }), trails: TRAILS });

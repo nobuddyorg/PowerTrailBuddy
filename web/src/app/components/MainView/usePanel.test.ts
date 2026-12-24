@@ -15,7 +15,7 @@ describe('usePanel', () => {
     const { result } = renderHook(() => usePanel());
     expect(result.current.view).toEqual({ kind: 'list' });
     expect(result.current.backToList).toBe(false);
-    act(() => result.current.back());
+    act(() => result.current.back('left'));
     expect(result.current.view).toEqual({ kind: 'list' });
   });
 
@@ -25,9 +25,9 @@ describe('usePanel', () => {
     expect(result.current.backToList).toBe(true);
     act(() => result.current.open({ kind: 'cache', code: 'GC1' }));
     expect(result.current.backToList).toBe(false);
-    act(() => result.current.back());
+    act(() => result.current.back('left'));
     expect(result.current.view).toEqual(trailView('a'));
-    act(() => result.current.back());
+    act(() => result.current.back('left'));
     expect(result.current.view).toEqual({ kind: 'list' });
   });
 
@@ -38,7 +38,7 @@ describe('usePanel', () => {
     act(() => result.current.open({ kind: 'cache', code: 'GC1' }));
     act(() => result.current.open({ kind: 'cache', code: 'GC2' }));
     expect(result.current.view).toEqual({ kind: 'cache', code: 'GC2' });
-    act(() => result.current.back());
+    act(() => result.current.back('left'));
     expect(result.current.view).toEqual(trailView('b'));
   });
 
@@ -62,8 +62,8 @@ describe('usePanel', () => {
     ] satisfies PanelView[]) {
       act(() => result.current.open(view));
     }
-    act(() => result.current.back());
-    act(() => result.current.back());
+    act(() => result.current.back('left'));
+    act(() => result.current.back('left'));
     expect(result.current.view).toEqual({ kind: 'list' });
   });
 
@@ -73,10 +73,10 @@ describe('usePanel', () => {
     act(() => result.current.open(trailView('a')));
     act(() => result.current.open({ kind: 'cache', code: 'GC1' }));
     expect(result.current.returnFocus).toBe('');
-    act(() => result.current.back());
+    act(() => result.current.back('cache:GC1'));
     expect(result.current.returnFocus).toBe('cache:GC1');
-    act(() => result.current.back());
-    expect(result.current.returnFocus).toBe('trail:a');
+    act(() => result.current.back('trail:a-now'));
+    expect(result.current.returnFocus).toBe('trail:a-now');
     act(() => result.current.open({ kind: 'cache', code: 'GC2' }));
     expect(result.current.returnFocus).toBe('');
   });

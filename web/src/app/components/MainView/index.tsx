@@ -232,7 +232,11 @@ export function MainView({
 
   // Back to a trail shows it whole again, after a cache of it was looked at from close by.
   const goBack = () => {
-    panel.back();
+    panel.back(
+      viewKey(
+        view.kind === 'trail' ? { kind: 'trail', trailId: openedId } : view,
+      ),
+    );
     if (view.kind === 'cache' && opened.kind === 'open')
       moveMap({ points: opened.trail.caches });
   };
