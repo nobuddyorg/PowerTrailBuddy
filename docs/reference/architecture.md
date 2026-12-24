@@ -302,9 +302,9 @@ stages 1 and 2, the groups of at least `minCaches`, for the routing planner.
    `minCaches` for each walk, then the fewest whole metres, then the longest
    walk first. From each cache it compares the longest walk that fits with
    those up to 25 caches shorter (`CUTS_COMPARED`). Caches in no walk of at
-   least `minCaches` are left out. Only where `maxWalkMinutes` is set and a
-   component gives no walk at all is it split again with half of `minCaches`,
-   rounded up, at least 2.
+   least `minCaches` are left out. Only where a component gives no walk within
+   `maxWalkMinutes`, but would without that limit, is it split again with half
+   of `minCaches`, rounded up, at least 2.
    With `loopsOnly` (`roundTrips.ts`), the same programme measures each piece
    as the round trip it can become: the shorter of the walk as ordered, the
    metres of its way back beyond `maxReturnMeters` counted twice, and going

@@ -246,7 +246,8 @@ itself. So the time is a second limit on the cut, beside
 time, by the same estimate the trail shows. An hour often holds no walk of
 `minCaches`, though the chain clearly is a power trail; only then may its
 pieces hold half as many, so that a short outing still gets an offer, while
-wherever a full walk fits nothing smaller crowds the list. The time is a
+wherever a full walk fits nothing smaller crowds the list, and no time offers
+a piece of a chain that makes no trail without one. The time is a
 choice in the trail list, not a trail setting, because it changes with every
 outing: it is kept for the visit only and not stored. A walk already started
 does not depend on it. It replaces the earlier fixed "≤ 2 h" filter, which it

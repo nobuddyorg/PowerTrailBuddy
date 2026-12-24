@@ -262,8 +262,11 @@ describe('findTrails', () => {
       expect(trailSizes(9, { maxWalkMinutes: 60 })).toEqual([]);
     });
 
-    it('offers none without a time limit, though the walk is too long', () => {
+    it('offers none where the longest walk leaves no trail, with a time or without', () => {
       expect(trailSizes(14, { maxWalkKilometers: 3 })).toEqual([]);
+      expect(
+        trailSizes(14, { maxWalkKilometers: 3, maxWalkMinutes: 60 }),
+      ).toEqual([]);
     });
 
     it('never offers a cache alone', () => {

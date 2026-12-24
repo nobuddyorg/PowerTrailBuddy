@@ -78,19 +78,30 @@ function walksOf(
     legMeters: LegMeters;
   },
 ): Geocache[][] {
-  const limits = {
-    fits: (walkMeters: number, cacheCount: number) =>
-      walkMeters <= settings.maxWalkKilometers * 1000 &&
-      walkMinutes({ walkMeters, cacheCount }, settings) <= maxWalkMinutes,
-    legMeters,
-    maxReturnMeters: settings.maxReturnMeters,
-  };
   const cut = settings.loopsOnly ? roundTrips : splitWalks;
+  const walksWithin = (
+    group: readonly Geocache[],
+    { minutes, minCaches }: { minutes: number; minCaches: number },
+  ) =>
+    cut(group, {
+      fits: (walkMeters, cacheCount) =>
+        walkMeters <= settings.maxWalkKilometers * 1000 &&
+        walkMinutes({ walkMeters, cacheCount }, settings) <= minutes,
+      legMeters,
+      maxReturnMeters: settings.maxReturnMeters,
+      minCaches,
+    });
   return groups.flatMap((group) => {
-    const walks = cut(group, { ...limits, minCaches: settings.minCaches });
-    if (walks.length > 0 || maxWalkMinutes === Infinity) return walks;
-    const minCaches = fewestInShortTime(settings.minCaches);
-    return cut(group, { ...limits, minCaches });
+    const { minCaches } = settings;
+    const walks = walksWithin(group, { minutes: maxWalkMinutes, minCaches });
+    if (walks.length > 0) return walks;
+    // Smaller pieces only of a trail there is with more time: a time never offers what Any does not.
+    if (walksWithin(group, { minutes: Infinity, minCaches }).length === 0)
+      return [];
+    return walksWithin(group, {
+      minutes: maxWalkMinutes,
+      minCaches: fewestInShortTime(minCaches),
+    });
   });
 }
 
