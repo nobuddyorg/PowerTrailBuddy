@@ -353,7 +353,8 @@ joins them. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
   the first pair left, always by the cache with the most open pairs into the
   batch, then from the next pair left, so unrelated groups share a request.
   `filledUp(batch, caches)` gives a batch's free places to the nearest of the
-  other caches, only ever members of the same groups.
+  other caches, only ever members of the same groups; `routingBatches` fills
+  the first batch, the only one sent before it plans again.
 - `requestPolicy.ts`: FOSSGIS's limits and the route status.
   `REQUEST_INTERVAL_MS` (1000), `MAX_REQUESTS` (60) a page load,
   `belowRequestCap(requestCount)`, `nextRequestDelay({ lastRequestAt, now })`

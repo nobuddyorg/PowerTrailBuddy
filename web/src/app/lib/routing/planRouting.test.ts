@@ -418,12 +418,8 @@ describe('routingBatches', () => {
       locallyFound: nothingFound,
       walkingDistances: answeredOnce(caches, { settings }),
     });
-    expect(batches.map((batch) => batch.length)).toEqual([
-      BATCH_SIZE,
-      BATCH_SIZE,
-    ]);
-    const ends = (batch: readonly string[]) =>
-      batch.filter((code) => /(000|054)$/.test(code)).length;
-    expect(codesOf(batches).map(ends)).toEqual([BATCH_SIZE, 2]);
+    expect(batches.map((batch) => batch.length)).toEqual([BATCH_SIZE, 2]);
+    for (const code of codesOf(batches).flat())
+      expect(code).toMatch(/(000|054)$/);
   }, 30_000);
 });

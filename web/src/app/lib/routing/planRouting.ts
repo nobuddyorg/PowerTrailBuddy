@@ -70,5 +70,8 @@ export function routingBatches(
   });
   // Trail legs wait for the links: until they are routed, the trails they would join may still split.
   const pairs = links.length > 0 ? links : unroutedLegs(trails, distances);
-  return coverPairs(pairs).map((batch) => filledUp(batch, bestFirst));
+  // Only the first is sent before the next plan, so only it is worth the search for its nearest caches.
+  return coverPairs(pairs).map((batch, position) =>
+    position === 0 ? filledUp(batch, bestFirst) : batch,
+  );
 }
