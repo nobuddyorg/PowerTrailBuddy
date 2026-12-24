@@ -22,7 +22,7 @@ import { TrailCard } from './TrailCard';
 const CLOCK_TICK_MS = 60_000;
 
 const SELECT_CLASSES =
-  'min-h-11 shrink-0 rounded-xl bg-card px-3 text-sm ring-1 ring-inset ring-border focus:outline-2 focus:outline-primary';
+  'min-h-11 shrink-0 rounded-xl bg-card px-3 text-sm ring-1 ring-inset ring-field-border focus:outline-2 focus:outline-primary';
 
 function sortLabel(t: Translate, sort: TrailSort): string {
   switch (sort) {
