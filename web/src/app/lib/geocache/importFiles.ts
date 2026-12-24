@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 
+import { decodeXml } from './decodeXml';
 import { sourcesOf } from './mergeCaches';
 import { withParking, type ParkingArea } from './parking';
 import { GpxParseError, parseGpx } from './parseGpx';
@@ -84,7 +85,7 @@ function assertSupportedName(name: string): void {
 /** Zip or XML by the first bytes, else by the extension, so that a damaged file is told from one of another kind. */
 function isArchive(name: string, bytes: Uint8Array): boolean {
   if (ZIP_SIGNATURE.every((byte, index) => bytes[index] === byte)) return true;
-  const head = new TextDecoder().decode(bytes.subarray(0, SNIFF_BYTES));
+  const head = decodeXml(bytes.subarray(0, SNIFF_BYTES));
   if (head.trimStart().startsWith('<')) return false;
   const extension = extensionOf(name);
   if (extension !== 'zip' && extension !== 'gpx') {
@@ -117,13 +118,22 @@ function contentOf(text: string, fileName: string): GpxContent {
   }
 }
 
+function joined(chunks: readonly Uint8Array[], length: number): Uint8Array {
+  const bytes = new Uint8Array(length);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.length;
+  }
+  return bytes;
+}
+
 /** Inflates and decodes one entry, stopping the moment it inflates past its declared size. */
 function textOf(entry: ArchiveEntry): Promise<string> {
   const declared = entry._data.uncompressedSize;
   return new Promise((resolve, reject) => {
-    const decoder = new TextDecoder();
+    const chunks: Uint8Array[] = [];
     let inflated = 0;
-    let text = '';
     const stream = entry.internalStream('uint8array');
     stream
       .on('data', (chunk) => {
@@ -132,10 +142,10 @@ function textOf(entry: ArchiveEntry): Promise<string> {
           stream.pause();
           reject(new ImportFailure('too-large'));
         }
-        text += decoder.decode(chunk, { stream: true });
+        chunks.push(chunk);
       })
       .on('error', () => reject(new ImportFailure('unreadable')))
-      .on('end', () => resolve(text + decoder.decode()))
+      .on('end', () => resolve(decodeXml(joined(chunks, inflated))))
       .resume();
   });
 }
@@ -202,7 +212,7 @@ async function contentOfFile(file: File): Promise<GpxContent> {
   const bytes = await bytesOf(file);
   return isArchive(file.name, bytes)
     ? contentOfArchive(bytes)
-    : contentOf(new TextDecoder().decode(bytes), file.name);
+    : contentOf(decodeXml(bytes), file.name);
 }
 
 type ImportedContent = GpxContent & { report: ImportedFile };
