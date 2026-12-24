@@ -238,6 +238,46 @@ describe('MainView', () => {
       screen.getByRole('heading', { name: 'Lonely Stump' }),
     ).toBeInTheDocument();
     expect(mapStub.props?.frame?.points).toEqual([LONER]);
+    expect(mapStub.props?.frame?.zoom).toBeUndefined();
+  });
+
+  it('keeps the zoom for a cache tapped on the map', () => {
+    renderMain();
+    tap('map cache GCLONE');
+    expect(mapStub.props?.frame?.points).toEqual([LONER]);
+    expect(mapStub.props?.frame?.zoom).toBe('keep');
+  });
+
+  it('shows the whole trail again on the way back from a cache, at the height the sheet has', () => {
+    renderMain({ location: LOCATED });
+    tap('map trail second');
+    tap('map cache GCTWO1');
+    tap('Show and follow my position');
+    fireEvent.keyDown(screen.getByTestId('sheet-handle'), { key: 'Home' });
+    const before = mapStub.props?.frame?.id ?? 0;
+    tap('Back');
+    expect(mapStub.props?.frame?.id).toBe(before + 1);
+    expect(mapStub.props?.frame?.points).toEqual(SECOND.caches);
+    expect(mapStub.props?.frame?.zoom).toBeUndefined();
+    expect(mapStub.props?.follow).toEqual([]);
+    expect(screen.getByTestId('bottom-sheet')).toHaveAttribute(
+      'data-snap',
+      'peek',
+    );
+  });
+
+  it('leaves the map alone on the way back to the list, or to a trail that has gone', () => {
+    const { rerenderWith } = renderMain();
+    tap('map trail first');
+    const framed = mapStub.props?.frame;
+    tap('Back');
+    expect(mapStub.props?.frame).toBe(framed);
+    tap('map trail first');
+    tap('map cache GCLONE');
+    const onCache = mapStub.props?.frame;
+    rerenderWith({ trails: [SECOND] });
+    tap('Back');
+    expect(mapStub.props?.frame).toBe(onCache);
   });
 
   it('ignores a selection that matches nothing', () => {

@@ -25,6 +25,15 @@ describe('usePanel', () => {
     expect(result.current.view).toEqual({ kind: 'list' });
   });
 
+  it('says which view Back leads to', () => {
+    const { result } = renderHook(() => usePanel());
+    expect(result.current.below).toEqual({ kind: 'list' });
+    act(() => result.current.open({ kind: 'trail', trailId: 'a' }));
+    expect(result.current.below).toEqual({ kind: 'list' });
+    act(() => result.current.open({ kind: 'cache', code: 'GC1' }));
+    expect(result.current.below).toEqual({ kind: 'trail', trailId: 'a' });
+  });
+
   it('replaces a trail or cache with another rather than piling them up', () => {
     const { result } = renderHook(() => usePanel());
     act(() => result.current.open({ kind: 'trail', trailId: 'a' }));

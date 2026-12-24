@@ -1,4 +1,4 @@
-import type { LatLngTuple, Map as LeafletMap } from 'leaflet';
+import type { FitBoundsOptions, LatLngTuple, Map as LeafletMap } from 'leaflet';
 
 import type { Coordinates } from '../../lib/geocache/types';
 import { coveredPixels } from './coveredPixels';
@@ -30,27 +30,40 @@ const coveredOf = (
     edge,
   });
 
+const paddingOf = (
+  map: LeafletMap,
+  { coveredBottom, edge }: { coveredBottom: number; edge: number },
+): Pick<FitBoundsOptions, 'paddingTopLeft' | 'paddingBottomRight'> => ({
+  paddingTopLeft: [edge, edge],
+  paddingBottomRight: [edge, edge + coveredOf(map, { coveredBottom, edge })],
+});
+
 /** Fits the points once into the part of the map left uncovered. */
 export function showView(map: LeafletMap, { points, coveredBottom }: View) {
-  const covered = coveredOf(map, { coveredBottom, edge: EDGE });
   map.fitBounds(points.map(toLatLng), {
-    paddingTopLeft: [EDGE, EDGE],
-    paddingBottomRight: [EDGE, EDGE + covered],
+    ...paddingOf(map, { coveredBottom, edge: EDGE }),
     maxZoom: FIT_MAX_ZOOM,
   });
 }
 
+/** Moves the map, at the zoom it has, only as far as brings the first point into the uncovered part. */
+export function revealPoint(map: LeafletMap, { points, coveredBottom }: View) {
+  map.panInside(
+    toLatLng(points[0]),
+    paddingOf(map, { coveredBottom, edge: EDGE }),
+  );
+}
+
 /** Keeps the points in the uncovered part: one point centred there, several fitted with room to move. */
 export function followView(map: LeafletMap, { points, coveredBottom }: View) {
-  const covered = coveredOf(map, { coveredBottom, edge: FOLLOW_EDGE });
   if (points.length > 1) {
     map.fitBounds(points.map(toLatLng), {
-      paddingTopLeft: [FOLLOW_EDGE, FOLLOW_EDGE],
-      paddingBottomRight: [FOLLOW_EDGE, FOLLOW_EDGE + covered],
+      ...paddingOf(map, { coveredBottom, edge: FOLLOW_EDGE }),
       maxZoom: FIT_MAX_ZOOM + 1,
     });
     return;
   }
+  const covered = coveredOf(map, { coveredBottom, edge: FOLLOW_EDGE });
   const zoom = Math.max(map.getZoom(), FOLLOW_MIN_ZOOM);
   const point = map.project(toLatLng(points[0]), zoom).add([0, covered / 2]);
   map.setView(map.unproject(point, zoom), zoom);

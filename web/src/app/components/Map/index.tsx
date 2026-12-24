@@ -30,7 +30,7 @@ import { GUIDE_STYLE, lineStyle, markerStyle } from './styles';
 import { stackAtBottom } from './stacking';
 import type { MapMarker, MapProps } from './types';
 import { watchUserMoves } from './userMoves';
-import { followView, showView, toLatLng } from './views';
+import { followView, revealPoint, showView, toLatLng } from './views';
 
 type Leaflet = typeof import('leaflet');
 
@@ -275,7 +275,7 @@ export default function MapView({
     }).addTo(positionLayer);
   }, [loaded, position]);
 
-  // Fits the frame once per frame object, keeping clear of what covers the map's bottom.
+  // Shows the frame once per frame object, keeping clear of what covers the map's bottom.
   useEffect(() => {
     if (!loaded || !frame || frame.points.length === 0) return;
     const { map } = loaded;
@@ -283,7 +283,8 @@ export default function MapView({
     map.invalidateSize();
     // The follow fit below runs in the same commit, and this fit's zoom animation would outlast it.
     if (followRef.current.length > 0) return;
-    showView(map, { points: frame.points, coveredBottom: coveredRef.current });
+    const show = frame.zoom === 'keep' ? revealPoint : showView;
+    show(map, { points: frame.points, coveredBottom: coveredRef.current });
   }, [loaded, frame]);
 
   useEffect(() => {

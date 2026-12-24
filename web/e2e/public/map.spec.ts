@@ -27,6 +27,26 @@ test.describe('tapping a cache on the map', () => {
     await expect(app.cache.locators.code).toHaveText(QUICK_TRAIL[5].code);
   });
 
+  test('a tap keeps the zoom, and Back from a cache shows its trail whole again', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trails.do.openTrail(0);
+    const trailZoom = await app.map.settledZoom();
+
+    await app.map.do.tapAt(QUICK_TRAIL[5]);
+    await expect(app.cache.locators.code).toHaveText(QUICK_TRAIL[5].code);
+    expect(await app.map.settledZoom()).toBe(trailZoom);
+    await app.cache.do.back();
+
+    await app.trail.row(5).do.expand();
+    await app.trail.row(5).do.showOnMap();
+    expect(await app.map.settledZoom()).toBeGreaterThan(trailZoom);
+    await app.cache.do.back();
+    expect(await app.map.settledZoom()).toBe(trailZoom);
+  });
+
   test('a cache on no trail opens with a tap too', async ({ on, page }) => {
     const app = on(page);
     await app.trails.do.openTrail(0);

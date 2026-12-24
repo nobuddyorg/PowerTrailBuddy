@@ -3,7 +3,7 @@ import L from 'leaflet';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Coordinates } from '../../lib/geocache/types';
-import { followView, showView, toLatLng } from './views';
+import { followView, revealPoint, showView, toLatLng } from './views';
 
 const VIEWPORT_HEIGHT = 800;
 // Two points about 1.4 km apart, on a line from south to north.
@@ -68,6 +68,33 @@ describe('showView', () => {
     const map = mapOf();
     showView(map, { points: [SOUTH], coveredBottom: 0 });
     expect(map.getZoom()).toBe(17);
+  });
+});
+
+describe('revealPoint', () => {
+  const at = (map: L.Map, x: number, y: number) => {
+    const { lat, lng } = map.containerPointToLatLng([x, y]);
+    return { latitude: lat, longitude: lng };
+  };
+
+  it('leaves the map as it is for a point in sight', () => {
+    const map = mapOf();
+    map.setZoom(13, { animate: false });
+    const center = map.getCenter();
+    revealPoint(map, { points: [at(map, 50, 200)], coveredBottom: 0.5 });
+    expect(map.getZoom()).toBe(13);
+    expect(map.getCenter()).toEqual(center);
+  });
+
+  it('moves a point out from under what covers the bottom, at the same zoom', async () => {
+    const map = mapOf();
+    map.setZoom(13, { animate: false });
+    const point = at(map, 200, 600);
+    const moved = new Promise((resolve) => map.once('moveend', resolve));
+    revealPoint(map, { points: [point], coveredBottom: 0.5 });
+    await moved;
+    expect(map.getZoom()).toBe(13);
+    expect(heightOf(map, point)).toBeCloseTo(700 - 400 - 32, -1);
   });
 });
 

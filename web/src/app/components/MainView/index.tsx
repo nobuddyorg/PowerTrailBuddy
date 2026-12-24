@@ -163,9 +163,13 @@ export function MainView({
     [following, position],
   );
 
-  const showAndFrame = (points: Geocache[]) => {
+  const moveMap = (next: Omit<MapFrame, 'id'>) => {
     stopFollowing();
-    setFrame((current) => ({ id: current.id + 1, points }));
+    setFrame((current) => ({ ...next, id: current.id + 1 }));
+  };
+
+  const showOnMap = (next: Omit<MapFrame, 'id'>) => {
+    moveMap(next);
     if (!wide) setSnap('half');
   };
 
@@ -173,14 +177,23 @@ export function MainView({
     const trail = trails.find((each) => each.id === trailId);
     if (!trail) return;
     panel.open({ kind: 'trail', trailId });
-    showAndFrame(trail.caches);
+    showOnMap({ points: trail.caches });
   };
 
-  const selectCache = (code: string) => {
+  const openCache = (code: string, zoom?: MapFrame['zoom']) => {
     const cache = app.caches.find((each) => each.code === code);
     if (!cache) return;
     panel.open({ kind: 'cache', code });
-    showAndFrame([cache]);
+    showOnMap({ points: [cache], zoom });
+  };
+
+  // Back to a trail shows it whole again, after a cache of it was looked at from close by.
+  const goBack = () => {
+    const { below } = panel;
+    panel.back();
+    if (below.kind !== 'trail') return;
+    const trail = trails.find((each) => each.id === below.trailId);
+    if (trail) moveMap({ points: trail.caches });
   };
 
   // A phone's keyboard covers the lower half of the screen, where a half sheet would show the results.
@@ -194,7 +207,7 @@ export function MainView({
       view={view}
       returnFocus={panel.returnFocus}
       backToList={panel.backToList}
-      onBack={panel.back}
+      onBack={goBack}
       trails={trails}
       cards={cards}
       pending={pending}
@@ -207,7 +220,7 @@ export function MainView({
       position={position}
       onSearchFocus={showRoomToSearch}
       onSelectTrail={selectTrail}
-      onSelectCache={selectCache}
+      onSelectCache={(code) => openCache(code)}
       onOpenSettings={onOpenSettings}
     />
   );
@@ -225,7 +238,7 @@ export function MainView({
             follow={follow}
             coveredBottom={coveredBottom}
             onSelectTrail={selectTrail}
-            onSelectCache={selectCache}
+            onSelectCache={(code) => openCache(code, 'keep')}
             onUserPan={stopFollowing}
             labels={labels}
           />

@@ -55,6 +55,8 @@ export interface MapContent {
 export interface MapFrame {
   id: number;
   points: Coordinates[];
+  /** 'keep' leaves the zoom alone and moves the map only when the first point is out of sight; fitted when not given. */
+  zoom?: 'keep';
 }
 
 export interface MapPosition {

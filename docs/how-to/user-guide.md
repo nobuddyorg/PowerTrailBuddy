@@ -119,7 +119,9 @@ would end after sunset, or starts in the dark.
   button shows or hides the caches that are on no trail (small grey dots, the
   ones you found larger and darker), the target button shows and follows your
   position until you drag or zoom the map yourself. Where caches lie close
-  together, a tap opens the one nearest to your finger.
+  together, a tap opens the one nearest to your finger. A tap on a cache keeps
+  the zoom you have; opened from a list, the map moves close to it, and
+  **Back** shows its trail whole again.
 
 On a phone the list sits in a panel over the map: drag or tap its handle to
 make it small, half or full height. Choosing a trail or a cache brings it to
