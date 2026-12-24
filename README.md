@@ -58,7 +58,7 @@ replaced by invented ones; only the coordinates are real.
   requests, and for a walk that would end after dark; sort, filter and
   search.
 - **Daylight**: when you are back, before you start and during the walk, against
-  sunset at the trail, worked out on the device.
+  sunset at the trail, and when to start to stay in daylight, worked out on the device.
 - **Caches close by**: caches your settings leave off a trail but within
   reach of it, each with its detour, to add to the walk.
 - **Trail and cache details**: the nearest parking, the caches in walking

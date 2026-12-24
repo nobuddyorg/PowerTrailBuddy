@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
-import { buildTrailGpx } from '../../lib/export/trailGpx';
+import { buildTrailGpx, trailGpxFileName } from '../../lib/export/trailGpx';
 import { formatCoordinates } from '../../lib/format/coordinates';
 import {
   formatDistance,
@@ -12,14 +12,21 @@ import {
 } from '../../lib/format/format';
 import type { Coordinates } from '../../lib/geocache/types';
 import { appleMapsUrl, geoUri } from '../../lib/navigation/links';
-import { nearestEnd } from '../../lib/trails/nearby';
-import { pickupsFor, type PickupInput } from '../../lib/trails/pickups';
+import { distanceMeters } from '../../lib/trails/geo';
+import { nearestStart } from '../../lib/trails/nearby';
+import {
+  pickupsFor,
+  withPickups,
+  type PickupInput,
+} from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
 import { nearestParking } from '../../lib/ui-logic/parking';
+import { seriesName } from '../../lib/ui-logic/seriesName';
 import { healthSummary } from '../../lib/ui-logic/trailCards';
 import { useApplePlatform } from '../../useBrowserState';
 import type { WalkStart } from '../../useWalkActions';
 import { Icon } from '../Icon';
+import type { TrailPlan } from '../MainView/useTrailPlans';
 import { trailColor } from '../Map/content';
 import { useToast } from '../Toast/ToastProvider';
 import { buttonClasses, CHIP_CLASSES } from '../ui/classes';
@@ -33,6 +40,9 @@ interface TrailDetailProps {
   rank: number;
   position?: Coordinates;
   pickupInput: PickupInput;
+  /** The direction and the pickups chosen, held above so looking at a cache does not lose them. */
+  plan: TrailPlan;
+  onPlanChange: (plan: TrailPlan) => void;
   onBack: () => void;
   onStartWalk: (start: WalkStart) => void;
   onOpenCache: (code: string) => void;
@@ -53,6 +63,8 @@ export function TrailDetail({
   rank,
   position,
   pickupInput,
+  plan,
+  onPlanChange,
   onBack,
   onStartWalk,
   onOpenCache,
@@ -60,7 +72,7 @@ export function TrailDetail({
   const { t, tCount, locale } = useI18n();
   const toast = useToast();
   const navigateUrl = useApplePlatform() ? appleMapsUrl : geoUri;
-  const [reversed, setReversed] = useState(false);
+  const { reversed, added } = plan;
   const caches = useMemo(
     () => (reversed ? [...trail.caches].reverse() : trail.caches),
     [trail, reversed],
@@ -69,24 +81,40 @@ export function TrailDetail({
     () => pickupsFor(trail, pickupInput),
     [trail, pickupInput],
   );
-  const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
-  const chosen = pickups.filter((pickup) => added.has(pickup.cache.code));
-  const toggle = (code: string) =>
-    setAdded((current) => {
-      const next = new Set(current);
-      if (!next.delete(code)) next.add(code);
-      return next;
-    });
+  const walk = useMemo(
+    () =>
+      withPickups(trail, {
+        ...pickupInput,
+        pickups: pickups.filter((pickup) => added.has(pickup.cache.code)),
+      }),
+    [trail, pickups, added, pickupInput],
+  );
+  const toggle = (code: string) => {
+    const next = new Set(added);
+    if (!next.delete(code)) next.add(code);
+    onPlanChange({ ...plan, added: next });
+  };
   const parking = nearestParking(caches, caches[0]);
-  const end = position ? nearestEnd(trail, position) : undefined;
+  const { maxGapMeters } = pickupInput.settings;
+  const nearest = position
+    ? nearestStart(trail, { position, maxGapMeters })
+    : undefined;
   const { dnfStreak, needsMaintenance } = healthSummary(trail);
   const doubtfulCount = dnfStreak + needsMaintenance;
+  const series = useMemo(() => seriesName(trail.caches), [trail]);
   const title = t('trails.name', { rank });
 
   const exportGpx = () => {
     downloadFile({
-      name: `powertrail-${rank}.gpx`,
-      data: buildTrailGpx({ ...trail, caches }, `PowerTrailBuddy – ${title}`),
+      name: trailGpxFileName(trail),
+      data: buildTrailGpx(
+        // Reversed as a whole, as the walk is.
+        {
+          ...trail,
+          caches: reversed ? [...walk.caches].reverse() : [...walk.caches],
+        },
+        `PowerTrailBuddy – ${title}`,
+      ),
       type: 'application/gpx+xml',
     });
     toast.show(t('toast.gpxSaved'));
@@ -115,15 +143,25 @@ export function TrailDetail({
         >
           {rank}
         </span>
-        <h2
-          id="trail-detail-title"
-          data-testid="trail-detail-title"
-          data-view-heading
-          tabIndex={-1}
-          className="flex-1 text-xl font-bold outline-none"
-        >
-          {title}
-        </h2>
+        <div className="min-w-0 flex-1">
+          <h2
+            id="trail-detail-title"
+            data-testid="trail-detail-title"
+            data-view-heading
+            tabIndex={-1}
+            className="text-xl font-bold outline-none"
+          >
+            {title}
+          </h2>
+          {series && (
+            <p
+              data-testid="trail-series"
+              className="truncate text-sm text-muted-foreground"
+            >
+              {series}
+            </p>
+          )}
+        </div>
       </header>
 
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -153,10 +191,10 @@ export function TrailDetail({
               : t('trails.shape.area')
           }
         />
-        {end && (
+        {nearest && (
           <Stat
             label={t('detail.stat.away')}
-            value={formatDistance(end.meters, locale)}
+            value={formatDistance(nearest.meters, locale)}
           />
         )}
       </dl>
@@ -170,10 +208,7 @@ export function TrailDetail({
 
       <Daylight
         place={trail.center}
-        minutes={chosen.reduce(
-          (total, pickup) => total + pickup.detourMinutes,
-          trail.durationMinutes,
-        )}
+        minutes={trail.durationMinutes + walk.detourMinutes}
       />
 
       {parking && (
@@ -191,6 +226,13 @@ export function TrailDetail({
           <span className="flex-1 text-sm">
             <span className="block font-semibold">{t('detail.parking')}</span>
             <span className="block text-xs text-muted-foreground">
+              {t('detail.parkingDistance', {
+                distance: formatDistance(
+                  distanceMeters(parking, caches[0]),
+                  locale,
+                ),
+              })}
+              {' · '}
               {formatCoordinates(parking)}
             </span>
           </span>
@@ -201,24 +243,33 @@ export function TrailDetail({
       <div className="space-y-2">
         <button
           type="button"
-          onClick={() => onStartWalk({ reversed, pickups: chosen })}
+          onClick={() => onStartWalk({ reversed, caches: walk.caches })}
           data-testid="start-walk"
           className={buttonClasses('primary', 'w-full text-base')}
         >
           <Icon name="walk" />
           {t('detail.startWalk')}
         </button>
-        {end && (
+        {nearest && (
           <button
             type="button"
-            onClick={() => onStartWalk({ fromCode: end.code, pickups: chosen })}
+            onClick={() =>
+              onStartWalk({
+                reversed,
+                fromCode: nearest.code,
+                caches: walk.caches,
+              })
+            }
             data-testid="start-nearest"
             className={buttonClasses('soft', 'w-full')}
           >
             <Icon name="flag" />
-            {t('detail.startNearest', {
-              distance: formatDistance(end.meters, locale),
-            })}
+            {t(
+              nearest.anywhere
+                ? 'detail.startNearestCache'
+                : 'detail.startNearest',
+              { distance: formatDistance(nearest.meters, locale) },
+            )}
           </button>
         )}
         <div className="flex flex-wrap gap-2">
@@ -226,7 +277,7 @@ export function TrailDetail({
             type="button"
             aria-pressed={reversed}
             data-testid="reverse-trail"
-            onClick={() => setReversed((current) => !current)}
+            onClick={() => onPlanChange({ ...plan, reversed: !reversed })}
             className={CHIP_CLASSES}
           >
             <Icon name="reverse" className="h-4 w-4" />
@@ -247,7 +298,8 @@ export function TrailDetail({
       <Pickups
         pickups={pickups}
         added={added}
-        maxGapMeters={pickupInput.settings.maxGapMeters}
+        detour={walk}
+        maxGapMeters={maxGapMeters}
         onToggle={toggle}
         onOpenCache={onOpenCache}
       />

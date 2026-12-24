@@ -2,8 +2,10 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stubCloseWatchers } from '../../closeWatcher.test-support';
 import { DEFAULT_PREFERENCES } from '../../data/store';
 import { DEFAULT_TRAIL_SETTINGS, type Trail } from '../../lib/trails/types';
+import { NO_WALKING_DISTANCES } from '../../lib/trails/walkingDistances';
 import type { GeolocationState } from '../../useGeolocation';
 import type { RouteCheck } from '../../useWalkingDistances';
 import {
@@ -68,6 +70,7 @@ function renderMain({
     trails,
     pending: false,
     routeCheck: { status: 'off' } as RouteCheck,
+    walkingDistances: NO_WALKING_DISTANCES,
     timeBudget: 'any' as const,
     onTimeBudgetChange: vi.fn(),
     location,
@@ -97,6 +100,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('MainView', () => {
@@ -163,7 +167,7 @@ describe('MainView', () => {
     tap('Start walk');
     expect(props.app.startWalk).toHaveBeenCalledWith(FIRST, {
       reversed: false,
-      pickups: [],
+      caches: FIRST.caches,
     });
   });
 
@@ -229,6 +233,21 @@ describe('MainView', () => {
     ).toBeInTheDocument();
   });
 
+  it("goes back one view at a time on Android's Back, and leaves the list's to the browser", () => {
+    const { pressBack } = stubCloseWatchers();
+    renderMain();
+    tap('map trail second');
+    tap('map cache GCLONE');
+    tap('map cache GCTWO1');
+    expect(pressBack()).toBe(true);
+    expect(
+      screen.getByRole('heading', { name: 'Trail #2' }),
+    ).toBeInTheDocument();
+    expect(pressBack()).toBe(true);
+    expect(screen.getAllByTestId('trail-card')).toHaveLength(2);
+    expect(pressBack()).toBe(false);
+  });
+
   it('finds a cache by name in the search and shows it', () => {
     renderMain();
     fireEvent.change(screen.getByRole('searchbox', { name: 'Find a cache' }), {
@@ -247,6 +266,17 @@ describe('MainView', () => {
     tap('map cache GCLONE');
     expect(mapStub.props?.frame?.points).toEqual([LONER]);
     expect(mapStub.props?.frame?.zoom).toBe('keep');
+  });
+
+  it("shows what is left of the trail on Android's Back, though a find changed its id", () => {
+    const { pressBack } = stubCloseWatchers();
+    const { rerenderWith } = renderMain();
+    tap('map trail second');
+    tap('map cache GCTWO1');
+    const left = makeTrail({ id: 'left', caches: SECOND.caches.slice(1) });
+    rerenderWith({ trails: [FIRST, left] });
+    act(() => void pressBack());
+    expect(mapStub.props?.frame?.points).toEqual(left.caches);
   });
 
   it('shows the whole trail again on the way back from a cache, at the height the sheet has', () => {

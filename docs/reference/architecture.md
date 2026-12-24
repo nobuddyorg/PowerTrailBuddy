@@ -26,21 +26,21 @@ FOSSGIS's OSRM foot router ([Outside requests](#outside-requests)).
 
 All paths relative to `web/src/app/`.
 
-| Directory         | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | May import                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| Directory | Holds | May import |
+| --- | --- | --- |
 | `lib/geocache/` | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), its encoding and date (`decodeXml.ts`, `gpxTime.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx, a zip's directory in `archiveDirectory.ts`), the merge | `jszip`, other `lib/` |
 | `lib/trails/` | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour` and `improveTour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`) | other `lib/` |
 | `lib/routing/` | Which caches still need walking distances (`planRouting.ts`), packed into few requests (`coverPairs.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`) | other `lib/` |
 | `lib/walk/` | Walk state: start, orient, reverse, head for a cache, record, undo, reopen the skipped ones, next cache, progress, pace, its end, leaving out caches a re-import dropped | other `lib/` |
-| `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                            | other `lib/`                  |
-| `lib/format/`     | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input                                                                                                                                                                                                                                                                                                                                                                          | other `lib/`                  |
-| `lib/navigation/` | Outbound links (`coord.info`, `geo:`, Apple Maps for Apple devices, Google Maps walking directions) and the share-target landing (`sharedLaunch.ts`)                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
-| `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics, what another window changed (`changedProgress.ts`)                                                                                                                                                                                                          | other `lib/`                  |
-| `data/`           | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim and the request to keep the data (`browserStorage.ts`); the routing server's `fetch` (`walkingRoutes.ts`)                                                                                                                                                                                       | `lib/`, `idb-keyval`          |
-| `components/`     | React UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `lib/`, `data/`, `i18n/`      |
-| `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails or a walk into markers, lines and badges, with the caches outside them apart; `views.ts` fits a view into the part of the map in sight; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits; the other files are listed below the table                                                                                                                          | `leaflet`, `lib/`             |
-| `i18n/`           | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json`                                                                                                                                                                                                                                                                                                                                                                                                  | `data/browserStorage.ts` only |
-| top level         | `layout.tsx`, `page.tsx`, `error.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (state and actions; types in `dataCore.ts`), `useStorageRefresh.ts`, the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps all routed distances), `useHeldDuringWalk.ts`, `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css`       | anything above                |
+| `lib/export/` | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`) | other `lib/` |
+| `lib/format/` | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input | other `lib/` |
+| `lib/navigation/` | Outbound links (`coord.info`, `geo:`, Apple Maps for Apple devices, Google Maps walking directions) and the share-target landing (`sharedLaunch.ts`) | other `lib/` |
+| `lib/ui-logic/` | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), the trail left open as the trails change (`followTrail.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics, what another window changed (`changedProgress.ts`) | other `lib/` |
+| `data/` | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim and the request to keep the data (`browserStorage.ts`); the routing server's `fetch` (`walkingRoutes.ts`) | `lib/`, `idb-keyval` |
+| `components/` | React UI | `lib/`, `data/`, `i18n/` |
+| `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails or a walk into markers, lines and badges, with the caches outside them apart; `views.ts` fits a view into the part of the map in sight; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits; the other files are listed below the table | `leaflet`, `lib/` |
+| `i18n/` | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json` | `data/browserStorage.ts` only |
+| top level | `layout.tsx`, `page.tsx`, `error.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (state and actions; types in `dataCore.ts`), `useStorageRefresh.ts`, the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`, `useCloseRequest`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps all routed distances), `useHeldDuringWalk.ts`, `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css` | anything above |
 
 In `components/Map/`, a tap or a GPS fix redraws only the part of the map it
 changes, and `stacking.ts` keeps the lines under the caches whichever part was
@@ -432,35 +432,74 @@ caches. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
 
 ### `lib/trails/pickups.ts`
 
-`pickupsFor(trail, { caches, onTrails, settings, locallyFound })` →
-`Pickup[]`, `Pickup = { cache, nearCode, detourMeters, detourMinutes }`: the
-caches on no trail (`onTrails`, the codes of every trail) of a type in
-`PICKUP_TYPES` (traditional, letterbox, earthcache, virtual, webcam: found at
-their listed coordinates) that the filter leaves out for a setting alone
-(`type`, `difficulty`, `terrain`) or not at all, strictly closer than
-`maxGapMeters` to one of the trail's caches, found through the grid
-(`gridNeighbourhood`). `nearCode` is the nearest trail cache; the detour is
-there and back, `2 × straight line × detourFactor`, and its minutes
-`walkMinutes` of that and one cache. Sorted by the trail position of
-`nearCode`, then detour, then code. `withPickups(caches, pickups)` puts each
-pickup right after its `nearCode`, or right before it when that is the last
-cache, so the walk still ends on the trail; `useWalkActions`' `startWalk`
-takes the chosen ones as `pickups` and starts the walk on that order.
+`pickupsFor(trail, { caches, onTrails, settings, locallyFound,
+walkingDistances })` → `Pickup[]`,
+`Pickup = { cache, nearCode, detourMeters, detourMinutes }`: the caches on no
+trail (`onTrails`, the codes of every trail) of a type in `PICKUP_TYPES`
+(traditional, letterbox, earthcache, virtual, webcam: found at their listed
+coordinates) that the filter leaves out for a setting alone (`type`,
+`difficulty`, `terrain`) or not at all, strictly closer than `maxGapMeters` to
+one of the trail's caches, found through the grid (`gridNeighbourhood`), and
+with a walkable gap to it (`isWalkableGap`): no known barrier between.
+`nearCode` is the one with the shortest walk of those, the first in the trail
+on a tie. The detour is what the walk grows by with that one pickup in it,
+never below 0, and its minutes `walkMinutes` of that and one cache; one with
+no path on to the trail's next cache is left out. Only pairs the trail search
+asked for are known: a cache a setting leaves out is never sent to the router,
+so it stays on the estimate and can be offered across a barrier. Sorted by the
+trail position of `nearCode`, then detour, then code. `withPickups(trail, {
+pickups, settings, walkingDistances })` → `{ caches, detourMeters,
+detourMinutes }`: each pickup in turn joins the gap after or before its
+`nearCode`, at the place that adds least by the same legs (after it unless
+before saves more than a metre), so the trail keeps its order and both its
+ends; the detour is the whole walk's, with every pickup in it. The trail view
+shows it, counts it in the time back and passes `caches` to `useWalkActions`'
+`startWalk`, which then turns the walk round when asked.
+
+### `lib/ui-logic/followTrail.ts`
+
+A trail's id holds its smallest code and its count, so any find, ignored
+cache or routing answer changes it. The panel's trail view (`usePanel`)
+therefore keeps `{ trailId, codes }`, the id and the codes the trail had when
+it was opened. `followTrail(trails, { trailId, codes })` →
+`{ kind: 'open', trail, rank }` or `{ kind: 'gone' }`: the trail with that
+id, else the one holding the most of `codes` (the best ranked on a tie), as
+long as they are at least half of the caches it was opened with or half of
+that trail's own. `MainView` resolves it once for the map's selection and the
+panel. Opening the same trail again, by its line on the map or from one of its
+caches, keeps the id and codes it was opened with. The direction and the
+pickups chosen (`useTrailPlans`) belong to that id: they survive those changes
+and a look at a cache, go into a walk started from one of the trail's caches
+("Start the walk here"), and are forgotten back at the list.
+
+### `lib/ui-logic/seriesName.ts`
+
+`seriesName(caches)`: the name more than half of the caches share but for
+their numbers, shown under "Trail #n" on the card and in the trail view, or
+`''`. Each cache votes for its name without its first number and without its
+last (`7`, `#07`, `7/40`, `(7)`), so a number that belongs to the name stays
+(`B9-Runde #5`, `#5 Route 66`); separators at the edges go, and so does a name
+under three characters. The most frequent wins, the first in plain string
+order on a tie.
 
 ### `lib/ui-logic/daylight.ts`
 
-`sunDay(atMs, place)` → `{ kind: 'rises', sunriseMs, sunsetMs }`,
-`{ kind: 'never-sets' }` or `{ kind: 'never-rises' }`: the sunrise equation
-for the local solar day (local mean time, midnight to midnight) that holds
-`atMs`, with the sun's centre 0.833° below the horizon; within a few minutes
-of published times away from the poles. `walkLight({ startMs, minutes,
-place })` → `daylight` or `ends-after-sunset` (with `sunsetMs`),
-`before-sunrise` (with `sunriseMs`), `after-sunset` (with `sunsetMs`),
-`midnight-sun` or `polar-night`; `walksInDark(light)` is false only for
-`daylight` and `midnight-sun`. The trail card and the trail view pass the
-time now (`useNow`, once a minute), the trail's duration (with the chosen
-pickups in the trail view) and its centre; times are shown in the device's
-time zone (`formatClockTime` in `lib/format/dates.ts`). A running walk passes
+`sunDay(atMs, place)` → `{ kind: 'rises', sunriseMs, sunsetMs }`, `{ kind:
+'never-sets' }` or `{ kind: 'never-rises' }`: the sunrise equation for the
+local solar day (local mean time, midnight to midnight) that holds `atMs`, with
+the sun's centre 0.833° below the horizon; within a few minutes of published
+times away from the poles. `walkLight({ startMs, minutes, place })` →
+`daylight` or `ends-after-sunset` (with `sunsetMs`), `before-sunrise` (with
+`sunriseMs`), `after-sunset` (with `sunsetMs`), `midnight-sun` or
+`polar-night`; `walksInDark(light)` is false only for `daylight` and
+`midnight-sun`. `nextDaylightStart({ nowMs, minutes, place })` → `{ earliestMs,
+latestMs }`, sunrise and the last start that is back by sunset, of today or,
+when that has passed or the walk is too long for today, of tomorrow; undefined
+when neither fits. The trail card and the trail view pass the time now
+(`useNow`, once a minute), the trail's duration (with the chosen pickups in the
+trail view) and its centre; the card marks `ends-after-sunset` only, as in the
+dark every trail would carry the mark; times are shown in the device's time
+zone (`formatClockTime` in `lib/format/dates.ts`). A running walk passes
 the time now, its time to go and its next cache, and shows a line only for
 `daylight` and `ends-after-sunset`.
 
@@ -487,8 +526,11 @@ only once something is recorded.
 
 ### `lib/trails/nearby.ts`
 
-`nearestEnd(trail, position)` → `{ code, meters }`, the first or last cache,
-whichever is closer (the first on a tie); `distanceToTrail(trail, position)`,
+`nearestStart(trail, { position, maxGapMeters })` → `{ code, meters,
+anywhere }`: when the way back from the last cache to the first is no longer
+than `maxGapMeters`, a normal step, the walk is as long whichever cache it
+starts at, so this is the nearest of them all (`anywhere: true`); else the
+nearer of the first and the last cache. The first on a tie. `distanceToTrail(trail, position)`,
 straight-line metres to its nearest cache.
 
 ### `lib/walk/walk.ts`
@@ -535,21 +577,28 @@ Undo) unless the walk has changed since.
 
 - `buildTrailGpx(trail, title)`: GPX 1.1 with one waypoint per cache in
   walking order, the parking areas as `PK…` waypoints, and a route through
-  the caches; text XML-escaped, characters XML cannot carry dropped
+  the caches; the trail view passes the walk as it would start, the chosen
+  pickups in it; text XML-escaped, characters XML cannot carry dropped
   (`withoutNotXmlCharacters`, shared with the parser),
-  coordinates to six decimals. Saved as `powertrail-<rank>.gpx`.
+  coordinates to six decimals.
+- `trailGpxFileName(trail)` → `powertrail-<trail id>.gpx`, anything but
+  letters, digits and hyphens turned into a hyphen. Not the rank: that moves
+  with every find or setting, and an import under a name seen before replaces
+  that file's caches.
 - `buildFieldNotes(entries, message)`: Geocaching.com's drafts format,
   `geocache_visits.txt`: UTF-16LE with a byte order mark, CRLF lines of
   `<code>,<YYYY-MM-DDTHH:MMZ>,<Found it|Didn't find it>,"<message>"`, UTC,
-  oldest first. Skipped caches are left out. The one optional `message` goes
-  on every line, line breaks turned into spaces and `"` into `'`; it is typed
-  in the walk summary or the data dialog and not stored.
+  geocaching.com's codes first, then other platforms', each group oldest
+  first: geocaching.com refuses a file whose first line is another platform's,
+  and skips such lines further down. Skipped caches are left out. The one
+  optional `message` goes on every line, line breaks turned into spaces and `"`
+  into `'`; it is typed in the walk summary or the data dialog and not stored.
 - `readFieldNotes(bytes)`: the way back, a `geocache_visits.txt` into
   `{ entries }`, or `{ problem, line }` with `problem` `'not-field-notes'`
   (line 0) or `'bad-line'` (the 1-based first line that is no entry). Only
   UTF-16LE with a byte order mark and lines of Found it / Didn't find it are
-  accepted. A log text already in the file is not read; saving again
-  replaces it.
+  accepted; codes of any platform are, as the app writes them. A log text
+  already in the file is not read; saving again replaces it.
 
 ### `lib/geocache/health.ts`
 
@@ -558,6 +607,19 @@ Undo) unless the walk has changed since.
 newest logs are both DNFs, needing maintenance when the listing says so
 (`needsMaintenance`), when the newest log asks for it, or when only a DNF is
 newer than such a log (one of the same day may be listed first).
+
+### `useCloseRequest.ts`
+
+`useCloseRequest({ key, onClose })`: calls `onClose` on the platform's close
+request, Android's Back or a desktop's Escape, through a `CloseWatcher`. `key`
+names the layer on screen and `''` means none; a watcher is spent after one
+request, so each key gets its own. `MainView` passes the `viewKey` of a trail
+or cache and `usePanel`'s `back`, `Modal` its `onClose`; the newest layer is
+asked first. `Modal` handles Escape itself, for browsers without close
+watchers, and prevents the key's default so that one press closes one layer.
+At the list and on a walk nothing listens, and Back leaves the app. It never
+touches the browser history. See
+[design-decisions.md](../explanation/design-decisions.md#why-back-closes-a-layer-through-a-close-watcher).
 
 ### `data/store.ts`
 

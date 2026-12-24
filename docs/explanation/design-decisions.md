@@ -264,7 +264,7 @@ outing: it is kept for the visit only and not stored. A walk already started
 does not depend on it. It replaces the earlier fixed "≤ 2 h" filter, which it
 covers.
 
-## Why caches close by are only some types, out and back
+## Why caches close by are only some types, beside their nearest trail cache
 
 A trail is linked from the caches the settings allow, so a Traditional of
 terrain 3 thirty metres off it, or a few caches left over from the split, are
@@ -272,10 +272,24 @@ invisible though they are on the way. Offering them is cheap: they are the
 caches on no trail within the largest gap of one of the trail's caches,
 found through the same grid as the linking. Only types found at their listed
 coordinates are offered: a Mystery's or a Wherigo's listed point is not the
-cache, a Multi's final is somewhere else, an Event has a date. The detour is
-counted out and back from the nearest trail cache, the simplest walk that
-never reorders the trail, and the walk keeps ending on the trail so starting
-at the nearest end still works.
+cache, a Multi's final is somewhere else, an Event has a date. Each is
+fetched in the gap before or after its nearest trail cache, wherever it adds
+least. That never reorders the trail, and the walk keeps starting and ending
+on the trail, so starting at the nearest end still works. Always going there
+and back from the nearest trail cache was simpler, but the walk then passed a
+cache lying before it, came back for it and showed a detour it did not walk.
+Over 80 generated walks with six or seven caches within 60 m of the path, it
+showed 1032 m a walk and walked 604 m; the slots beside the nearest trail
+cache walk 321 m, as few as trying every gap of the trail. The detour shown
+for one cache is what the walk grows by with it alone; the sum below the list
+is the walk with all of them, often less.
+
+A cache the walking routes put across a river or a motorway is not offered,
+from any trail cache beyond the barrier: those routes split it off the trail
+in the first place. This only covers routes the trail search asked for. Caches
+a setting leaves out are not routed for their own sake, as only trail caches'
+coordinates may leave the device, so those can still be offered across a
+barrier nobody asked about.
 
 ## Why sunset is worked out on the device
 
@@ -285,6 +299,12 @@ is all a "back around" estimate deserves. A sun-times service would send the
 trail's position away for no gain, and a library would be a dependency for
 fifty lines. The time now is read in the component, never in `lib/`, so the
 calculation stays deterministic.
+
+A card in the list says "After dark" only for a walk that starts in daylight
+and runs past sunset. Trails are often picked the evening before, when every
+walk started now would be in the dark: a mark on every card tells no trail from
+another, and what the planner needs is when to start tomorrow, which the trail
+view says.
 
 ## Why there is no map download for offline use
 
@@ -300,6 +320,21 @@ The point of a power trail is a high find rate for the time spent. Caches per
 hour (walking time plus a fixed time per cache) ranks a dense short loop above
 a long sparse one, and ties go to the larger trail, then to the stable `id`,
 so the list never reshuffles between runs.
+
+## Why Back closes a layer through a close watcher
+
+On Android, Back is the way out of a dialog, a cache or a trail. It is a close
+request: the browser asks the page's newest `CloseWatcher` first and goes back
+in the history, out of this one-page app, only when there is none. An entry in
+the history for every view would do the same with more to go wrong: it has to
+be taken out again when a view closes by its button, it survives a reload that
+the open view does not, and it shares the history with Next's router and the
+share launch. A close watcher is gone with its view, and a browser without it
+behaves as before.
+
+It also makes Escape go back one view on a desktop, as it closes a dialog. A
+walk has no watcher: it is saved as it goes, so leaving the app loses nothing
+of it, and Back must not end it.
 
 ## Why German is the default locale
 

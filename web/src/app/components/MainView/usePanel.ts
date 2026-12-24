@@ -2,15 +2,21 @@
 
 import { useCallback, useState } from 'react';
 
+import type { OpenedTrail } from '../../lib/ui-logic/followTrail';
+
+type TrailView = { kind: 'trail' } & OpenedTrail;
+
 export type PanelView =
-  | { kind: 'list' }
-  | { kind: 'trail'; trailId: string }
-  | { kind: 'cache'; code: string };
+  { kind: 'list' } | TrailView | { kind: 'cache'; code: string };
 
 const LIST: PanelView = { kind: 'list' };
+const NO_TRAIL: TrailView = { kind: 'trail', trailId: '', codes: [] };
 
 /** One string per view; the card or row that opens a view carries it as `data-focus-key`, for Back to return focus to. */
-export function viewKey(view: PanelView): string {
+export function viewKey(
+  view:
+    Exclude<PanelView, { kind: 'trail' }> | { kind: 'trail'; trailId: string },
+): string {
   if (view.kind === 'trail') return `trail:${view.trailId}`;
   if (view.kind === 'cache') return `cache:${view.code}`;
   return 'list';
@@ -29,6 +35,9 @@ export function usePanel() {
     returnFocus: '',
   });
   const view = stack[stack.length - 1];
+  // The trail in view or, under a cache, the one Back leads to.
+  const openedTrail =
+    stack.findLast((each) => each.kind === 'trail') ?? NO_TRAIL;
 
   const open = useCallback((next: PanelView) => {
     setState((current) => {
@@ -53,12 +62,10 @@ export function usePanel() {
       ),
     [],
   );
-  // At the list, which nothing lies under, back stays.
-  const below = stack[Math.max(0, stack.length - 2)];
   // Straight above the list, back is the way to every trail rather than to another view.
   return {
     view,
-    below,
+    openedTrail,
     backToList: stack.length === 2,
     returnFocus,
     open,

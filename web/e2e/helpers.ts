@@ -289,3 +289,22 @@ export async function holdFileReads(page: Page): Promise<() => Promise<void>> {
 export async function setClock(page: Page, isoMoment: string) {
   await page.clock.setFixedTime(isoMoment);
 }
+
+/** Why Back is only tested where a page can watch for it: elsewhere the browser keeps it for itself, and the app adds nothing. */
+export const NEEDS_CLOSE_WATCHERS = 'this browser has no close watchers';
+
+export async function hasCloseWatchers(page: Page): Promise<boolean> {
+  return page.evaluate(() => 'CloseWatcher' in window);
+}
+
+/** Android's Back, which Playwright cannot press: a close request like Escape's, but one no key event tells the page of. */
+export async function pressSystemBack(page: Page) {
+  await page.evaluate(() =>
+    window.addEventListener(
+      'keydown',
+      (event) => event.stopImmediatePropagation(),
+      { capture: true, once: true },
+    ),
+  );
+  await page.keyboard.press('Escape');
+}

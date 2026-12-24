@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stubCloseWatchers } from '../../closeWatcher.test-support';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { renderWithI18n } from '../fixtures.test-support';
 import { Modal } from '.';
@@ -34,6 +35,10 @@ beforeEach(() => {
   localStorage.setItem('lang', 'en');
 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('Modal', () => {
   it('moves focus to the first field, traps Tab inside, and closes on Escape back to the opener', () => {
     const onClose = vi.fn();
@@ -61,6 +66,32 @@ describe('Modal', () => {
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(opener).toHaveFocus();
+  });
+
+  it("closes on Android's Back, and listens no more once closed by its button", () => {
+    const { active, pressBack } = stubCloseWatchers();
+    const onClose = vi.fn();
+    renderWithI18n(<Opener onClose={onClose} />);
+    const opener = screen.getByRole('button', { name: 'open' });
+    opener.focus();
+    fireEvent.click(opener);
+    pressBack();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(active).toEqual([]);
+  });
+
+  it('keeps its Escape from the browser, which would close the layer below too', () => {
+    renderWithI18n(<Opener />);
+    fireEvent.click(screen.getByRole('button', { name: 'open' }));
+    // fireEvent answers false for an event whose default was prevented.
+    expect(fireEvent.keyDown(document.body, { key: 'a' })).toBe(true);
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(false);
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
   });
 
   it('closes from its close button', () => {

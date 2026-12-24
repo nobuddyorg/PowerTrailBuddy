@@ -91,6 +91,20 @@ describe('buildFieldNotes', () => {
     expect(codes).toEqual(['GCEARLY', 'GCSAME1', 'GCSAME2', 'GCLATE', '']);
   });
 
+  it('writes the codes of other platforms last, each group oldest first', () => {
+    const entries: FieldNoteEntry[] = [
+      { code: 'OCLATE', outcome: 'found', at: '2001-02-03T09:00:00Z' },
+      { code: 'OCGC1', outcome: 'found', at: '2001-02-03T08:00:00Z' },
+      { code: 'GCLATE', outcome: 'found', at: '2001-02-03T12:00:00Z' },
+      { code: 'GCEARLY', outcome: 'dnf', at: '2001-02-03T10:00:00Z' },
+    ];
+    const codes = textOf(buildFieldNotes(entries))
+      .slice(1)
+      .split('\r\n')
+      .map((line) => line.split(',')[0]);
+    expect(codes).toEqual(['GCEARLY', 'GCLATE', 'OCGC1', 'OCLATE', '']);
+  });
+
   it('writes only the byte order mark for no entries', () => {
     expect([...buildFieldNotes([])]).toEqual([0xff, 0xfe]);
   });

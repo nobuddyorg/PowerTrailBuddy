@@ -151,9 +151,11 @@
     "doubtful": "{count} Caches wirken fraglich (DNF-Serie oder Wartung). Prüfe sie vor dem Losgehen.",
     "doubtful_one": "{count} Cache wirkt fraglich (DNF-Serie oder Wartung). Prüfe ihn vor dem Losgehen.",
     "parking": "Nächster Parkplatz",
+    "parkingDistance": "{distance} vom ersten Cache",
     "parkingLabel": "Parkplatz, Trail #{rank}",
     "startWalk": "Tour starten",
     "startNearest": "Am nächsten Ende starten ({distance} entfernt)",
+    "startNearestCache": "Am nächsten Cache starten ({distance} entfernt)",
     "reverse": "Umdrehen",
     "exportGpx": "GPX exportieren",
     "cacheList": "Caches in Laufreihenfolge",
@@ -164,11 +166,13 @@
       "afterSunset": "Die Sonne ist um {sunset} untergegangen: Diese Tour liegt im Dunkeln.",
       "beforeSunrise": "Bis zum Sonnenaufgang um {sunrise} ist es dunkel.",
       "midnightSun": "Startest du jetzt, bist du gegen {back} zurück. Die Sonne geht hier heute nicht unter.",
-      "polarNight": "Die Sonne geht hier heute nicht auf: Diese Tour liegt im Dunkeln."
+      "polarNight": "Die Sonne geht hier heute nicht auf: Diese Tour liegt im Dunkeln.",
+      "startBy": "Starte bis {latest}, um vor Sonnenuntergang zurück zu sein.",
+      "startBetween": "Für eine Tour bei Tageslicht starte zwischen {earliest} und {latest}."
     },
     "pickups": {
       "title": "In der Nähe, abseits des Trails",
-      "help": "Caches bis {distance} neben dem Trail, die deine Einstellungen auslassen oder die in keine Tour passen. Fügst du einen hinzu, führt dich die Tour vom nächsten Trail-Cache hin und zurück.",
+      "help": "Caches bis {distance} neben dem Trail, die deine Einstellungen auslassen oder die in keine Tour passen. Fügst du einen hinzu, holt ihn die Tour direkt vor oder nach dem nächstgelegenen Trail-Cache, je nachdem, was kürzer ist.",
       "detour": "+{distance}, +{duration}",
       "add": "{name} zur Tour hinzufügen",
       "addShort": "Hinzufügen",

@@ -19,7 +19,7 @@ import { buttonClasses, CHIP_CLASSES } from '../ui/classes';
 import { PositionNotice, type LocationStatus } from './PositionNotice';
 import { TrailCard } from './TrailCard';
 
-// Often enough for "after dark" to appear as the evening comes.
+// Often enough for "after dark" to appear as sunset nears.
 const CLOCK_TICK_MS = 60_000;
 
 const SELECT_CLASSES =

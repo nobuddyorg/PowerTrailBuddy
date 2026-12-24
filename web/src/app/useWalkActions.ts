@@ -3,7 +3,7 @@
 import { useCallback, useRef } from 'react';
 
 import { saveWalk, updateLocallyFound, updateWalk } from './data/store';
-import { withPickups, type Pickup } from './lib/trails/pickups';
+import type { Geocache } from './lib/geocache/types';
 import type { Trail } from './lib/trails/types';
 import {
   headFor,
@@ -21,10 +21,10 @@ import type { DataCore } from './dataCore';
 export interface WalkStart {
   /** Walk the trail backwards. */
   reversed?: boolean;
-  /** Begin at this end of the trail, e.g. the one nearest to the user. */
+  /** Begin at this cache of the trail, e.g. the one nearest to the user. */
   fromCode?: string;
-  /** Caches off the trail to fetch on the way, each from the trail cache nearest to it. */
-  pickups?: readonly Pickup[];
+  /** The trail's caches with the ones close by to fetch, in the trail's direction; its own alone when left out. */
+  caches?: readonly Geocache[];
 }
 
 const now = () => new Date().toISOString();
@@ -93,12 +93,9 @@ export function useWalkActions({ current, update, persist }: DataCore) {
   const begin = useCallback(
     (
       trail: Trail,
-      { reversed = false, fromCode, pickups = [] }: WalkStart = {},
+      { reversed = false, fromCode, caches = trail.caches }: WalkStart = {},
     ) => {
-      let walk = startWalk(
-        { ...trail, caches: withPickups(trail.caches, pickups) },
-        now(),
-      );
+      let walk = startWalk({ ...trail, caches: [...caches] }, now());
       if (reversed) walk = reverseWalk(walk);
       if (fromCode) walk = orientWalk(walk, fromCode);
       setWalk(walk);

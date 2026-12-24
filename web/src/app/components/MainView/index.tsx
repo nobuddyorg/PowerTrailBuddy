@@ -6,12 +6,15 @@ import { useI18n } from '../../i18n/useI18n';
 import type { Coordinates, Geocache } from '../../lib/geocache/types';
 import type { PickupInput } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
+import type { WalkingDistances } from '../../lib/trails/walkingDistances';
+import { followTrail } from '../../lib/ui-logic/followTrail';
 import { pickHeading } from '../../lib/ui-logic/heading';
 import { SNAP_FRACTION, type SheetSnap } from '../../lib/ui-logic/sheet';
 import { arrangeTrails } from '../../lib/ui-logic/trailCards';
 import type { TimeBudget, TrailFilter } from '../../lib/ui-logic/trailSort';
 import type { AppState } from '../../useAppState';
 import { useMediaQuery } from '../../useBrowserState';
+import { useCloseRequest } from '../../useCloseRequest';
 import { useFollow } from '../../useFollow';
 import type { GeolocationState } from '../../useGeolocation';
 import type { RouteCheck } from '../../useWalkingDistances';
@@ -22,13 +25,16 @@ import type { MapFrame, MapPosition } from '../Map/types';
 import { useMapLabels } from '../Map/useMapLabels';
 import { MapControls } from './MapControls';
 import { PanelContent } from './PanelContent';
-import { usePanel } from './usePanel';
+import { usePanel, viewKey } from './usePanel';
+import { useTrailPlans } from './useTrailPlans';
 
 interface MainViewProps {
   app: AppState;
   trails: readonly Trail[];
   pending: boolean;
   routeCheck: RouteCheck;
+  /** Routed distances known so far; empty while walking routes are off. */
+  walkingDistances: WalkingDistances;
   timeBudget: TimeBudget;
   onTimeBudgetChange: (budget: TimeBudget) => void;
   location: GeolocationState;
@@ -53,6 +59,7 @@ export function MainView({
   trails,
   pending,
   routeCheck,
+  walkingDistances,
   timeBudget,
   onTimeBudgetChange,
   location,
@@ -88,8 +95,14 @@ export function MainView({
     }));
   }
 
-  const view = panel.view;
-  const selectedTrailId = view.kind === 'trail' ? view.trailId : '';
+  const { view, openedTrail } = panel;
+  const { plan, changePlan } = useTrailPlans(openedTrail.trailId);
+  const opened = useMemo(
+    () => followTrail(trails, openedTrail),
+    [trails, openedTrail],
+  );
+  const openedId = opened.kind === 'open' ? opened.trail.id : '';
+  const selectedTrailId = view.kind === 'trail' ? openedId : '';
   const focusCode = view.kind === 'cache' ? view.code : '';
 
   // A choice made in the full sheet, which leaves hardly any map, is framed for the half height.
@@ -135,8 +148,16 @@ export function MainView({
       settings: app.settings,
       // Ignored caches leave the trails the same way found ones do.
       locallyFound: new Set([...app.locallyFound, ...app.ignored]),
+      walkingDistances,
     }),
-    [app.caches, trails, app.settings, app.locallyFound, app.ignored],
+    [
+      app.caches,
+      trails,
+      app.settings,
+      app.locallyFound,
+      app.ignored,
+      walkingDistances,
+    ],
   );
 
   const cards = useMemo(
@@ -176,7 +197,11 @@ export function MainView({
   const selectTrail = (trailId: string) => {
     const trail = trails.find((each) => each.id === trailId);
     if (!trail) return;
-    panel.open({ kind: 'trail', trailId });
+    const codes = trail.caches.map((cache) => cache.code);
+    // The trail opened already keeps the view it was opened with, and so its plan, whatever its id is now.
+    panel.open(
+      trailId === openedId ? openedTrail : { kind: 'trail', trailId, codes },
+    );
     showOnMap({ points: trail.caches });
   };
 
@@ -189,12 +214,14 @@ export function MainView({
 
   // Back to a trail shows it whole again, after a cache of it was looked at from close by.
   const goBack = () => {
-    const { below } = panel;
     panel.back();
-    if (below.kind !== 'trail') return;
-    const trail = trails.find((each) => each.id === below.trailId);
-    if (trail) moveMap({ points: trail.caches });
+    if (view.kind === 'cache' && opened.kind === 'open')
+      moveMap({ points: opened.trail.caches });
   };
+  useCloseRequest({
+    key: view.kind === 'list' ? '' : viewKey(view),
+    onClose: goBack,
+  });
 
   // A phone's keyboard covers the lower half of the screen, where a half sheet would show the results.
   const showRoomToSearch = () => {
@@ -205,6 +232,9 @@ export function MainView({
     <PanelContent
       app={app}
       view={view}
+      opened={opened}
+      plan={plan}
+      onPlanChange={changePlan}
       returnFocus={panel.returnFocus}
       backToList={panel.backToList}
       onBack={goBack}

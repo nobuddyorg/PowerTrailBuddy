@@ -105,13 +105,17 @@ iOS does not let web apps receive shared files; use **Import** there.
 
 <img src="../images/phone-trails.png" alt="The trail list on a phone: a numbered trail on the map above, its card with caches per hour below" width="280">
 
-Trails are numbered best first: most caches per hour, then most caches. Each
+Trails are numbered best first: most caches per hour, then most caches. The
+number changes as you find caches or change a setting. The name below it is
+the series: what most of the caches' names share apart from the number, as in
+"Feldweg-Runde 07"; there is none when they share nothing. Each
 card shows its number of caches, walking distance and time, caches per hour,
 whether it is a **line** (a chain along a path) or an **area** (a cluster to
 criss-cross), how far away it is once the app knows your position, and a
 warning when some of its caches look doubtful (recent DNFs, needing
 maintenance); disabled caches are left out of trails. **After dark** on a card
-means a walk started now would end after sunset, or starts in the dark.
+means a walk started now would end after sunset; once the sun is down it would mark every trail, so
+open one to see when to start for daylight.
 
 - **Time**: how long you have, from 1 to 4 hours. Longer chains are then cut
   into walks that fit, the walk back included, so a long trail still offers
@@ -148,18 +152,27 @@ Long chains are split into several walks no longer than the
 
 <img src="../images/phone-trail.png" alt="A trail on a phone: its numbers, the nearest parking, Start walk and the caches in walking order" width="280">
 
-A trail shows its numbers, the nearest parking with a link that opens your
-navigation app (Apple Maps on an iPhone, iPad or Mac), and its caches in
-walking order. **Reverse** walks it the
-other way round. **Export GPX** saves `powertrail-<number>.gpx` with the caches
-in order, the parking and a route, for a navigation app such as OsmAnd or
-Locus. Open a cache in the list for its links and marks.
+A trail shows its numbers, the parking nearest to the first cache with a link
+that opens your navigation app (Apple Maps on an iPhone, iPad or Mac), and its
+caches in walking order. **Reverse** walks it the other way round. Often the
+owner lists parking for one cache of a series only: the straight line from the
+first cache, shown beside the coordinates, says whether you would start at the
+wrong end. **Export GPX** saves
+the caches in order, those you added from **Close by** included, the parking
+and a route, for a navigation app such as OsmAnd or Locus. The file is named
+after the trail's lowest cache code and its number of caches, as in
+`powertrail-GC1ABCD-20.gpx`, so the files of different trails import side by
+side. Open a cache in the list for its links and marks. A cache you mark found
+or ignore leaves the trail, which stays open with the rest; when settings or
+routes split it, you see the part with the most of its caches.
 
-Below the numbers, the trail says when you are back if you start now, and
-when the sun sets there; it warns when the walk runs past sunset or starts in
-the dark. The times are worked out on your phone from the date and the
-trail's position, to within a few minutes, and nothing is sent anywhere for
-them.
+Below the numbers, the trail says when you are back if you start now, and when
+the sun sets there; it warns when the walk runs past sunset or starts in the
+dark. The line below says by when to start to be back before sunset; once that
+has passed, or before sunrise, it says between which times to start the next
+day with enough light. It is missing when the walk is longer than the day. The
+times are worked out on your phone from the date and the trail's position, to
+within a few minutes, and nothing is sent anywhere for them.
 
 **Close by, off the trail** lists caches within the
 [largest gap](#change-the-trail-settings) of the trail that are on no trail:
@@ -167,11 +180,21 @@ ones your settings leave out (another type, a higher difficulty or terrain)
 and ones too few to make a trail of their own. Only Traditionals,
 Letterboxes, EarthCaches, Virtuals and Webcams are offered, which are found at
 their listed coordinates; caches disabled, archived, found or marked in the
-app never are. Each shows the detour: there and back from the nearest trail
-cache, and the time at the cache. **Add** puts it on the walk, after that
-trail cache (before it at the trail's last cache, so the walk still ends on
-the trail), and adds its time to the time back. Additions are forgotten when
-you leave the trail.
+app never are, nor is one that
+[walking routes](#check-trails-on-real-footpaths) put across a river or a
+motorway. Each shows the detour: how much longer the walk gets with it, and
+the time that takes with the stop. **Add** puts it on the walk, just before or
+after its nearest trail cache, whichever is shorter; the walk still starts and
+ends on the trail. The line below the list adds up what you added, often less
+than the single detours, and it counts in the time back. What you added, and
+**Reverse**, stay while you look at a cache, and are forgotten when you go
+back to the list.
+
+Your phone's Back button or gesture closes what is on top: a dialog, then the
+cache, then the trail, as **Escape** does on a keyboard. From the list it
+leaves the app. During a walk it leaves the app too, with the walk saved;
+reopen the app to go on. This needs a current browser; in an older one Back
+leaves the app at once.
 
 ## Look at a cache
 
@@ -203,9 +226,12 @@ caches close by for a trail.
 
 **Start walk** begins at the first cache of the order shown; once the app
 knows where you are, **Start at the nearest end** begins at whichever end is
-closer; **Start the walk here** on a cache begins at that cache, going on in
-the trail's order (on a trail that is not a round trip, the walk then crosses
-from its last cache back to its first). The walk shows the next cache, its distance and direction with a
+closer, or, when the walk closes into a circle, **Start at the nearest cache**
+at the closest of them all, going on in the order shown; **Start the walk
+here** on a cache begins at that cache, going on in the trail's order (on a
+trail that is not a round trip, the walk then crosses from its last cache back
+to its first). On a cache opened from its trail, that walk takes along what you
+added to the trail and **Reverse**, too. The walk shows the next cache, its distance and direction with a
 compass arrow (allow location access; where the phone asks about motion and
 orientation, allow that too, or tap **Use the compass** if that button shows),
 and how accurate your position is. If no new position has come for a minute,
@@ -255,8 +281,9 @@ Type a **log text** first if you want one: the same text goes on every log
 (line breaks become spaces, `"` becomes `'`), and it is not kept after the
 summary closes. **Export field notes** saves `geocache_visits.txt`; upload it on
 geocaching.com under **Drafts** (the link is beside the button) to log every
-visit at once. **Share** sends a short summary through your phone's share
-sheet. **Back to trails** ends the walk. With finds or DNFs you have not
+visit at once. Caches of other platforms come last in the file, and
+geocaching.com skips them. **Share** sends a short summary through your
+phone's share sheet. **Back to trails** ends the walk. With finds or DNFs you have not
 exported, it asks first: their times, and the DNFs, are gone once the walk
 ends.
 

@@ -144,6 +144,23 @@ test.describe('walking routes', () => {
     expect(asked).toHaveLength(askedBeforeFound);
   });
 
+  test('offer no cache across a barrier as close by', async ({ on, page }) => {
+    // Between the long trail's tenth and eleventh cache: ten make a trail, the four left over are 160 m on.
+    await fakeRouter(page, { barrierLongitude: offset(1520, 2000).longitude });
+    const app = on(page);
+    await app.settings.do.open();
+    await app.settings.do.toggleWalkingRoutes();
+    await app.settings.do.close();
+    await expect(app.trails.locators.routeStatus).toHaveText(
+      'Distances follow real footpaths.',
+    );
+
+    await app.trails.do.openTrail(1);
+
+    await expect(app.trail.locators.rows).toHaveCount(10);
+    await expect(app.trail.locators.pickups).toHaveCount(0);
+  });
+
   test('say so when the routing server fails, and keep the estimated trails', async ({
     on,
     page,

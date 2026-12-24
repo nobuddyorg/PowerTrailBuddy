@@ -6,7 +6,7 @@ import {
   formatDuration,
   formatRating,
 } from '../../lib/format/format';
-import type { Pickup } from '../../lib/trails/pickups';
+import type { Detour, Pickup } from '../../lib/trails/pickups';
 import { Icon } from '../Icon';
 import { cacheTypeLabel } from '../labels';
 import { viewKey } from '../MainView/usePanel';
@@ -16,6 +16,8 @@ interface PickupsProps {
   pickups: readonly Pickup[];
   /** Codes of the pickups the walk will fetch. */
   added: ReadonlySet<string>;
+  /** What they add to the walk together. */
+  detour: Detour;
   /** Largest gap of the trail settings: how close a pickup is. */
   maxGapMeters: number;
   onToggle: (code: string) => void;
@@ -26,13 +28,16 @@ interface PickupsProps {
 export function Pickups({
   pickups,
   added,
+  detour,
   maxGapMeters,
   onToggle,
   onOpenCache,
 }: PickupsProps) {
   const { t, tCount, locale } = useI18n();
   if (pickups.length === 0) return null;
-  const chosen = pickups.filter((pickup) => added.has(pickup.cache.code));
+  const chosenCount = pickups.filter((pickup) =>
+    added.has(pickup.cache.code),
+  ).length;
   return (
     <section data-testid="trail-pickups" className="space-y-2">
       <h3 className="text-sm font-semibold">{t('detail.pickups.title')}</h3>
@@ -95,18 +100,12 @@ export function Pickups({
           </li>
         ))}
       </ul>
-      {chosen.length > 0 && (
+      {chosenCount > 0 && (
         <p data-testid="trail-pickups-summary" className="text-sm font-medium">
           {tCount('detail.pickups.summary', {
-            count: chosen.length,
-            distance: formatDistance(
-              chosen.reduce((total, pickup) => total + pickup.detourMeters, 0),
-              locale,
-            ),
-            duration: formatDuration(
-              chosen.reduce((total, pickup) => total + pickup.detourMinutes, 0),
-              locale,
-            ),
+            count: chosenCount,
+            distance: formatDistance(detour.detourMeters, locale),
+            duration: formatDuration(detour.detourMinutes, locale),
           })}
         </p>
       )}

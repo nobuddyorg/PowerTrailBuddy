@@ -34,7 +34,17 @@ function utf16LittleEndian(text: string): Uint8Array {
   );
 }
 
-/** A `geocache_visits.txt` for Geocaching.com's drafts upload: UTF-16LE with BOM, CRLF lines, oldest first, every log carrying `message`. */
+const isGeocachingCode = (code: string) => code.startsWith('GC');
+
+/** Geocaching.com refuses a file whose first line is another platform's, and skips such lines further down. */
+function inUploadOrder(a: FieldNoteEntry, b: FieldNoteEntry): number {
+  return (
+    Number(isGeocachingCode(b.code)) - Number(isGeocachingCode(a.code)) ||
+    Date.parse(a.at) - Date.parse(b.at)
+  );
+}
+
+/** A `geocache_visits.txt` for Geocaching.com's drafts upload: UTF-16LE with BOM, CRLF lines, geocaching.com's codes first, each group oldest first, every log carrying `message`. */
 export function buildFieldNotes(
   entries: readonly FieldNoteEntry[],
   message = '',
@@ -42,7 +52,7 @@ export function buildFieldNotes(
   const text = quotableText(message);
   const lines = entries
     .map((entry) => ({ ...entry, minute: minuteOf(entry.at) }))
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .sort(inUploadOrder)
     .map(
       (entry) =>
         `${entry.code},${entry.minute},${LOG_TYPES[entry.outcome]},"${text}"\r\n`,

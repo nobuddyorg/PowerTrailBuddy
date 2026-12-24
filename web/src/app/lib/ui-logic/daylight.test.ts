@@ -2,7 +2,13 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { Coordinates } from '../geocache/types';
-import { sunDay, walkLight, walksInDark, type SunDay } from './daylight';
+import {
+  nextDaylightStart,
+  sunDay,
+  walkLight,
+  walksInDark,
+  type SunDay,
+} from './daylight';
 
 const LONDON: Coordinates = { latitude: 51.5074, longitude: -0.1278 };
 const SYDNEY: Coordinates = { latitude: -33.8688, longitude: 151.2093 };
@@ -135,6 +141,98 @@ describe('walkLight', () => {
         place: TROMSO,
       }),
     ).toEqual({ kind: 'polar-night' });
+  });
+});
+
+describe('nextDaylightStart', () => {
+  const DAY = 24 * 60 * MINUTE;
+  const noon = at('2024-12-15T12:00:00Z');
+  const today = risesAndSets(sunDay(noon, LONDON));
+  const tomorrow = risesAndSets(sunDay(noon + DAY, LONDON));
+  const daylight = (sun: { sunriseMs: number; sunsetMs: number }) =>
+    (sun.sunsetMs - sun.sunriseMs) / MINUTE;
+  const startAt = (nowMs: number, minutes = 100) =>
+    nextDaylightStart({ nowMs, minutes, place: LONDON });
+  const spanOf = (sun: typeof today, minutes = 100) => ({
+    earliestMs: sun.sunriseMs,
+    latestMs: sun.sunsetMs - minutes * MINUTE,
+  });
+
+  it('is the rest of the day while a walk still gets back before sunset', () => {
+    expect(startAt(noon)).toEqual(spanOf(today));
+    const latest = spanOf(today).latestMs;
+    expect(startAt(latest)).toEqual(spanOf(today));
+    expect(startAt(latest + 1)).toEqual(spanOf(tomorrow));
+  });
+
+  it('is the coming day before sunrise, and the next one in the evening', () => {
+    expect(startAt(today.sunriseMs - 60 * MINUTE)).toEqual(spanOf(today));
+    expect(startAt(today.sunsetMs + 60 * MINUTE)).toEqual(spanOf(tomorrow));
+  });
+
+  it('is sunrise alone for a walk as long as the day', () => {
+    const minutes = daylight(today);
+    const start = startAt(today.sunriseMs - MINUTE, minutes);
+    expect(start?.earliestMs).toBe(today.sunriseMs);
+    expect(start?.latestMs).toBeCloseTo(today.sunriseMs, 0);
+  });
+
+  it('is none for a walk longer than both days', () => {
+    const minutes = Math.max(daylight(today), daylight(tomorrow)) + 1;
+    expect(startAt(today.sunriseMs - MINUTE, minutes)).toBeUndefined();
+  });
+
+  it('is tomorrow for a walk that only fits then, as the days get longer', () => {
+    const spring = at('2024-03-20T12:00:00Z');
+    const first = risesAndSets(sunDay(spring, LONDON));
+    const second = risesAndSets(sunDay(spring + DAY, LONDON));
+    const minutes = (daylight(first) + daylight(second)) / 2;
+    expect(startAt(first.sunriseMs - MINUTE, minutes)?.earliestMs).toBe(
+      second.sunriseMs,
+    );
+  });
+
+  it('is none where the sun stays up or down, and the first sunrise after the polar night', () => {
+    for (const day of ['2025-06-21T12:00:00Z', '2025-12-21T12:00:00Z']) {
+      expect(
+        nextDaylightStart({ nowMs: at(day), minutes: 10, place: TROMSO }),
+      ).toBeUndefined();
+    }
+    const days = Array.from(
+      { length: 60 },
+      (_, index) => at('2025-12-21T12:00:00Z') + index * DAY,
+    );
+    const firstRise = days.find((day) => sunDay(day, TROMSO).kind === 'rises')!;
+    const start = nextDaylightStart({
+      nowMs: firstRise - DAY,
+      minutes: 10,
+      place: TROMSO,
+    });
+    expect(start?.earliestMs).toBe(
+      risesAndSets(sunDay(firstRise, TROMSO)).sunriseMs,
+    );
+  });
+
+  it('never ends before now or before it begins, and lies within two days', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: at('2000-01-01'), max: at('2100-01-01') }),
+        fc.integer({ min: 1, max: 900 }),
+        fc.double({ min: -89, max: 89, noNaN: true }),
+        fc.double({ min: -180, max: 180, noNaN: true }),
+        (nowMs, minutes, latitude, longitude) => {
+          const start = nextDaylightStart({
+            nowMs,
+            minutes,
+            place: { latitude, longitude },
+          });
+          if (!start) return;
+          expect(start.latestMs).toBeGreaterThanOrEqual(nowMs);
+          expect(start.latestMs).toBeGreaterThanOrEqual(start.earliestMs);
+          expect(start.latestMs - nowMs).toBeLessThan(2 * DAY);
+        },
+      ),
+    );
   });
 });
 

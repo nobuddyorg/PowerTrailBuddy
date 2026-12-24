@@ -96,6 +96,34 @@ export function walkLight({
     : { kind: 'daylight', sunsetMs };
 }
 
+/** The next span of starts from which a walk of `minutes` stays between sunrise and sunset, today's or tomorrow's. */
+export interface DaylightStart {
+  /** Sunrise; already past while the span is open. */
+  earliestMs: number;
+  latestMs: number;
+}
+
+/** Undefined when no start today or tomorrow keeps the walk in daylight, or the sun rises on neither. */
+export function nextDaylightStart({
+  nowMs,
+  minutes,
+  place,
+}: {
+  nowMs: number;
+  minutes: number;
+  place: Coordinates;
+}): DaylightStart | undefined {
+  for (const dayMs of [nowMs, nowMs + MILLISECONDS_PER_DAY]) {
+    const sun = sunDay(dayMs, place);
+    if (sun.kind !== 'rises') continue;
+    const earliestMs = sun.sunriseMs;
+    const latestMs = sun.sunsetMs - minutes * 60_000;
+    if (latestMs >= Math.max(nowMs, earliestMs))
+      return { earliestMs, latestMs };
+  }
+  return undefined;
+}
+
 /** Whether any of the walk is in the dark. */
 export function walksInDark(light: WalkLight): boolean {
   return light.kind !== 'daylight' && light.kind !== 'midnight-sun';

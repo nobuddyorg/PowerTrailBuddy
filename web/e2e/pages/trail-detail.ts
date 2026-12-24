@@ -12,6 +12,8 @@ interface TrailCacheRow {
   (): Locator;
   do: {
     expand(): Promise<void>;
+    /** Marks it found from its expanded row, which then leaves the trail. */
+    markFound(): Promise<void>;
     showOnMap(): Promise<void>;
   };
   locators: {
@@ -27,8 +29,12 @@ interface TrailDetail {
     /** Adds the cache close by at `index` to the walk. */
     addPickup(index: number): Promise<void>;
     back(): Promise<void>;
+    backWithEscape(): Promise<void>;
     exportGpx(): Promise<Download>;
+    /** Shows the cache close by at `index` in the panel. */
+    openPickup(index: number): Promise<void>;
     reverse(): Promise<void>;
+    /** At the nearest cache, on a round trip. */
     startAtNearestEnd(): Promise<void>;
     startWalk(): Promise<void>;
   };
@@ -42,11 +48,15 @@ interface TrailDetail {
     };
     /** When a walk started now gets back, against sunset. */
     daylight: Locator;
+    /** When to start to be back before sunset. */
+    daylightStart: Locator;
     parking: Locator;
     /** Caches close by, off the trail. */
     pickups: Locator;
     pickupSummary: Locator;
     rows: Locator;
+    /** The name the trail's caches share but for their numbers. */
+    series: Locator;
     title: Locator;
   };
   /** One stop, by its place in the walking order shown (0 is the first). */
@@ -63,6 +73,11 @@ function initRow(page: Page, root: Locator): TrailCacheRow {
     expand: async () => {
       await locators.toggle.click();
       await expect(locators.toggle).toHaveAttribute('aria-expanded', 'true');
+    },
+    markFound: async () => {
+      const code = await locators.facts.textContent();
+      await root.getByTestId('mark-found').click();
+      await expect(locators.facts).not.toHaveText(code!);
     },
     showOnMap: async () => {
       await root.getByTestId('trail-cache-open').click();
@@ -84,10 +99,12 @@ export function initTrailDetail(page: Page): TrailDetail {
       startWalk: root.getByTestId('start-walk'),
     },
     daylight: root.getByTestId('trail-daylight'),
+    daylightStart: root.getByTestId('trail-daylight-start'),
     parking: root.getByTestId('trail-parking'),
     pickups: root.getByTestId('trail-pickup'),
     pickupSummary: root.getByTestId('trail-pickups-summary'),
     rows: root.getByTestId('trail-cache'),
+    series: root.getByTestId('trail-series'),
     title: root.getByTestId('trail-detail-title'),
   };
   const walkView = page.getByTestId('walk-view');
@@ -101,10 +118,21 @@ export function initTrailDetail(page: Page): TrailDetail {
       await locators.buttons.back.click();
       await expect(root).toBeHidden();
     },
+    backWithEscape: async () => {
+      await page.keyboard.press('Escape');
+      await expect(root).toBeHidden();
+    },
     exportGpx: async () => {
       const download = page.waitForEvent('download');
       await locators.buttons.exportGpx.click();
       return download;
+    },
+    openPickup: async (index: number) => {
+      await locators.pickups
+        .nth(index)
+        .getByTestId('trail-pickup-open')
+        .click();
+      await expect(panelOf(page).getByTestId('cache-details')).toBeVisible();
     },
     reverse: async () => {
       const pressed =

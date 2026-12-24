@@ -34,10 +34,11 @@ const click = (name: string) =>
 /** Once the buttons take a tap again, which they do not while it could be half of a double tap. */
 const clickSettled = async (name: string) => {
   await waitFor(() =>
-    expect(screen.getByRole('button', { name })).toHaveAttribute(
-      'aria-disabled',
-      'false',
-    ),
+    expect(
+      screen
+        .getByRole('button', { name })
+        .closest('[inert], [aria-disabled="true"]'),
+    ).toBeNull(),
   );
   click(name);
 };

@@ -6,7 +6,7 @@ import { syntheticCache } from '../geocache/gpx.test-support';
 import { parseGpx } from '../geocache/parseGpx';
 import type { CacheType, Geocache } from '../geocache/types';
 import type { Trail } from '../trails/types';
-import { buildTrailGpx } from './trailGpx';
+import { buildTrailGpx, trailGpxFileName } from './trailGpx';
 
 function trailOf(caches: Geocache[]): Trail {
   return {
@@ -54,6 +54,20 @@ const second = syntheticCache(2, {
   placedBy: '',
   latitude: 52.501,
   longitude: -13.25,
+});
+
+describe('trailGpxFileName', () => {
+  it('is named after the trail, so two trails never share a file name', () => {
+    expect(trailGpxFileName({ id: 'GC1ABCD-20' })).toBe(
+      'powertrail-GC1ABCD-20.gpx',
+    );
+  });
+
+  it('keeps whatever else a file calls its caches out of the name', () => {
+    expect(trailGpxFileName({ id: '../Gc z/é-9' })).toBe(
+      'powertrail----Gc-z---9.gpx',
+    );
+  });
 });
 
 describe('buildTrailGpx', () => {
