@@ -92,7 +92,7 @@ test.describe('walking a trail', () => {
       '10 of 11 caches found',
     );
     await expect(walk.summary.locators.wayBack).toContainText(
-      /Back to the listed parking.*\d+ m away, to the /,
+      /Back to the listed parking\s*\d+\s+m away, to the /,
     );
     await expect(walk.summary.locators.wayBack).toHaveAttribute(
       'href',
