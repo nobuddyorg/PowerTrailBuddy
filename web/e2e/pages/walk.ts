@@ -59,6 +59,8 @@ interface Walk {
     links: CacheLinks;
     locationMessage: Locator;
     progress: Locator;
+    /** The time still to go. */
+    remaining: Locator;
     target: Locator;
     targetCode: Locator;
   };
@@ -127,6 +129,7 @@ export function initWalk(page: Page): Walk {
     links: initCacheLinks(target),
     locationMessage: target.getByTestId('walk-location'),
     progress: root.getByTestId('walk-progress'),
+    remaining: root.getByTestId('walk-remaining'),
     target,
     targetCode: target.getByTestId('walk-target-code'),
   };

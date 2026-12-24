@@ -5,6 +5,10 @@ import { useMemo, useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import type { Geocache } from '../../lib/geocache/types';
 import type { TrailSettings } from '../../lib/trails/types';
+import {
+  legMetersFor,
+  type WalkingDistances,
+} from '../../lib/trails/walkingDistances';
 import { remainingWalkMinutes } from '../../lib/ui-logic/walkStats';
 import {
   lastRecordedAt,
@@ -36,6 +40,8 @@ interface WalkViewProps {
   walk: WalkState;
   caches: readonly Geocache[];
   settings: TrailSettings;
+  /** Routed distances, where known; empty with walking routes off. */
+  walkingDistances: WalkingDistances;
   location: GeolocationState;
   startLocation: () => void;
   showOtherCaches: boolean;
@@ -101,6 +107,11 @@ export function WalkView(props: WalkViewProps) {
   const nowIso = new Date(now).toISOString();
   // Over once done: reopened at home hours later, the way there was no walking time.
   const pace = walkPace(walk, done ? lastRecordedAt(walk, nowIso) : nowIso);
+  const { detourFactor } = settings;
+  const legMeters = useMemo(
+    () => legMetersFor(props.walkingDistances, detourFactor),
+    [props.walkingDistances, detourFactor],
+  );
   // Done caches stay in front of the walk's codes, so the first is where it began.
   const remainingMinutes = remainingWalkMinutes({
     position,
@@ -108,6 +119,7 @@ export function WalkView(props: WalkViewProps) {
       (cache) => !Object.hasOwn(walk.outcomes, cache.code),
     ),
     returnTo: walkCaches[0],
+    legMeters,
     settings,
   });
 
@@ -232,7 +244,7 @@ export function WalkView(props: WalkViewProps) {
         <WalkStats
           progress={progress}
           pace={pace}
-          remainingMinutes={remainingMinutes}
+          remainingMinutes={done ? undefined : remainingMinutes}
         />
       </div>
     </div>

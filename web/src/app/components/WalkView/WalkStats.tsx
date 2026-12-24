@@ -34,7 +34,8 @@ export function WalkStats({
 }: {
   progress: WalkProgress;
   pace: WalkPace;
-  remainingMinutes: number;
+  /** Left out once the walk is done, as the way back may still be ahead. */
+  remainingMinutes?: number;
 }) {
   const { t, locale } = useI18n();
   return (
@@ -54,7 +55,7 @@ export function WalkStats({
           }}
         />
       </div>
-      <dl className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+      <dl className="grid grid-cols-3 gap-1.5 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
         <Figure
           label={t('walk.stat.done')}
           value={`${progress.done}/${progress.total}`}
@@ -72,10 +73,13 @@ export function WalkStats({
           label={t('walk.stat.rate')}
           value={paceKnown(pace) ? formatRate(pace.cachesPerHour, locale) : '–'}
         />
-        <Figure
-          label={t('walk.stat.remaining')}
-          value={formatDuration(remainingMinutes, locale)}
-        />
+        {remainingMinutes !== undefined && (
+          <Figure
+            label={t('walk.stat.remaining')}
+            value={formatDuration(remainingMinutes, locale)}
+            testId="walk-remaining"
+          />
+        )}
       </dl>
     </div>
   );

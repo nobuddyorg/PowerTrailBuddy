@@ -250,7 +250,8 @@ your candidate trails, nothing else, to the routing server of the FOSSGIS
 (`routing.openstreetmap.de`, using OpenStreetMap's paths), one request a
 second at most. With the answers:
 
-- Distances, times and caches per hour follow real footpaths.
+- Distances, times and caches per hour follow real footpaths, and so does the
+  time **To go** on a walk.
 - Two caches with no path between them, or only a very long one, no longer
   link, so a trail splits at the barrier (and may disappear if neither part
   is big enough). Every pair of caches close enough to link is checked, also

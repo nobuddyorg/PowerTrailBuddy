@@ -69,6 +69,13 @@ describe('the end of the walk', () => {
     expect(figure('Time')).toHaveTextContent(/^25\s+min$/);
   });
 
+  it('claims no time to go once the walk is over, finished early too', () => {
+    renderWalk();
+    expect(screen.getByText('To go')).toBeInTheDocument();
+    fireEvent.click(button('Finish'));
+    expect(screen.queryByText('To go')).not.toBeInTheDocument();
+  });
+
   it('counts the time up to now again once a walk finished early is resumed', () => {
     renderWalk({
       walk: walkWith([['GCWALK1', 'found', '2026-06-01T10:10:00Z']]),

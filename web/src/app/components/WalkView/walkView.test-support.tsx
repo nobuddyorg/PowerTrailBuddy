@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
+import { NO_WALKING_DISTANCES } from '../../lib/trails/walkingDistances';
 import { recordOutcome, startWalk, type WalkState } from '../../lib/walk/walk';
 import type { GeolocationState } from '../../useGeolocation';
 import {
@@ -59,6 +60,7 @@ export function renderWalk(
     walk: walkWith(),
     caches: [...CACHES, OTHER],
     settings: DEFAULT_TRAIL_SETTINGS,
+    walkingDistances: NO_WALKING_DISTANCES,
     location: FAR,
     startLocation: vi.fn(),
     showOtherCaches: true,

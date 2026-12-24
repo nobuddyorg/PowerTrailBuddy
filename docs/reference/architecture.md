@@ -386,6 +386,18 @@ time now (`useNow`, once a minute), the trail's duration (with the chosen
 pickups in the trail view) and its centre; times are shown in the device's
 time zone (`formatClockTime` in `lib/format/dates.ts`).
 
+### `lib/ui-logic/walkStats.ts`
+
+`remainingWalkMinutes({ position, remaining, returnTo, legMeters, settings })`:
+a walk's time to go, by the same `walkMinutes` as a trail's `durationMinutes`,
+to which it is equal at the first cache with nothing done. `legMeters`
+(`legMetersFor` over the routed distances `App` passes to `WalkView`) covers
+the caches left and the way back to the first; the walker's own way to the
+next cache is always estimated, as no position is sent anywhere, and so is a
+leg no path joins (Infinity), which a skip or a turn can leave. `WalkView`
+shows no time to go once the walk is done. `visitEntries(walk)` (the finds and
+DNFs for the field notes), `paceKnown` and `isStaleFix` are here too.
+
 ### `lib/trails/nearby.ts`
 
 `nearestEnd(trail, position)` → `{ code, meters }`, the first or last cache,

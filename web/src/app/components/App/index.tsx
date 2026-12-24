@@ -98,6 +98,7 @@ function Shell() {
           walk={app.walk}
           caches={app.caches}
           settings={app.settings}
+          walkingDistances={walkingDistances}
           location={location}
           startLocation={start}
           showOtherCaches={app.preferences.showOtherCaches}

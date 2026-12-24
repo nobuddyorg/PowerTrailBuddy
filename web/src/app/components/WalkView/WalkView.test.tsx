@@ -2,6 +2,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { pairKey } from '../../lib/trails/walkingDistances';
 import type { GeolocationState } from '../../useGeolocation';
 import { mapStub } from '../Map/mapStub.test-support';
 import {
@@ -291,6 +292,16 @@ describe('live numbers', () => {
     expect(figure('Time')).toHaveTextContent(/^30\s+min$/);
     expect(figure('Per hour')).toHaveTextContent('2.0');
     expect(figure('To go')).toHaveTextContent(/^\d+\s+min$/);
+  });
+
+  it('counts routed distances into the time to go, where known', () => {
+    const { rerenderWith } = renderWalk({ location: { status: 'waiting' } });
+    // Twice 300 m, times the detour factor, at 4 km/h, and three searches of 3 min.
+    expect(figure('To go')).toHaveTextContent(/^21\s+min$/);
+    rerenderWith({
+      walkingDistances: new Map([[pairKey(CACHES[0], CACHES[2]), 4000]]),
+    });
+    expect(figure('To go')).toHaveTextContent(/^1\s+h\s+15\s+min$/);
   });
 
   it('shows no pace in the first minutes', () => {
