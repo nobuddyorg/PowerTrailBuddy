@@ -234,6 +234,12 @@ trail's position away for no gain, and a library would be a dependency for
 fifty lines. The time now is read in the component, never in `lib/`, so the
 calculation stays deterministic.
 
+A card in the list says "After dark" only for a walk that starts in daylight
+and runs past sunset. Trails are often picked the evening before, when every
+walk started now would be in the dark: a mark on every card tells no trail from
+another, and what the planner needs is when to start tomorrow, which the trail
+view says.
+
 ## Why there is no map download for offline use
 
 OpenStreetMap's tile usage policy names "download for offline" and "save

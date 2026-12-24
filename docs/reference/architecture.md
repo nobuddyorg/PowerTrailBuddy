@@ -407,18 +407,22 @@ order on a tie.
 
 ### `lib/ui-logic/daylight.ts`
 
-`sunDay(atMs, place)` → `{ kind: 'rises', sunriseMs, sunsetMs }`,
-`{ kind: 'never-sets' }` or `{ kind: 'never-rises' }`: the sunrise equation
-for the local solar day (local mean time, midnight to midnight) that holds
-`atMs`, with the sun's centre 0.833° below the horizon; within a few minutes
-of published times away from the poles. `walkLight({ startMs, minutes,
-place })` → `daylight` or `ends-after-sunset` (with `sunsetMs`),
-`before-sunrise` (with `sunriseMs`), `after-sunset` (with `sunsetMs`),
-`midnight-sun` or `polar-night`; `walksInDark(light)` is false only for
-`daylight` and `midnight-sun`. The trail card and the trail view pass the
-time now (`useNow`, once a minute), the trail's duration (with the chosen
-pickups in the trail view) and its centre; times are shown in the device's
-time zone (`formatClockTime` in `lib/format/dates.ts`).
+`sunDay(atMs, place)` → `{ kind: 'rises', sunriseMs, sunsetMs }`, `{ kind:
+'never-sets' }` or `{ kind: 'never-rises' }`: the sunrise equation for the
+local solar day (local mean time, midnight to midnight) that holds `atMs`, with
+the sun's centre 0.833° below the horizon; within a few minutes of published
+times away from the poles. `walkLight({ startMs, minutes, place })` →
+`daylight` or `ends-after-sunset` (with `sunsetMs`), `before-sunrise` (with
+`sunriseMs`), `after-sunset` (with `sunsetMs`), `midnight-sun` or
+`polar-night`; `walksInDark(light)` is false only for `daylight` and
+`midnight-sun`. `nextDaylightStart({ nowMs, minutes, place })` → `{ earliestMs,
+latestMs }`, sunrise and the last start that is back by sunset, of today or,
+when that has passed or the walk is too long for today, of tomorrow; undefined
+when neither fits. The trail card and the trail view pass the time now
+(`useNow`, once a minute), the trail's duration (with the chosen pickups in the
+trail view) and its centre; the card marks `ends-after-sunset` only, as in the
+dark every trail would carry the mark; times are shown in the device's time
+zone (`formatClockTime` in `lib/format/dates.ts`).
 
 ### `lib/trails/nearby.ts`
 

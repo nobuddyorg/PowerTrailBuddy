@@ -106,7 +106,8 @@ whether it is a **line** (a chain along a path) or an **area** (a cluster to
 criss-cross), how far away it is once the app knows your position, and a
 warning when some of its caches look doubtful (recent DNFs, needing
 maintenance, disabled). **After dark** on a card means a walk started now
-would end after sunset, or starts in the dark.
+would end after sunset; once the sun is down it would mark every trail, so
+open one to see when to start for daylight.
 
 - **Time**: how long you have, from 1 to 4 hours. Longer chains are then cut
   into walks that fit, the walk back included, so a long trail still offers
@@ -145,11 +146,13 @@ side. Open a cache in the list for its links and marks. A cache you mark found
 or ignore leaves the trail, which stays open with the rest; when settings or
 routes split it, you see the part with the most of its caches.
 
-Below the numbers, the trail says when you are back if you start now, and
-when the sun sets there; it warns when the walk runs past sunset or starts in
-the dark. The times are worked out on your phone from the date and the
-trail's position, to within a few minutes, and nothing is sent anywhere for
-them.
+Below the numbers, the trail says when you are back if you start now, and when
+the sun sets there; it warns when the walk runs past sunset or starts in the
+dark. The line below says by when to start to be back before sunset; once that
+has passed, or before sunrise, it says between which times to start the next
+day with enough light. It is missing when the walk is longer than the day. The
+times are worked out on your phone from the date and the trail's position, to
+within a few minutes, and nothing is sent anywhere for them.
 
 **Close by, off the trail** lists caches within the
 [largest gap](#change-the-trail-settings) of the trail that are on no trail:

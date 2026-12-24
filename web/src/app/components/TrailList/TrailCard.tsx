@@ -8,7 +8,7 @@ import {
   formatDuration,
   formatRate,
 } from '../../lib/format/format';
-import { walkLight, walksInDark } from '../../lib/ui-logic/daylight';
+import { walkLight } from '../../lib/ui-logic/daylight';
 import { seriesName } from '../../lib/ui-logic/seriesName';
 import {
   healthSummary,
@@ -45,7 +45,7 @@ function HealthLine({ card }: { card: Card }) {
   );
 }
 
-/** One ranked trail: the series it belongs to, how many caches, how far, how long, how fast, how far away, and whether it ends in the dark if started `now`. */
+/** One ranked trail: the series it belongs to, how many caches, how far, how long, how fast, how far away, and whether it runs past sunset if started `now` in daylight. */
 export function TrailCard({
   card,
   now,
@@ -58,13 +58,11 @@ export function TrailCard({
   const { t, tCount, locale } = useI18n();
   const { trail, rank, distanceMeters } = card;
   const series = useMemo(() => seriesName(trail.caches), [trail]);
-  const inDark = walksInDark(
-    walkLight({
-      startMs: now,
-      minutes: trail.durationMinutes,
-      place: trail.center,
-    }),
-  );
+  const light = walkLight({
+    startMs: now,
+    minutes: trail.durationMinutes,
+    place: trail.center,
+  });
   return (
     <button
       type="button"
@@ -126,7 +124,7 @@ export function TrailCard({
               })}
             </span>
           )}
-          {inDark && (
+          {light.kind === 'ends-after-sunset' && (
             <span
               data-testid="trail-dark"
               className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-medium"

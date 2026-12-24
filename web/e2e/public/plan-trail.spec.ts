@@ -1,6 +1,6 @@
 import { expect, test } from '../fixture';
 
-import { downloadedBytes, placeDevice } from '../helpers';
+import { downloadedBytes, placeDevice, setClock } from '../helpers';
 import { gpxFile, offset, pocketQueryZip, QUICK_TRAIL } from '../pocketQuery';
 
 test.use({ locale: 'en-GB' });
@@ -26,6 +26,25 @@ test.describe('planning a walk on a trail', () => {
     );
     await app.trails.do.openTrail(0);
     await expect(app.trail.locators.series).toHaveText('E2E GCE2B stop');
+  });
+
+  test('in the evening, says when to start tomorrow, and marks no trail as after dark', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await setClock(page, '2026-12-04T19:00:00Z');
+    await app.home.do.reload();
+    await expect(app.trails.locators.cards).toHaveCount(2);
+    await expect(app.trails.card(0).locators.dark).toBeHidden();
+    await expect(app.trails.card(1).locators.dark).toBeHidden();
+
+    await app.trails.do.openTrail(0);
+
+    await expect(app.trail.locators.daylight).toContainText('The sun set at');
+    await expect(app.trail.locators.daylightStart).toHaveText(
+      /^For daylight all the way, start between .+ and .+\.$/,
+    );
   });
 
   test('says how far the parking is from where the walk starts', async ({

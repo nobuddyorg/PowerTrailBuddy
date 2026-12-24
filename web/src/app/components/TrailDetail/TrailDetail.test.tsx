@@ -9,6 +9,7 @@ import {
   makeTrail,
   renderWithProviders,
 } from '../fixtures.test-support';
+import { formatClockTime } from '../../lib/format/dates';
 import type { PickupInput } from '../../lib/trails/pickups';
 import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
 import { NO_WALKING_DISTANCES } from '../../lib/trails/walkingDistances';
@@ -269,6 +270,34 @@ describe('TrailDetail', () => {
     );
     expect(light()).toHaveAttribute('data-dark', 'true');
     expect(light()).toHaveTextContent(/after sunset at .+\. Take a torch\.$/);
+  });
+
+  it('says by when to start to be back before sunset, counting the caches added', () => {
+    const sun = sunDay(SUMMER_MORNING, TRAIL.center);
+    if (sun.kind !== 'rises') throw new Error('the sun always rises here');
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    const startBy = (minutes: number) =>
+      `Start by ${formatClockTime(sun.sunsetMs - minutes * 60_000, { locale: 'en', timeZone })} to be back before sunset.`;
+    renderDetail({ pickupInput: WITH_PICKUP });
+    const start = screen.getByTestId('trail-daylight-start');
+    expect(start.textContent).toBe(startBy(100));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Add Hard one nearby to the walk' }),
+    );
+    expect(start.textContent).not.toBe(startBy(100));
+  });
+
+  it('says in the evening between when to start for daylight, and nothing when no day is long enough', () => {
+    vi.setSystemTime(Date.parse('2026-12-04T19:00:00Z'));
+    renderDetail();
+    expect(screen.getByTestId('trail-daylight-start')).toHaveTextContent(
+      /^For daylight all the way, start between .+ and .+\.$/,
+    );
+    cleanup();
+    renderDetail({ trail: { ...TRAIL, durationMinutes: 600 } });
+    expect(
+      screen.queryByTestId('trail-daylight-start'),
+    ).not.toBeInTheDocument();
   });
 
   it('says how dark it is after sunset and before sunrise', () => {

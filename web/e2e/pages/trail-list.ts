@@ -9,7 +9,7 @@ type TimeBudget = 'any' | 60 | 90 | 120 | 180 | 240;
 interface TrailCard {
   (): Locator;
   locators: {
-    /** "After dark": the walk, started now, ends after sunset. */
+    /** "After dark": the walk, started now in daylight, ends after sunset. */
     dark: Locator;
     distance: Locator;
     health: Locator;

@@ -229,6 +229,15 @@ describe('TrailList', () => {
     );
   });
 
+  it('leaves the mark out when every walk would be in the dark, and it tells none apart', () => {
+    for (const moment of ['2026-12-04T18:00:00Z', '2026-12-04T05:00:00Z']) {
+      vi.setSystemTime(Date.parse(moment));
+      renderList();
+      expect(screen.queryByTestId('trail-dark')).not.toBeInTheDocument();
+      cleanup();
+    }
+  });
+
   it('offers "nearest" and "near me" only with a known position', () => {
     renderList({ located: false });
     expect(

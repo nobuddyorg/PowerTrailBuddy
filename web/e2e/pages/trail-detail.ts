@@ -47,6 +47,8 @@ interface TrailDetail {
     };
     /** When a walk started now gets back, against sunset. */
     daylight: Locator;
+    /** When to start to be back before sunset. */
+    daylightStart: Locator;
     parking: Locator;
     /** Caches close by, off the trail. */
     pickups: Locator;
@@ -96,6 +98,7 @@ export function initTrailDetail(page: Page): TrailDetail {
       startWalk: root.getByTestId('start-walk'),
     },
     daylight: root.getByTestId('trail-daylight'),
+    daylightStart: root.getByTestId('trail-daylight-start'),
     parking: root.getByTestId('trail-parking'),
     pickups: root.getByTestId('trail-pickup'),
     pickupSummary: root.getByTestId('trail-pickups-summary'),
