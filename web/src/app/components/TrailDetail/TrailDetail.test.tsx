@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -11,6 +12,7 @@ import {
 import { pickupsFor, type PickupInput } from '../../lib/trails/pickups';
 import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
 import { sunDay } from '../../lib/ui-logic/daylight';
+import type { TrailPlan } from '../MainView/useTrailPlans';
 import { downloadFile } from '../ui/download';
 import { TrailDetail } from '.';
 
@@ -58,9 +60,21 @@ const WITH_PICKUP: PickupInput = {
 // Midsummer morning at the trail: every walk ends long before sunset.
 const SUMMER_MORNING = Date.parse('2026-06-21T06:00:00Z');
 
-function renderDetail(
-  overrides: Partial<Parameters<typeof TrailDetail>[0]> = {},
-) {
+type DetailProps = Omit<
+  Parameters<typeof TrailDetail>[0],
+  'plan' | 'onPlanChange'
+>;
+
+/** Holds the plan as the panel does. */
+function PlannedDetail(props: DetailProps) {
+  const [plan, setPlan] = useState<TrailPlan>({
+    reversed: false,
+    added: new Set(),
+  });
+  return <TrailDetail {...props} plan={plan} onPlanChange={setPlan} />;
+}
+
+function renderDetail(overrides: Partial<DetailProps> = {}) {
   const props = {
     trail: TRAIL,
     rank: 2,
@@ -70,7 +84,7 @@ function renderDetail(
     onOpenCache: vi.fn(),
     ...overrides,
   };
-  return { ...renderWithProviders(<TrailDetail {...props} />), props };
+  return { ...renderWithProviders(<PlannedDetail {...props} />), props };
 }
 
 const rows = () => screen.getAllByTestId('trail-cache');

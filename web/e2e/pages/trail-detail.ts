@@ -30,6 +30,8 @@ interface TrailDetail {
     addPickup(index: number): Promise<void>;
     back(): Promise<void>;
     exportGpx(): Promise<Download>;
+    /** Shows the cache close by at `index` in the panel. */
+    openPickup(index: number): Promise<void>;
     reverse(): Promise<void>;
     startAtNearestEnd(): Promise<void>;
     startWalk(): Promise<void>;
@@ -112,6 +114,13 @@ export function initTrailDetail(page: Page): TrailDetail {
       const download = page.waitForEvent('download');
       await locators.buttons.exportGpx.click();
       return download;
+    },
+    openPickup: async (index: number) => {
+      await locators.pickups
+        .nth(index)
+        .getByTestId('trail-pickup-open')
+        .click();
+      await expect(panelOf(page).getByTestId('cache-details')).toBeVisible();
     },
     reverse: async () => {
       const pressed =

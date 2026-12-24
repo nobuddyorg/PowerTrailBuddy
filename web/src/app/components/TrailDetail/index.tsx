@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { buildTrailGpx } from '../../lib/export/trailGpx';
@@ -20,6 +20,7 @@ import { healthSummary } from '../../lib/ui-logic/trailCards';
 import { useApplePlatform } from '../../useBrowserState';
 import type { WalkStart } from '../../useWalkActions';
 import { Icon } from '../Icon';
+import type { TrailPlan } from '../MainView/useTrailPlans';
 import { trailColor } from '../Map/content';
 import { useToast } from '../Toast/ToastProvider';
 import { buttonClasses, CHIP_CLASSES } from '../ui/classes';
@@ -33,6 +34,9 @@ interface TrailDetailProps {
   rank: number;
   position?: Coordinates;
   pickupInput: PickupInput;
+  /** The direction and the pickups chosen, held above so looking at a cache does not lose them. */
+  plan: TrailPlan;
+  onPlanChange: (plan: TrailPlan) => void;
   onBack: () => void;
   onStartWalk: (start: WalkStart) => void;
   onOpenCache: (code: string) => void;
@@ -53,6 +57,8 @@ export function TrailDetail({
   rank,
   position,
   pickupInput,
+  plan,
+  onPlanChange,
   onBack,
   onStartWalk,
   onOpenCache,
@@ -60,7 +66,7 @@ export function TrailDetail({
   const { t, tCount, locale } = useI18n();
   const toast = useToast();
   const navigateUrl = useApplePlatform() ? appleMapsUrl : geoUri;
-  const [reversed, setReversed] = useState(false);
+  const { reversed, added } = plan;
   const caches = useMemo(
     () => (reversed ? [...trail.caches].reverse() : trail.caches),
     [trail, reversed],
@@ -69,14 +75,12 @@ export function TrailDetail({
     () => pickupsFor(trail, pickupInput),
     [trail, pickupInput],
   );
-  const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const chosen = pickups.filter((pickup) => added.has(pickup.cache.code));
-  const toggle = (code: string) =>
-    setAdded((current) => {
-      const next = new Set(current);
-      if (!next.delete(code)) next.add(code);
-      return next;
-    });
+  const toggle = (code: string) => {
+    const next = new Set(added);
+    if (!next.delete(code)) next.add(code);
+    onPlanChange({ ...plan, added: next });
+  };
   const parking = nearestParking(caches, caches[0]);
   const end = position ? nearestEnd(trail, position) : undefined;
   const health = healthSummary(trail);
@@ -227,7 +231,7 @@ export function TrailDetail({
             type="button"
             aria-pressed={reversed}
             data-testid="reverse-trail"
-            onClick={() => setReversed((current) => !current)}
+            onClick={() => onPlanChange({ ...plan, reversed: !reversed })}
             className={CHIP_CLASSES}
           >
             <Icon name="reverse" className="h-4 w-4" />

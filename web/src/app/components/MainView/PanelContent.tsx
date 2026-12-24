@@ -22,12 +22,16 @@ import { TrailList } from '../TrailList';
 import { buttonClasses } from '../ui/classes';
 import { focusQuietly, mayTakeFocus } from '../ui/focus';
 import type { PanelView } from './usePanel';
+import type { TrailPlan } from './useTrailPlans';
 
 interface PanelContentProps {
   app: AppState;
   view: PanelView;
   /** For a trail view, the trail it shows now. */
   opened: FollowedTrail;
+  /** Its direction and the caches added to it. */
+  plan: TrailPlan;
+  onPlanChange: (plan: TrailPlan) => void;
   /** After Back, the `data-focus-key` of the card or row that opened the view left. */
   returnFocus: string;
   backToList: boolean;
@@ -82,6 +86,8 @@ function CurrentView(props: PanelContentProps) {
         rank={rank}
         position={position}
         pickupInput={props.pickupInput}
+        plan={props.plan}
+        onPlanChange={props.onPlanChange}
         onBack={onBack}
         onStartWalk={(start) => app.startWalk(trail, start)}
         onOpenCache={onSelectCache}

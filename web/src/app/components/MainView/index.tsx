@@ -27,6 +27,7 @@ import { useMapLabels } from '../Map/useMapLabels';
 import { MapControls } from './MapControls';
 import { PanelContent } from './PanelContent';
 import { usePanel } from './usePanel';
+import { useTrailPlans } from './useTrailPlans';
 
 interface MainViewProps {
   app: AppState;
@@ -90,6 +91,7 @@ export function MainView({
   }
 
   const view = panel.view;
+  const { plan, changePlan } = useTrailPlans(view);
   const opened = useMemo<FollowedTrail>(
     () =>
       view.kind === 'trail' ? followTrail(trails, view) : { kind: 'gone' },
@@ -166,7 +168,7 @@ export function MainView({
   const selectTrail = (trailId: string) => {
     const trail = trails.find((each) => each.id === trailId);
     if (!trail) return;
-    // The trail shown already, under the id it has now: opening it again would forget what was chosen for it.
+    // The trail shown already, under the id it has now: opening it anew would drop its plan.
     if (trailId !== selectedTrailId)
       panel.open({
         kind: 'trail',
@@ -188,6 +190,8 @@ export function MainView({
       app={app}
       view={view}
       opened={opened}
+      plan={plan}
+      onPlanChange={changePlan}
       returnFocus={panel.returnFocus}
       backToList={panel.backToList}
       onBack={panel.back}

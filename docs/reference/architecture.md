@@ -381,7 +381,10 @@ it was opened. `followTrail(trails, { trailId, codes })` →
 id, else the one holding the most of `codes` (the best ranked on a tie), as
 long as they are at least half of the caches it was opened with or half of
 that trail's own. `MainView` resolves it once for the map's selection and the
-panel. Opening the trail shown, by its line on the map, only frames it.
+panel. Opening the trail shown, by its line on the map, only frames it. The
+direction and the pickups chosen (`useTrailPlans`) belong to the id the trail
+was opened under: they survive those changes and a look at a cache, and are
+forgotten back at the list.
 
 ### `lib/ui-logic/daylight.ts`
 

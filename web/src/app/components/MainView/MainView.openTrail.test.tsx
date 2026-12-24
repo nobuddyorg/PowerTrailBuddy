@@ -6,6 +6,7 @@ import type { Trail } from '../../lib/trails/types';
 import type { RouteCheck } from '../../useWalkingDistances';
 import {
   makeApp,
+  makeCache,
   makeCaches,
   makeTrail,
   renderWithProviders,
@@ -21,11 +22,19 @@ const CONTINUED = makeTrail({
   id: 'GCONE2-3',
   caches: OPENED.caches.slice(1),
 });
+/** About 33 m north of the opened trail's second cache, too difficult for the settings. */
+const HARD_ONE = makeCache({
+  code: 'GCHARD',
+  name: 'Hard one nearby',
+  difficulty: 4,
+  latitude: 47.5003,
+  longitude: 9.502,
+});
 const OTHER = makeTrail({ id: 'other', caches: makeCaches(3, 'GCTWO') });
 
 function renderMain() {
   const props = {
-    app: makeApp({ caches: [...OPENED.caches, ...OTHER.caches] }),
+    app: makeApp({ caches: [...OPENED.caches, ...OTHER.caches, HARD_ONE] }),
     trails: [OPENED, OTHER] as Trail[],
     pending: false,
     routeCheck: { status: 'off' } as RouteCheck,
@@ -130,5 +139,56 @@ describe('a trail left open while the trails change', () => {
     button('map pan').focus();
     rerenderWith([CONTINUED, OTHER]);
     expect(button('map pan')).toHaveFocus();
+  });
+});
+
+describe('what was chosen for a trail', () => {
+  const add = () => button('Add Hard one nearby to the walk');
+  const pressed = () =>
+    [add(), button('Reverse')].map((each) => each.ariaPressed);
+  const choose = () => {
+    press(add());
+    press(button('Reverse'));
+  };
+
+  it('is still chosen after a look at a cache, and starts the walk with it', () => {
+    const { props } = renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    choose();
+    press(screen.getByTestId('trail-pickup-open'));
+    press(screen.getByTestId('cache-back'));
+    expect(pressed()).toEqual(['true', 'true']);
+    press(button('Start walk'));
+    expect(props.app.startWalk).toHaveBeenCalledWith(OPENED, {
+      reversed: true,
+      pickups: [expect.objectContaining({ cache: HARD_ONE })],
+    });
+  });
+
+  it('is still chosen when a cache left the trail', () => {
+    const { rerenderWith } = renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    choose();
+    rerenderWith([CONTINUED, OTHER]);
+    expect(pressed()).toEqual(['true', 'true']);
+  });
+
+  it('belongs to that trail alone', () => {
+    renderMain();
+    press(button('map trail GCONE1-4'));
+    press(button('Reverse'));
+    press(button('map trail other'));
+    expect(button('Reverse')).toHaveAttribute('aria-pressed', 'false');
+    press(button('map trail GCONE1-4'));
+    expect(button('Reverse')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('is forgotten back at the list', () => {
+    renderMain();
+    press(screen.getAllByTestId('trail-card')[0]);
+    choose();
+    press(screen.getByTestId('trail-back'));
+    press(screen.getAllByTestId('trail-card')[0]);
+    expect(pressed()).toEqual(['false', 'false']);
   });
 });

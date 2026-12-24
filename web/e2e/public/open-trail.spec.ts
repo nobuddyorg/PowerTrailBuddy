@@ -44,4 +44,24 @@ test.describe('an open trail', () => {
 
     await expect(app.trail.locators.rows).toHaveCount(10);
   });
+
+  test('keeps its direction and the caches added while one of them is looked at', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trail.do.addPickup(0);
+    await app.trail.do.reverse();
+
+    await app.trail.do.openPickup(0);
+    await app.cache.do.back();
+
+    await expect(app.trail.locators.pickupSummary).toContainText('1 added');
+    await expect(app.trail.locators.buttons.reverse).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await app.trail.do.startWalk();
+    await expect(app.walk.locators.progress).toHaveText('0/12');
+  });
 });
