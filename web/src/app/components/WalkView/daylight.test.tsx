@@ -80,3 +80,12 @@ it('says neither once the walk is over', () => {
   expect(line()).not.toBeInTheDocument();
   expect(screen.queryByText('Back around')).not.toBeInTheDocument();
 });
+
+it('says when the walker is back from now, not from when the walk was paused', () => {
+  renderWalk(WALK);
+  fireEvent.click(button('Finish'));
+  const resumedAt = NOW.getTime() + 60 * 60_000;
+  vi.setSystemTime(resumedAt);
+  fireEvent.click(button('Resume walk'));
+  expect(figure('Back around')).toHaveTextContent(clock(resumedAt + TO_GO_MS));
+});

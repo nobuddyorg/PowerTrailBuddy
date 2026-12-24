@@ -51,11 +51,12 @@ export function useApplePlatform(): boolean {
   );
 }
 
-/** The current time in milliseconds, refreshed every `intervalMs` while active. */
+/** The current time in milliseconds, refreshed every `intervalMs` while active, and at once when active again. */
 export function useNow(intervalMs: number, active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!active) return;
+    // The clean-up runs as it turns active again: until the first tick the old time would stand.
+    if (!active) return () => setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), intervalMs);
     return () => window.clearInterval(timer);
   }, [intervalMs, active]);

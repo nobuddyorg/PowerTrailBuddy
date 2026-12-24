@@ -83,7 +83,7 @@ describe('useApplePlatform', () => {
 });
 
 describe('useNow', () => {
-  it('ticks while active and stands still otherwise', () => {
+  it('ticks while active, stands still otherwise, and catches up when active again', () => {
     vi.useFakeTimers({ now: 1_000_000 });
     const { result, rerender } = renderHook(
       ({ active }) => useNow(5_000, active),
@@ -101,6 +101,8 @@ describe('useNow', () => {
       vi.advanceTimersByTime(20_000);
     });
     expect(result.current).toBe(1_005_000);
+    rerender({ active: true });
+    expect(result.current).toBe(1_025_000);
   });
 });
 
