@@ -3,17 +3,14 @@ import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Trail } from '../../lib/trails/types';
-import { NO_WALKING_DISTANCES } from '../../lib/trails/walkingDistances';
-import type { RouteCheck } from '../../useWalkingDistances';
 import {
   makeApp,
   makeCache,
   makeCaches,
   makeTrail,
-  renderWithProviders,
 } from '../fixtures.test-support';
 import { mapStub } from '../Map/mapStub.test-support';
-import { MainView } from '.';
+import { renderMainView } from './mainView.test-support';
 
 vi.mock('../Map', () => import('../Map/mapStub.test-support'));
 
@@ -33,25 +30,17 @@ const HARD_ONE = makeCache({
 });
 const OTHER = makeTrail({ id: 'other', caches: makeCaches(3, 'GCTWO') });
 
+const APP_CACHES = [...OPENED.caches, ...OTHER.caches, HARD_ONE];
+
 function renderMain() {
-  const props = {
-    app: makeApp({ caches: [...OPENED.caches, ...OTHER.caches, HARD_ONE] }),
-    trails: [OPENED, OTHER] as Trail[],
-    pending: false,
-    routeCheck: { status: 'off' } as RouteCheck,
-    walkingDistances: NO_WALKING_DISTANCES,
-    timeBudget: 'any' as const,
-    onTimeBudgetChange: vi.fn(),
-    location: { status: 'idle' } as const,
-    startLocation: vi.fn(),
-    onOpenSettings: vi.fn(),
-  };
-  const view = renderWithProviders(<MainView {...props} />);
+  const { props, marks, rerenderWith } = renderMainView({
+    app: makeApp({ caches: APP_CACHES }),
+    trails: [OPENED, OTHER],
+  });
   return {
     props,
-    marks: view.marks,
-    rerenderWith: (trails: Trail[]) =>
-      view.rerender(<MainView {...props} trails={trails} />),
+    marks,
+    rerenderWith: (trails: Trail[]) => rerenderWith({ trails }),
   };
 }
 

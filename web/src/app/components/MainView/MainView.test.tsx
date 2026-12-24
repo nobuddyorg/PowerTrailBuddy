@@ -4,19 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { stubCloseWatchers } from '../../closeWatcher.test-support';
 import { DEFAULT_PREFERENCES } from '../../data/store';
-import { DEFAULT_TRAIL_SETTINGS, type Trail } from '../../lib/trails/types';
-import { NO_WALKING_DISTANCES } from '../../lib/trails/walkingDistances';
+import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
 import type { GeolocationState } from '../../useGeolocation';
-import type { RouteCheck } from '../../useWalkingDistances';
 import {
   makeApp,
   makeCache,
   makeCaches,
   makeTrail,
-  renderWithProviders,
 } from '../fixtures.test-support';
 import { mapStub } from '../Map/mapStub.test-support';
-import { MainView } from '.';
+import { renderMainView } from './mainView.test-support';
 
 vi.mock('../Map', () => import('../Map/mapStub.test-support'));
 
@@ -56,35 +53,12 @@ function setWide(wide: boolean) {
   );
 }
 
-function renderMain({
-  trails = [FIRST, SECOND],
-  location = { status: 'idle' },
-  app = makeApp({ caches: CACHES }),
-}: {
-  trails?: Trail[];
-  location?: GeolocationState;
-  app?: ReturnType<typeof makeApp>;
-} = {}) {
-  const props = {
-    app,
-    trails,
-    pending: false,
-    routeCheck: { status: 'off' } as RouteCheck,
-    walkingDistances: NO_WALKING_DISTANCES,
-    timeBudget: 'any' as const,
-    onTimeBudgetChange: vi.fn(),
-    location,
-    startLocation: vi.fn(),
-    onOpenSettings: vi.fn(),
-  };
-  const view = renderWithProviders(<MainView {...props} />);
-  return {
-    ...view,
-    props,
-    rerenderWith: (next: Partial<typeof props>) =>
-      view.rerender(<MainView {...props} {...next} />),
-  };
-}
+const renderMain = (overrides: Parameters<typeof renderMainView>[0] = {}) =>
+  renderMainView({
+    app: makeApp({ caches: CACHES }),
+    trails: [FIRST, SECOND],
+    ...overrides,
+  });
 
 const tap = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
