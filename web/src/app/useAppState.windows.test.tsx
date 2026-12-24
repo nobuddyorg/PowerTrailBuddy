@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fileOf, gpxOf } from './lib/geocache/gpx.test-support';
+import type { Geocache } from './lib/geocache/types';
 import { makeCaches, makeTrail } from './lib/ui-logic/ui.test-support';
 import type { WalkState } from './lib/walk/walk';
 import {
@@ -16,6 +17,9 @@ vi.mock('idb-keyval', () => import('./data/memoryIdb.test-support'));
 
 const CACHES = makeCaches(6, 'GCAPP');
 const TRAIL = makeTrail({ id: 'walk-trail', caches: CACHES });
+
+const pqFile = (caches: readonly Geocache[], name = 'pq.gpx') =>
+  fileOf(gpxOf(caches), name);
 
 let visibility: DocumentVisibilityState;
 
@@ -214,7 +218,7 @@ describe('a window that is looked at again', () => {
 
   it('shows what the other window imported, and an emptied store as empty', async () => {
     const { first, second } = await openTwoOnAWalk();
-    const more = fileOf(gpxOf(makeCaches(2, 'GCMORE')), 'more.gpx');
+    const more = pqFile(makeCaches(2, 'GCMORE'), 'more.gpx');
     await act(() => first.current.importFiles([more]));
 
     await show();
@@ -303,7 +307,7 @@ describe('a window whose writes were refused', () => {
   it('neither overwrites nor brings back the walk of the other one, if only its import was refused', async () => {
     const { first, second } = await openTwoOnAWalk();
     memoryIdb.refuseWrites = true;
-    const more = fileOf(gpxOf(makeCaches(2, 'GCMORE')), 'more.gpx');
+    const more = pqFile(makeCaches(2, 'GCMORE'), 'more.gpx');
     await act(() => second.current.importFiles([more]));
     expect(second.current.error).toBe('save-failed');
     memoryIdb.refuseWrites = false;
@@ -334,10 +338,70 @@ describe('a window whose writes were refused', () => {
   it('keeps an import that could not be stored', async () => {
     const app = await openWindow();
     memoryIdb.refuseWrites = true;
-    await act(() => app.current.importFiles([fileOf(gpxOf(CACHES), 'pq.gpx')]));
+    await act(() => app.current.importFiles([pqFile(CACHES)]));
 
     await show();
 
     expect(app.current.caches).toHaveLength(6);
+  });
+});
+
+// The installed app and a browser tab each hold their own copy; what either does must survive a reload.
+describe('two open windows', () => {
+  const MORE = makeCaches(2, 'GCMORE');
+  const codesOf = (caches: readonly Geocache[]) =>
+    caches.map((cache) => cache.code);
+
+  it('keeps the imports of both, and shows the other one at the next import', async () => {
+    const first = await openWindow();
+    const second = await openWindow();
+
+    await act(() => second.current.importFiles([pqFile(CACHES)]));
+    await act(() => first.current.importFiles([pqFile(MORE, 'more.gpx')]));
+
+    const all = [...codesOf(CACHES), ...codesOf(MORE)];
+    expect(codesOf(first.current.caches)).toEqual(all);
+    expect(first.current.lastImport?.cacheCount).toBe(2);
+    const reloaded = await openWindow();
+    expect(codesOf(reloaded.current.caches)).toEqual(all);
+  });
+
+  it('keeps the found and ignored marks of both', async () => {
+    const first = await openWindow();
+    const second = await openWindow();
+
+    act(() => {
+      second.current.markFound('GCAPP1');
+      second.current.ignore('GCAPP2');
+    });
+    act(() => {
+      first.current.markFound('GCMORE1');
+      first.current.ignore('GCMORE2');
+    });
+    await act(() => Promise.resolve());
+
+    const reloaded = await openWindow();
+    expect([...reloaded.current.locallyFound]).toEqual(['GCAPP1', 'GCMORE1']);
+    expect([...reloaded.current.ignored]).toEqual(['GCAPP2', 'GCMORE2']);
+  });
+
+  it('takes back one mark another window made, keeping its others', async () => {
+    const first = await openWindow();
+    const second = await openWindow();
+    act(() => {
+      second.current.markFound('GCAPP1');
+      second.current.markFound('GCAPP3');
+      second.current.ignore('GCAPP2');
+      second.current.ignore('GCMORE1');
+    });
+
+    act(() => {
+      first.current.unmarkFound('GCAPP1');
+      first.current.unignore('GCAPP2');
+    });
+    await act(() => Promise.resolve());
+
+    expect(storedValue('locally-found')).toEqual(['GCAPP3']);
+    expect(storedValue('ignored')).toEqual(['GCMORE1']);
   });
 });
