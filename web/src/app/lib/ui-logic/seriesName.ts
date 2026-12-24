@@ -5,7 +5,7 @@ import { compareCodes } from '../trails/compareCodes';
 const NUMBER = /[([]?#?\d+(?:\s*\/\s*\d+)?[)\]]?/g;
 
 /** From the first to the last character that is no separator; three or more, as fewer name nothing. */
-const STEM = /[^\s\-–—_:.,;|/#].+[^\s\-–—_:.,;|/#]/su;
+const STEM = /[^\s\-–—_:.,;|/#][\s\S]+[^\s\-–—_:.,;|/#]/u;
 
 /** The names the cache's series may have: its own without its first number, and without its last. */
 function stemsOf({ name }: Geocache): ReadonlySet<string> {
