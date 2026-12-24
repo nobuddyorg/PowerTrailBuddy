@@ -334,7 +334,7 @@ describe('takeBackHeading', () => {
     }
   });
 
-  it('keeps what was recorded since, elsewhere and for the cache itself', () => {
+  it('keeps what was recorded since, for the cache itself too, as the latest', () => {
     const since = record(
       headFor(before, 'GCB'),
       ['GCE', 'dnf'],
@@ -343,8 +343,15 @@ describe('takeBackHeading', () => {
     expect(takeBackHeading(since, { before, code: 'GCB' })).toEqual({
       ...since,
       codes: before.codes,
-      history: ['GCB', 'GCA', 'GCE'],
     });
+  });
+
+  it('keeps an earlier outcome recorded anew since as the latest', () => {
+    const since = record(headFor(before, 'GCD'), ['GCB', 'found']);
+    expect(takeBackHeading(since, { before, code: 'GCD' }).history).toEqual([
+      'GCA',
+      'GCB',
+    ]);
   });
 
   it('keeps an outcome taken back since open', () => {

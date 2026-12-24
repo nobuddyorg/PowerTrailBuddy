@@ -62,7 +62,7 @@ function startingAt(codes: string[], index: number): string[] {
   return [...codes.slice(index), ...codes.slice(0, index)];
 }
 
-/** Reversed when `code` is the last open cache, else rotated (a round trip starts anywhere); unknown codes change nothing. */
+/** Reversed when `code` is the last open cache, else rotated; unknown codes change nothing. */
 export function orientWalk(state: WalkState, code: string): WalkState {
   return withOpenCodes(state, (open) => {
     const index = open.indexOf(code);
@@ -132,14 +132,18 @@ export function takeBackHeading(
   state: WalkState,
   { before, code }: { before: WalkState; code: string },
 ): WalkState {
-  const outcomes = {
-    ...(hasOutcome(before, code) && { [code]: before.outcomes[code] }),
-    ...state.outcomes,
+  const ordered = { ...state, codes: before.codes };
+  if (hasOutcome(state, code) || !hasOutcome(before, code)) return ordered;
+  const place = before.history.indexOf(code);
+  return {
+    ...ordered,
+    outcomes: { ...state.outcomes, [code]: before.outcomes[code] },
+    history: [
+      ...state.history.slice(0, place),
+      code,
+      ...state.history.slice(place),
+    ],
   };
-  const history = [...new Set([...before.history, ...state.history])].filter(
-    (each) => Object.hasOwn(outcomes, each),
-  );
-  return { ...state, codes: before.codes, outcomes, history };
 }
 
 /** Opens the skipped caches again, the last one first, as the way back passes them. */
