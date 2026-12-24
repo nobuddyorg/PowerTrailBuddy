@@ -83,7 +83,9 @@ describe('parseGpx: exporter variants', () => {
       expect(parseGpx(buildGpx([waypoint()], flavour))).toEqual({
         caches: [EXPECTED_BENCH],
         skippedWaypoints: 0,
+        unreadableCaches: 0,
         parkingAreas: [],
+        writtenAt: Number.NaN,
       });
     });
   }
@@ -245,7 +247,9 @@ describe('parseGpx: skipped waypoints', () => {
     expect(parseGpx(buildGpx([stage, waypoint(), stage]))).toEqual({
       caches: [EXPECTED_BENCH],
       skippedWaypoints: 2,
+      unreadableCaches: 0,
       parkingAreas: [],
+      writtenAt: Number.NaN,
     });
   });
 
@@ -262,7 +266,9 @@ describe('parseGpx: skipped waypoints', () => {
     expect(parseGpx(xml)).toEqual({
       caches: [],
       skippedWaypoints: 1,
+      unreadableCaches: 0,
       parkingAreas: [],
+      writtenAt: Number.NaN,
     });
   });
 
@@ -273,13 +279,18 @@ describe('parseGpx: skipped waypoints', () => {
     expect(parseGpx(xml)).toEqual({
       caches: [],
       skippedWaypoints: 1,
+      unreadableCaches: 0,
       parkingAreas: [],
+      writtenAt: Number.NaN,
     });
   });
 
   for (const code of [undefined, '', '   ']) {
     it(`skips a waypoint whose code is ${JSON.stringify(code)}`, () => {
-      expect(parseGpx(buildGpx([waypoint({ code })])).skippedWaypoints).toBe(1);
+      expect(parseGpx(buildGpx([waypoint({ code })]))).toMatchObject({
+        skippedWaypoints: 1,
+        unreadableCaches: 1,
+      });
     });
   }
 

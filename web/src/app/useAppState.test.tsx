@@ -164,6 +164,17 @@ describe('importing', () => {
     expect(result.current.error).toBeUndefined();
   });
 
+  it('does not bring back the summary of the import before one that fails', async () => {
+    const { result } = await renderReady();
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+    expect(result.current.lastImport).toBeDefined();
+    importer.fail = true;
+    await act(() => result.current.importFiles([pqFile(CACHES)]));
+    expect(result.current.error).toBe('import-failed');
+    expect(result.current.lastImport).toBeUndefined();
+    expect(result.current.caches).toHaveLength(3);
+  });
+
   it('reports a save the browser refuses', async () => {
     const { result } = await renderReady();
     memoryIdb.refuseWrites = true;
@@ -246,6 +257,22 @@ describe('the sample', () => {
     expect(result.current.caches).toHaveLength(3);
   });
 
+  it('makes way for the first query of the user', async () => {
+    const { result } = await renderReady();
+    await act(() =>
+      result.current.importFiles([pqFile(CACHES, 'powertrail-sample.gpx')]),
+    );
+    await act(() =>
+      result.current.importFiles([pqFile(makeCaches(2, 'GCOWN'))]),
+    );
+    expect(result.current.caches.map((cache) => cache.code)).toEqual([
+      'GCOWN1',
+      'GCOWN2',
+    ]);
+    expect(result.current.lastImport?.removedCount).toBe(0);
+    expect(storedValue('caches')).toHaveLength(2);
+  });
+
   it('reports a sample it cannot fetch', async () => {
     vi.stubGlobal('fetch', () =>
       Promise.resolve(new Response('', { status: 404 })),
@@ -254,6 +281,40 @@ describe('the sample', () => {
     await act(() => result.current.importSample());
     expect(result.current.error).toBe('sample-failed');
     expect(result.current.caches).toEqual([]);
+  });
+});
+
+describe('removing a query', () => {
+  const importTwo = async () => {
+    const { result } = await renderReady();
+    await act(() =>
+      result.current.importFiles([
+        pqFile(CACHES, 'old.gpx'),
+        pqFile([CACHES[2], ...makeCaches(2, 'GCKEPT')], 'kept.gpx'),
+      ]),
+    );
+    act(() => result.current.markFound('GCAPP1'));
+    return result;
+  };
+
+  it('drops the caches only it lists, here and in storage, and keeps the marks', async () => {
+    const result = await importTwo();
+    await act(() => result.current.removeQuery('old'));
+    expect(result.current.caches.map((cache) => cache.code)).toEqual([
+      'GCAPP3',
+      'GCKEPT1',
+      'GCKEPT2',
+    ]);
+    expect(storedValue('caches')).toEqual(result.current.caches);
+    expect([...result.current.locallyFound]).toEqual(['GCAPP1']);
+  });
+
+  it('reports a removal the browser refuses and keeps the caches', async () => {
+    const result = await importTwo();
+    memoryIdb.refuseWrites = true;
+    await act(() => result.current.removeQuery('old'));
+    expect(result.current.error).toBe('save-failed');
+    expect(result.current.caches).toHaveLength(5);
   });
 });
 

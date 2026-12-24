@@ -28,9 +28,9 @@ All paths relative to `web/src/app/`.
 
 | Directory         | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | May import                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
-| `lib/geocache/`   | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx), the merge                                                                                                                                                                                                                                                                | `jszip`, other `lib/`         |
-| `lib/trails/`     | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour` and `improveTour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`)                                                                     | other `lib/`                  |
-| `lib/routing/`    | Which caches still need walking distances (`planRouting.ts`), packed into few requests (`coverPairs.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`)                                                                                                                                                                                                                                  | other `lib/`                  |
+| `lib/geocache/` | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), its encoding and date (`decodeXml.ts`, `gpxTime.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx, a zip's directory in `archiveDirectory.ts`), the merge | `jszip`, other `lib/` |
+| `lib/trails/` | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour` and `improveTour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`) | other `lib/` |
+| `lib/routing/` | Which caches still need walking distances (`planRouting.ts`), packed into few requests (`coverPairs.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`) | other `lib/` |
 | `lib/walk/`       | Walk state: start, orient, reverse, record, undo, next cache, progress, pace, leaving out caches a re-import dropped                                                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
 | `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                            | other `lib/`                  |
 | `lib/format/`     | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input                                                                                                                                                                                                                                                                                                                                                                          | other `lib/`                  |
@@ -94,6 +94,7 @@ export interface Geocache extends Coordinates {
   hint: string; // groundspeak:encoded_hints, '' when none
   recentLogs: RecentLog[]; // { type: 'found' | 'dnf' | 'note' | 'maintenance' | 'disabled' | 'other'; date: 'YYYY-MM-DD' }, newest first, at most 5
   sources: string[]; // the queries that delivered it (sourceName of each GPX file), sorted; [] from parseGpx and for a cache stored before sources were kept
+  needsMaintenance?: boolean; // the listing carries the 'Needs maintenance' attribute; absent when it does not
   parking?: Coordinates; // the nearest 'Parking Area' additional waypoint of this cache in the same import
 }
 ```
@@ -101,7 +102,8 @@ export interface Geocache extends Coordinates {
 ### `lib/geocache/parseGpx.ts`
 
 `parseGpx(xml: string): ParsedGpx`, `ParsedGpx = { caches: Geocache[];
-skippedWaypoints: number; parkingAreas: ParkingArea[] }`. Throws
+skippedWaypoints: number; unreadableCaches: number; parkingAreas:
+ParkingArea[]; writtenAt: number }`. Throws
 `GpxParseError` (`code: 'not-xml' | 'not-gpx'`) for unusable input: any XML
 parser error is `not-xml`, a root other than `gpx` is `not-gpx`. Whitespace
 before the XML declaration is tolerated, and so are characters XML 1.0
@@ -119,12 +121,24 @@ one in one log's free text no longer makes the whole query `not-xml`.
 - Coordinates and ratings must be plain decimals (no exponent, hex or comma):
   coordinates within ±90/±180, ratings 1–5 in half steps. A waypoint failing
   that, with no code, or without a cache element (an additional waypoint) is
-  skipped and counted.
+  skipped and counted in `skippedWaypoints`; `unreadableCaches` counts those
+  of them that have a cache element, so are caches the user would miss.
 - An additional waypoint whose `<sym>` or `<type>` is `Parking Area` (or
-  `Waypoint|Parking Area`) is returned in `parkingAreas`.
+  `Waypoint|Parking Area`) is returned in `parkingAreas`, with the code of the
+  cache it belongs to as `parent` when a `gsak:Parent` (GSAK, c:geo,
+  Opencaching) names it. One at exactly 0/0 is not: that is how c:geo and
+  Opencaching write unknown coordinates.
+- `writtenAt` is the document's own `<time>` (under the root in GPX 1.0, in
+  `<metadata>` in GPX 1.1) in milliseconds, to the second and read as UTC when
+  it gives no zone (`gpxTime.ts`); `NaN` when missing or unreadable.
 - Logs map to `RecentLog` types (`recentLogs.ts`, compared
   case-insensitively, `’` read as `'`) as in the table below. A log without a
-  readable date is dropped; logs of one day keep the file's order.
+  readable date, or with one no calendar has (`0000-00-00`, 30 February), is
+  dropped; logs of one day keep the file's order.
+- `needsMaintenance` is the listing's own flag, the Groundspeak attribute
+  `id="42"` in `<groundspeak:attributes>` unless its `inc` is `0`; the field
+  is left out otherwise. Only the owner's maintenance clears it, so it holds
+  whatever was logged since.
 - `groundspeak:type` maps to `CacheType`: `Traditional Cache` → traditional,
   `Multi-cache` → multi, `Unknown Cache` / `Mystery Cache` → mystery,
   `Letterbox Hybrid` → letterbox, `Wherigo Cache` → wherigo, `Earthcache` →
@@ -139,7 +153,7 @@ one in one log's free text no longer makes the whole query `not-xml`.
 | `Found it`, `Attended`, `Webcam Photo Taken`                                                                                       | found            | none                                                                 |
 | `Didn't find it`                                                                                                                   | dnf              | two in a row: `dnf-streak`                                           |
 | `Write note`                                                                                                                       | note             | none                                                                 |
-| `Needs Maintenance`, `Needs Archived`                                                                                              | maintenance      | `needs-maintenance`                                                  |
+| `Needs Maintenance`, `Needs Archived`                                                                                              | maintenance      | `needs-maintenance`, below a newer DNF too                           |
 | `Temporarily Disable Listing`                                                                                                      | disabled         | none (`available` decides `disabled`)                                |
 | `Owner Maintenance`, `Enable Listing`, `Update Coordinates`, `Post Reviewer Note`                                                  | other            | none: the owner or a reviewer acted, which clears an earlier warning |
 | `Publish Listing`, `Retract Listing`, `Archive`, `Permanently Archived`, `Unarchive`, `Will Attend`, `Announcement`, anything else | other            | none (`archived` keeps an archived cache out of every trail)         |
@@ -149,32 +163,44 @@ one in one log's free text no longer makes the whole query `not-xml`.
 `importFiles(files: readonly File[], { maxCaches = MAX_IMPORT_CACHES } = {}): Promise<ImportResult>`,
 `ImportResult = { caches: Geocache[]; files: ImportedFile[]; sources:
 string[] }`,
-`ImportedFile = { name: string; cacheCount: number; error?: 'unsupported' |
-'unreadable' | 'too-large' }`.
+`ImportedFile = { name: string; cacheCount: number; skippedCount?: number;
+error?: 'unsupported' | 'unreadable' | 'too-large' }`. `skippedCount` is the
+file's `unreadableCaches`, summed over a zip's entries, and absent when it is
+0 or the file was refused; the import summary adds it up over the files and
+then stays until dismissed.
 
-Files are read one after another; the extension decides, case-insensitively.
+Files are read one after another. Only names ending in `.zip`, `.gpx`, `.xml`
+or `.txt` (case-insensitively; phones save a GPX as `.gpx.xml` or
+`.gpx.txt`), or without an extension, are opened; anything else (`.kml`, …) is
+`unsupported` unread. The content then decides, whatever the name says:
+`PK\x03\x04` is a zip, a leading `<` (after a BOM and whitespace, within the
+first 1 KB) a GPX. A file with neither is read as its name says when that is
+`.zip` or `.gpx`, which mostly ends as `unreadable`; else it is `unsupported`.
 
 - Any single file over **100 MiB** (`MAX_IMPORT_BYTES`) is `too-large` before
   it is read; a file the browser cannot read is `unreadable`.
-- `.zip` through jszip: every `.gpx` entry that is not a directory is parsed,
+- A zip through jszip: every `.gpx` entry that is not a directory is parsed,
   except the AppleDouble metadata a Mac adds (anything under `__MACOSX/`, any
   name starting `._`); other entries, nested zips included, are ignored, and an
   archive with no `.gpx` entry is `unsupported`. More than **50 entries**
   (`MAX_ARCHIVE_ENTRIES`), or GPX entries whose declared uncompressed sizes
-  add up to more than 100 MiB, is `too-large`, checked before inflating. Each
+  add up to more than 100 MiB, is `too-large`, checked before inflating, and
+  the number of entries even before JSZip reads them (`archiveDirectory.ts`
+  walks the zip's directory; a Zip64 one is counted after). Each
   entry is inflated as a stream and stopped as it grows past its declared
   size (`too-large`); one that ends short of it, or a corrupt archive, is
   `unreadable`. An archive is all or nothing: one GPX entry that is not XML
   makes it `unreadable`.
-- `.gpx` parsed directly: not XML is `unreadable`, XML that is not GPX is
+- A GPX parsed directly: not XML is `unreadable`, XML that is not GPX is
   `unsupported`.
-- A file without an extension is sniffed: `PK\x03\x04` is a zip, a leading
-  `<` (after a BOM and whitespace, within the first 1 KB) a GPX. Any other
-  extension (`.xml`, `.kml`, …) is `unsupported`.
+- A GPX, in a zip or not, is decoded by `decodeXml` (`decodeXml.ts`): UTF-16
+  by its byte order mark, UTF-8 when the bytes are valid UTF-8, else the
+  encoding its XML declaration names, else UTF-8 with replacement characters.
 - Each GPX document read, a file or a zip entry, is a query named
-  `sourceName(fileName)`: the base name without folder, `.gpx` extension or the
-  number in brackets a browser adds to a repeated download, trimmed and
-  lower-cased (`26071826 (1).gpx` → `26071826`). A Pocket Query's zip holds
+  `sourceName(fileName)`: the base name without folder, extension (`.gpx`,
+  `.gpx.xml`, `.gpx.txt`, `.xml`, `.txt`) or the number in brackets a browser
+  adds to a repeated download, trimmed and lower-cased (`26071826 (1).gpx` and
+  `26071826.gpx (1).xml` → `26071826`). A Pocket Query's zip holds
   `<id>.gpx`, so the entry's name, not the zip's, names it. Its caches carry
   that name in `sources`; `ImportResult.sources` lists every document that
   parsed, sorted and once each, a `-wpts.gpx` or one without caches included.
@@ -183,11 +209,14 @@ Files are read one after another; the extension decides, case-insensitively.
   (`MAX_IMPORT_CACHES`): a file that would take it past that is `too-large`
   whole, after the files before it, and names no query, so the merge keeps
   what that query had brought before. Later files that fit are still read.
-- Caches are deduplicated by code; a later file wins, with the sources of
-  every file that had the cache. Parking areas from every
+- Caches are deduplicated by code; the document written later wins
+  (`writtenAt`), or the later file when the dates are equal or one is unknown,
+  with the sources of every file that had the cache. The date is not stored:
+  between imports, the later import wins. Parking areas from every
   file and entry of one import are matched to caches after that (`parking.ts`:
-  a parking area named like the cache code with another two-letter prefix,
-  `GC1ABCD` → `PK1ABCD`; the nearest wins), so a `*-wpts.gpx` gives parking to
+  an area with a `parent` belongs to that cache alone, any other to a cache
+  whose code is its name with another two-letter prefix, `GC1ABCD` →
+  `PK1ABCD`; the nearest wins), so a `*-wpts.gpx` gives parking to
   the caches of the main file.
 - An error no file can cause (no `DOMParser`, for instance) is thrown, not
   reported as a file's problem.
@@ -206,11 +235,26 @@ appended. A query in `sources` replaces its earlier caches: an existing cache
 loses each of its sources the import read, and is dropped once none is left
 and the import does not list it, so a cache another query still lists stays.
 A cache without sources (stored before they were kept) always stays.
+The caches only the bundled sample lists (`isSampleOnly` in `sample.ts`: every
+source is one of `SAMPLE_SOURCES`, the names of the files in `public/sample/`)
+go first, uncounted, when the import brings any other cache; an import without
+caches, a refused file and a query's removal leave them alone.
 `removedCount` is the number dropped. Merging the same import twice changes
 nothing. `sourcesOf(...lists)` (also used by the importer) is every query
-named in the lists, once each, in code-unit order (`compareCodes`). The marks of a dropped cache (`locally-found`, `ignored`) stay: they
-are codes, harmless without their cache, and apply again if a query brings
-it back.
+named in the lists, once each, in code-unit order (`compareCodes`). Merging
+`{ caches: [], sources: [query] }` removes one query, as Your data's
+**Imported queries** do (`removeQuery` in `useAppState.ts`). The marks of a
+dropped cache (`locally-found`, `ignored`) stay: they are codes, harmless
+without their cache, and apply again if a query brings it back.
+
+### `lib/geocache/storedQueries.ts`
+
+`storedQueries(caches): StoredQuery[]`, `StoredQuery = { source: string;
+cacheCount: number; ownCacheCount: number; exampleName: string }` — every
+query the stored caches name, sorted. `ownCacheCount` is how many caches no
+other query lists, so how many its removal takes away; `exampleName` is the
+name of the cache with the smallest code, since a Pocket Query's own name is
+only a number. A `-wpts.gpx` is never listed: caches name their main file.
 
 ### `lib/trails/types.ts`
 
@@ -469,8 +513,9 @@ and a later import that brings the cache back puts it back in the walk.
 
 `cacheHealth(cache)` → `'ok' | 'disabled' | 'dnf-streak' |
 'needs-maintenance'`: disabled when not available, a streak when the two
-newest logs are both DNFs, needing maintenance when the newest log asks for
-it.
+newest logs are both DNFs, needing maintenance when the listing says so
+(`needsMaintenance`), when the newest log asks for it, or when only a DNF is
+newer than such a log (one of the same day may be listed first).
 
 ### `data/store.ts`
 

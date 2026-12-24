@@ -72,6 +72,7 @@ export function makeApp(overrides: Partial<AppState> = {}): AppState {
     importSample: vi.fn(() => Promise.resolve()),
     applySettings: vi.fn(),
     setPreferences: vi.fn(),
+    removeQuery: vi.fn(() => Promise.resolve()),
     clearData: vi.fn(() => Promise.resolve()),
     ...makeMarks(),
     resetLocallyFound: vi.fn(),

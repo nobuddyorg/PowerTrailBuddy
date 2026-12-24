@@ -44,14 +44,15 @@ and import too.
 ## Try it without a Pocket Query
 
 On the first screen, **Try with sample data** loads an invented Pocket Query
-(three trails somewhere that does not exist) so you can look around. Clear it
-from **Your data** when you are done.
+(three trails somewhere that does not exist) so you can look around. It goes
+by itself as soon as you import caches of your own.
 
 ## Import files
 
-Choose **Import Pocket Query** and pick one or more `.zip` or `.gpx` files;
-later, **Your data → Import more** does the same. The app says how many caches
-it read from how many files, and why it refused a file:
+Choose **Import Pocket Query** and pick one or more `.zip` or `.gpx` files
+(also a GPX file your phone saved as `.gpx.xml`); later, **Your data → Import
+more** does the same. The app says how many caches it read from how many files,
+and why it refused a file:
 
 - **not a geocache .zip or .gpx file**: another kind of file, or XML that is
   not GPX;
@@ -61,6 +62,11 @@ it read from how many files, and why it refused a file:
 - **too large**: a zip of more than 50 files or more than 100 MB unpacked,
   any file over 100 MB, or a file that would take one import past 20,000
   caches (about twenty full Pocket Queries); import the rest separately.
+
+A cache whose coordinates or rating the app cannot use is left out, and the
+summary says how many were. Some apps export a cache they never fully loaded
+with a difficulty of 0: load it there and export again. While a further import
+is read, **Importing…** stands at the top of the map.
 
 Importing again adds to what is already there: a cache imported twice is
 kept once, the newer file's details winning. A newer run of the same Pocket
@@ -283,6 +289,13 @@ field notes before adding a log text? **Load field notes** reads the
 `geocache_visits.txt` again; give it a log text and save it anew. A log text
 already in the file is replaced, and only Found it and Didn't find it entries
 are read. Nothing of the file is kept.
+
+**Imported queries** lists each query by its file name (a Pocket Query's is
+its number) with how many caches it brought and the name of one of them. The
+bin beside it removes that query, after asking: the caches only it lists go,
+those another query lists too stay, and so do your settings and the caches
+marked found or ignored. Caches imported before the app kept their query are
+not listed; only **Clear all data** removes them.
 
 **Clear all data** removes every imported cache, your settings, the caches you
 marked found or ignored, any walk in progress and the stored walking routes

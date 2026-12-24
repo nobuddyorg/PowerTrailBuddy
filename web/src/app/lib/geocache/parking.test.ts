@@ -74,6 +74,36 @@ describe('withParking', () => {
     expect(parked.parking).toEqual({ latitude: 10, longitude: 20.001 });
   });
 
+  it('gives an area that names its cache to that cache alone', () => {
+    const twin = { ...cache, code: 'OC0ABC' };
+    const owned = { ...area('PK0ABC', 10.002), parent: 'GC0ABC' };
+    const result = withParking([twin, cache], [owned]);
+    expect(result.map((each) => each.parking)).toEqual([
+      undefined,
+      { latitude: 10.002, longitude: 20 },
+    ]);
+  });
+
+  for (const name of ['OC0ABC-1', 'P1', '']) {
+    it(`goes by the cache an area names, not by its own name ${JSON.stringify(name)}`, () => {
+      const owned = { ...area(name, 10.002), parent: 'GC0ABC' };
+      const [parked] = withParking([cache], [owned]);
+      expect(parked.parking).toEqual({ latitude: 10.002, longitude: 20 });
+    });
+  }
+
+  it('picks the nearest among areas that name the cache and areas named after it', () => {
+    const owned = (latitude: number): ParkingArea => ({
+      ...area('P1', latitude),
+      parent: 'GC0ABC',
+    });
+    const named = area('PK0ABC', 10.002);
+    const nearestOf = (areas: ParkingArea[]) =>
+      withParking([cache], areas)[0].parking?.latitude;
+    expect(nearestOf([owned(10.003), named])).toBe(10.002);
+    expect(nearestOf([owned(10.001), named])).toBe(10.001);
+  });
+
   it('replaces the parking a cache already had', () => {
     const stale = { ...cache, parking: { latitude: 1, longitude: 1 } };
     expect(withParking([stale], [area('PK0ABC', 10.002)])[0].parking).toEqual({

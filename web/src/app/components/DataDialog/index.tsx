@@ -5,21 +5,24 @@ import { useState } from 'react';
 import type { ImportInfo } from '../../data/store';
 import { useI18n } from '../../i18n/useI18n';
 import { formatMoment } from '../../lib/format/dates';
+import type { Geocache } from '../../lib/geocache/types';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { FieldNotesImport } from '../FieldNotesImport';
 import { Icon } from '../Icon';
 import { ImportButton } from '../ImportButton';
 import { Modal } from '../Modal';
 import { buttonClasses } from '../ui/classes';
+import { Queries } from './Queries';
 
 interface DataDialogProps {
-  cacheCount: number;
+  caches: readonly Geocache[];
   trailCount: number;
   locallyFoundCount: number;
   ignoredCount: number;
   importInfo: ImportInfo | undefined;
   importing: boolean;
   onImport: (files: File[]) => void;
+  onRemoveQuery: (source: string) => void;
   onClear: () => void;
   onClose: () => void;
 }
@@ -61,7 +64,7 @@ export function DataDialog(props: DataDialogProps) {
         <dl className="grid grid-cols-2 gap-2">
           <Count
             label={t('data.caches')}
-            value={props.cacheCount}
+            value={props.caches.length}
             testId="data-caches"
           />
           <Count
@@ -91,6 +94,7 @@ export function DataDialog(props: DataDialogProps) {
             </p>
           </section>
         )}
+        <Queries caches={props.caches} onRemove={props.onRemoveQuery} />
         <section className="space-y-2">
           <p className="text-sm text-muted-foreground">
             {t('data.importHelp')}

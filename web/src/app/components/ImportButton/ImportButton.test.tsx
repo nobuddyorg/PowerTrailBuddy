@@ -20,7 +20,7 @@ describe('ImportButton', () => {
     const input = screen.getByLabelText('Import');
     expect(input).toHaveAttribute(
       'accept',
-      '.zip,.gpx,application/zip,application/x-zip-compressed,application/gpx+xml',
+      '.zip,.gpx,.xml,application/zip,application/x-zip-compressed,application/gpx+xml,application/xml,text/xml',
     );
     expect(input).toHaveAttribute('multiple');
   });

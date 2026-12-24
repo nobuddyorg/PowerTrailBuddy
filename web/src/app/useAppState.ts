@@ -24,6 +24,7 @@ import type { DataCore, StoredData } from './dataCore';
 import { withBasePath } from './env';
 import { importFiles, type ImportedFile } from './lib/geocache/importFiles';
 import { mergeCaches } from './lib/geocache/mergeCaches';
+import { SAMPLE_SOURCES } from './lib/geocache/sample';
 import {
   isSharedLaunch,
   withoutSharedParam,
@@ -58,10 +59,7 @@ const EMPTY_DATA: StoredData = {
 };
 
 // Served from public/sample/: invented caches, the same two files a Pocket Query download holds.
-const SAMPLE_FILES = [
-  'powertrail-sample.gpx',
-  'powertrail-sample-wpts.gpx',
-] as const;
+const SAMPLE_FILES = SAMPLE_SOURCES.map((source) => `${source}.gpx`);
 
 async function loadStoredData(): Promise<StoredData> {
   const [
@@ -135,6 +133,8 @@ export function useAppState() {
     async (files: readonly File[]) => {
       if (files.length === 0) return;
       setImporting(true);
+      // Gone for good: an import that fails must not end under the summary of the one before.
+      setLastImport(undefined);
       try {
         const result = await importFiles(files);
         // Merged into what is stored, not this window's copy, which another open window may have outdated.
@@ -230,6 +230,21 @@ export function useAppState() {
     [persist, update],
   );
 
+  const removeQuery = useCallback(
+    async (source: string) => {
+      try {
+        const { caches } = await mergeIntoStoredCaches({
+          caches: [],
+          sources: [source],
+        });
+        update({ caches });
+      } catch {
+        setError('save-failed');
+      }
+    },
+    [update],
+  );
+
   const clearData = useCallback(async () => {
     try {
       await clearAllData();
@@ -253,6 +268,7 @@ export function useAppState() {
     importSample,
     applySettings,
     setPreferences,
+    removeQuery,
     clearData,
     ...useMarkActions(core),
     ...useWalkActions(core),

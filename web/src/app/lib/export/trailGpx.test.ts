@@ -167,10 +167,14 @@ const cacheArbitrary = fc.record({
   latitude: degrees(90),
   longitude: degrees(180),
   parking: fc.option(
-    fc.record({ latitude: degrees(90), longitude: degrees(180) }),
-    {
-      nil: undefined,
-    },
+    // Written with six decimals, a point this near 0/0 reads back as unknown coordinates.
+    fc
+      .record({ latitude: degrees(90), longitude: degrees(180) })
+      .filter(
+        ({ latitude, longitude }) =>
+          Math.max(Math.abs(latitude), Math.abs(longitude)) > 1e-6,
+      ),
+    { nil: undefined },
   ),
 });
 

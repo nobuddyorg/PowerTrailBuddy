@@ -4,6 +4,8 @@ import type { Coordinates, Geocache } from './types';
 /** An additional waypoint of type Parking Area; its name is upper-cased. */
 export interface ParkingArea extends Coordinates {
   name: string;
+  /** The upper-cased code of the cache it belongs to; absent when the file does not say. */
+  parent?: string;
 }
 
 const PARKING_AREA = /(?:^|\|)parking area$/;
@@ -14,22 +16,25 @@ export function namesParkingArea(text: string): boolean {
 }
 
 // Geocaching.com names a cache's waypoints by swapping the code's two-letter prefix: GC1ABCD → PK1ABCD.
-function suffixOf(name: string): string {
-  return name.slice(2);
+function suffixKeyOf(name: string): string {
+  return `*${name.slice(2)}`;
 }
 
-function groupBySuffix(
+const NO_SUFFIX = suffixKeyOf('');
+
+/** The areas by the code of the cache they name, or by the suffix they share with it when they name none. */
+function groupByOwner(
   parkingAreas: readonly ParkingArea[],
 ): Map<string, ParkingArea[]> {
-  const bySuffix = new Map<string, ParkingArea[]>();
+  const byOwner = new Map<string, ParkingArea[]>();
   for (const area of parkingAreas) {
-    const suffix = suffixOf(area.name);
-    if (suffix === '') continue;
-    const group = bySuffix.get(suffix) ?? [];
+    const owner = area.parent ?? suffixKeyOf(area.name);
+    if (owner === NO_SUFFIX) continue;
+    const group = byOwner.get(owner) ?? [];
     group.push(area);
-    bySuffix.set(suffix, group);
+    byOwner.set(owner, group);
   }
-  return bySuffix;
+  return byOwner;
 }
 
 function nearest(
@@ -49,10 +54,14 @@ export function withParking(
   caches: readonly Geocache[],
   parkingAreas: readonly ParkingArea[],
 ): Geocache[] {
-  const bySuffix = groupBySuffix(parkingAreas);
+  const byOwner = groupByOwner(parkingAreas);
   return caches.map((cache) => {
-    const candidates = bySuffix.get(suffixOf(cache.code));
-    if (candidates) return { ...cache, parking: nearest(cache, candidates) };
+    const candidates = [cache.code, suffixKeyOf(cache.code)].flatMap(
+      (owner) => byOwner.get(owner) ?? [],
+    );
+    if (candidates.length > 0) {
+      return { ...cache, parking: nearest(cache, candidates) };
+    }
     const withoutParking = { ...cache };
     delete withoutParking.parking;
     return withoutParking;

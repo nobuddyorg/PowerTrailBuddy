@@ -110,6 +110,75 @@ describe('parseGpx: recent logs', () => {
   });
 });
 
+describe('parseGpx: the maintenance flag of a listing', () => {
+  const MAINTENANCE = { id: '42', inc: '1' };
+  const cases: [
+    string,
+    NonNullable<WaypointSpec['cache']>,
+    true | undefined,
+  ][] = [
+    ['the attribute', { attributes: [MAINTENANCE] }, true],
+    ['it behind another', { attributes: [{ id: '8' }, MAINTENANCE] }, true],
+    ['a padded id', { attributes: [{ id: ' 42 ', inc: ' 1 ' }] }, true],
+    ['no inc', { attributes: [{ id: '42' }] }, true],
+    ['inc 0', { attributes: [{ id: '42', inc: ' 0 ' }] }, undefined],
+    ['another id', { attributes: [{ id: '142', inc: '1' }] }, undefined],
+    ['no id', { attributes: [{ inc: '1' }] }, undefined],
+    ['no attributes', { attributes: [] }, undefined],
+  ];
+  for (const [label, cache, expected] of cases) {
+    it(`reads a listing with ${label} as ${expected ? 'flagged' : 'not flagged'}`, () => {
+      expect(onlyCache(bench(cache))?.needsMaintenance).toBe(expected);
+    });
+  }
+
+  it('leaves the field out of a listing without the flag', () => {
+    expect(onlyCache(bench())).not.toHaveProperty('needsMaintenance');
+  });
+
+  it('reads only attributes inside the attributes element of the cache', () => {
+    const attribute = '<groundspeak:attribute id="42" inc="1"/>';
+    const xml = buildGpx([bench()]).replace(
+      '</groundspeak:cache>',
+      `${attribute}<groundspeak:logs>${attribute}</groundspeak:logs>` +
+        '<groundspeak:attributes><groundspeak:name id="42" inc="1"/></groundspeak:attributes></groundspeak:cache>',
+    );
+    expect(parseGpx(xml).caches[0]).not.toHaveProperty('needsMaintenance');
+  });
+});
+
+describe('parseGpx: when the document was written', () => {
+  const TIME = '<time> 2001-02-03T12:00:00.1234567Z\n</time>';
+  const metadata = (content: string) => `<metadata>${content}</metadata>`;
+  const written = Date.UTC(2001, 1, 3, 12);
+  const cases: [string, string, number][] = [
+    ['the time of a GPX 1.0 root', TIME, written],
+    ['the time of GPX 1.1 metadata', metadata(TIME), written],
+    [
+      'the time of the root before that of its metadata',
+      metadata('<time>1999-01-01T00:00:00Z</time>') + TIME,
+      written,
+    ],
+    [
+      'no time for metadata without one',
+      metadata('<name>x</name>'),
+      Number.NaN,
+    ],
+    ['no time for a document without one', '', Number.NaN],
+    [
+      'no time inside another element',
+      `<extensions>${TIME}</extensions>`,
+      Number.NaN,
+    ],
+  ];
+  for (const [label, content, expected] of cases) {
+    it(`reads ${label}`, () => {
+      const xml = buildGpx([bench()]).replace('<bounds', `${content}<bounds`);
+      expect(parseGpx(xml).writtenAt).toBe(expected);
+    });
+  }
+});
+
 describe('parseGpx: parking areas', () => {
   const flavours: GpxFlavour[] = [
     'pocket-query',
@@ -181,6 +250,54 @@ describe('parseGpx: parking areas', () => {
     });
   }
 
+  const placeholders: [string, string][] = [
+    ['0', '0'],
+    ['0.0', '0.0'],
+  ];
+  for (const [lat, lon] of placeholders) {
+    it(`takes ${lat}/${lon} for unknown coordinates, and keeps the other parking area`, () => {
+      const real = parkingWaypoint('GC0TEST1', { latitude: 60, longitude: 13 });
+      const unknown = { ...real, lat, lon };
+      const gulf = { ...bench(), lat: '0.1', lon: '0.1' };
+      const parsed = parseGpx(buildGpx([gulf, unknown, real]));
+      expect(parsed.parkingAreas).toHaveLength(1);
+      expect(parsed.caches[0]?.parking).toEqual({
+        latitude: 60,
+        longitude: 13,
+      });
+    });
+  }
+
+  for (const at of [
+    { latitude: 0, longitude: 9 },
+    { latitude: 9, longitude: 0 },
+  ]) {
+    it(`keeps a parking area at ${at.latitude}/${at.longitude}`, () => {
+      const waypoint = parkingWaypoint('GC0TEST1', at);
+      expect(parseGpx(buildGpx([waypoint])).parkingAreas).toEqual([
+        { name: 'PK0TEST1', ...at },
+      ]);
+    });
+  }
+
+  const owners: [string, GpxFlavour, string, string | undefined][] = [
+    ['OC0TEST-1', 'opencaching', 'OC0TEST', 'OC0TEST'],
+    ['P1', 'gsak', ' oc0test\n', 'OC0TEST'],
+    ['PK0TEST', 'gsak', ' ', undefined],
+  ];
+  for (const [code, flavour, parent, expected] of owners) {
+    it(`reads the cache a ${flavour} parking area ${code} belongs to from ${JSON.stringify(parent)}`, () => {
+      const waypoint = { ...parkingWaypoint('', AT_PARKING), code, parent };
+      const parsed = parseGpx(
+        buildGpx([{ ...bench(), code: 'OC0TEST' }, waypoint], flavour),
+      );
+      expect(parsed.parkingAreas).toStrictEqual([
+        { name: code, ...AT_PARKING, ...(expected && { parent: expected }) },
+      ]);
+      expect(parsed.caches[0]?.parking).toEqual(AT_PARKING);
+    });
+  }
+
   it('never takes a cache for a parking area, whatever its symbol', () => {
     const parsed = parseGpx(
       buildGpx([{ ...bench(), sym: 'Parking Area', code: 'PK0TEST1' }]),
@@ -197,7 +314,9 @@ describe('parseGpx: parking areas', () => {
     expect(parseGpx(buildGpx([waypoint]))).toEqual({
       caches: [],
       skippedWaypoints: 1,
+      unreadableCaches: 1,
       parkingAreas: [],
+      writtenAt: Number.NaN,
     });
   });
 });

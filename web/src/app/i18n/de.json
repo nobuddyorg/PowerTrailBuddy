@@ -50,6 +50,8 @@
     "fileFailed": "{name}: {reason}",
     "removed": "{count} Caches entfernt, die die Queries nicht mehr enthalten.",
     "removed_one": "{count} Cache entfernt, den die Query nicht mehr enthält.",
+    "skipped": "{count} Caches ausgelassen: ohne brauchbare Koordinaten oder Wertung.",
+    "skipped_one": "{count} Cache ausgelassen: ohne brauchbare Koordinaten oder Wertung.",
     "error": {
       "unsupported": "keine Geocache-.zip- oder -.gpx-Datei",
       "unreadable": "die Datei ist beschädigt und ließ sich nicht lesen",
@@ -328,6 +330,16 @@
     },
     "privacy": "Alles wird nur in diesem Browser gespeichert.",
     "clear": "Alle Daten löschen"
+  },
+  "queries": {
+    "title": "Importierte Queries",
+    "holds": "{count} Caches, zum Beispiel „{example}“",
+    "holds_one": "{count} Cache: „{example}“",
+    "remove": "{query} entfernen",
+    "confirmTitle": "{query} entfernen?",
+    "confirmMessage": "{count} Caches werden von diesem Gerät entfernt. Caches, die auch eine andere Query enthält, bleiben, ebenso deine Einstellungen und die als gefunden oder ignoriert markierten Caches.",
+    "confirmMessage_one": "{count} Cache wird von diesem Gerät entfernt. Caches, die auch eine andere Query enthält, bleiben, ebenso deine Einstellungen und die als gefunden oder ignoriert markierten Caches.",
+    "confirm": "Entfernen"
   },
   "clear": {
     "title": "Alle Daten löschen?",
