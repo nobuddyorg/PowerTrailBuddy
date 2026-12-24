@@ -5,12 +5,15 @@ export const memoryIdb = {
   values: new Map<string, unknown>(),
   refuseReads: false,
   refuseWrites: false,
+  /** The one entry a nearly full disk has no room for, while small ones still fit. */
+  refusedName: '',
   /** A clear empties the store at once, as its transaction goes before later ones, but answers only after this. */
   clearAnswersAfter: Promise.resolve(),
   reset() {
     this.values.clear();
     this.refuseReads = false;
     this.refuseWrites = false;
+    this.refusedName = '';
     this.clearAnswersAfter = Promise.resolve();
   },
 };
@@ -19,10 +22,11 @@ const APP_STORE = 'powertrailbuddy/state';
 
 const key = (store: unknown, name: string) => `${String(store)}:${name}`;
 
+const refused = () =>
+  Promise.reject<void>(new DOMException('full', 'QuotaExceededError'));
+
 function write(work: () => void): Promise<void> {
-  if (memoryIdb.refuseWrites) {
-    return Promise.reject(new DOMException('full', 'QuotaExceededError'));
-  }
+  if (memoryIdb.refuseWrites) return refused();
   work();
   return Promise.resolve();
 }
@@ -72,6 +76,7 @@ export function update(
   if (memoryIdb.refuseReads) {
     return Promise.reject(new DOMException('broken', 'UnknownError'));
   }
+  if (name === memoryIdb.refusedName) return refused();
   return write(() => {
     const old = structuredClone(memoryIdb.values.get(key(store, name)));
     memoryIdb.values.set(key(store, name), structuredClone(updater(old)));

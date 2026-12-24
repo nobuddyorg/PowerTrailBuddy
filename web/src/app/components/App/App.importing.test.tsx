@@ -11,7 +11,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { fileOf, gpxOf } from '../../lib/geocache/gpx.test-support';
 import { startWalk } from '../../lib/walk/walk';
-import { memoryIdb, storeValue } from '../../data/memoryIdb.test-support';
+import {
+  memoryIdb,
+  storedValue,
+  storeValue,
+} from '../../data/memoryIdb.test-support';
 import { makeCaches, makeTrail } from '../fixtures.test-support';
 import { App } from '.';
 
@@ -70,6 +74,20 @@ beforeEach(() => {
   Object.defineProperty(navigator, 'geolocation', {
     value: { watchPosition: vi.fn(() => 1), clearWatch: vi.fn() },
     configurable: true,
+  });
+});
+
+describe('App after an import the disk had no room for', () => {
+  it('shows it, but keeps no record of it as the last import', async () => {
+    storeValue('caches', CACHES);
+    memoryIdb.refusedName = 'caches';
+    renderApp();
+    await screen.findByTestId('trail-card');
+    importFromDataPanel(fileOf(gpxOf(makeCaches(2, 'GCNEW')), 'more.gpx'));
+
+    await screen.findByTestId('import-summary');
+    expect(screen.getByTestId('cache-count')).toHaveTextContent('14 caches');
+    expect(storedValue('last-import')).toBeUndefined();
   });
 });
 

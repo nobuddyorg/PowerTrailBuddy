@@ -180,7 +180,6 @@ export function useAppState() {
           reportUnsaved();
           return mergeCaches(dataRef.current.caches, result);
         });
-        stored &&= result.caches.length > 0;
         const importInfo: ImportInfo = {
           at: new Date().toISOString(),
           cacheCount: result.caches.length,
@@ -192,14 +191,15 @@ export function useAppState() {
           files: result.files,
           removedCount,
         });
-        persist(saveImportInfo(importInfo));
+        // A record of caches the browser refused would name an import that a reload does not have.
+        if (stored) persist(saveImportInfo(importInfo));
+        return stored && result.caches.length > 0;
       } catch {
-        stored = false;
         setError('import-failed');
+        return false;
       } finally {
         setImporting(false);
       }
-      return stored;
     },
     [mergeStored, persist, reportUnsaved, update],
   );

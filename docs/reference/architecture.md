@@ -745,8 +745,8 @@ and heading for one, or taking that back, to the stored walk
 transaction (idb-keyval's `update`). If the merge is refused, the import is
 merged into the copy in memory and the app shows the save notice; until a
 reload or Clear all data, a later import or removal is merged into that copy
-too, so the refused caches stay on the screen. Undo takes
-back the outcome the instance itself shows, not the stored last one. A stored
+too, so the refused caches stay on the screen, and its `last-import` record is
+not stored. Undo takes back the outcome the instance itself shows, not the stored last one. A stored
 walk begun at another moment (`startedAt`), or none, is left as it is, so an
 instance never brings back a walk the other one ended; it then shows what is
 stored. A query's removal is merged into the stored caches like an import, and
