@@ -32,17 +32,21 @@ const framedLatitudes = () => [
   ),
 ];
 
+function renderApp() {
+  render(
+    <I18nProvider>
+      <App />
+    </I18nProvider>,
+  );
+}
+
 /** The app with the stored caches from `source`, once it shows the trail of an imported file too. */
 async function importOver(source: string) {
   storeValue(
     'caches',
     STORED.map((cache) => ({ ...cache, sources: [source] })),
   );
-  render(
-    <I18nProvider>
-      <App />
-    </I18nProvider>,
-  );
+  renderApp();
   await screen.findByTestId('trail-card');
   expect(framedLatitudes()).toEqual(['47.5']);
 
@@ -79,5 +83,29 @@ describe('the map after an import', () => {
   it('shows the trails of the query before and those of the new one', async () => {
     await importOver('old-query');
     expect(framedLatitudes().sort()).toEqual(['44.5', '47.5']);
+  });
+});
+
+describe('the map after a query was removed', () => {
+  it('shows the trails that are left', async () => {
+    storeValue('caches', [
+      ...STORED.map((cache) => ({ ...cache, sources: ['old'] })),
+      ...IMPORTED.map((cache) => ({ ...cache, sources: ['new'] })),
+    ]);
+    storeValue('last-import', {
+      at: '2026-06-01T10:00:00.000Z',
+      cacheCount: 24,
+      fileNames: ['both.zip'],
+    });
+    renderApp();
+    await waitFor(() =>
+      expect(screen.getAllByTestId('trail-card')).toHaveLength(2),
+    );
+    expect(framedLatitudes()).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Your data' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Remove .*old/ }));
+    fireEvent.click(screen.getByTestId('confirm-accept'));
+    await waitFor(() => expect(framedLatitudes()).toEqual(['44.5']));
   });
 });

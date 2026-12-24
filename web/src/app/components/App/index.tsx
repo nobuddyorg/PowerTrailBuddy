@@ -145,7 +145,8 @@ function Shell() {
     }
     return (
       <MainView
-        key={app.importInfo?.at ?? ''}
+        // Other caches start the view afresh, or the map would stay where the ones before were.
+        key={`${app.importInfo?.at} ${app.importInfo?.removedAt}`}
         app={app}
         trails={trails}
         pending={pending}
