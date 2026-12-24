@@ -295,7 +295,7 @@ Installed, the app opens full screen and works offline once it has been
 loaded, with your trails and any walk in progress; an **Offline** badge shows
 while there is no connection. On a weak signal it opens its kept copy after
 about three seconds instead of waiting for the network, and at once when the
-website itself answers with an error. After an update the
+website reports that it is down or overloaded. After an update the
 browser keeps the previous version's files as well, so a window still open
 from before keeps working; the version before that is removed. An installed
 app has no reload button: tap the logo or the name at the top to reload it,
