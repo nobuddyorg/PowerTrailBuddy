@@ -36,6 +36,7 @@ import { useToast } from '../Toast/ToastProvider';
 import { buttonClasses } from '../ui/classes';
 import { TargetCard } from './TargetCard';
 import { useWalkGuide } from './useWalkGuide';
+import { WalkDaylight } from './WalkDaylight';
 import { WalkStats } from './WalkStats';
 import { WalkSummary } from './WalkSummary';
 
@@ -268,8 +269,16 @@ export function WalkView(props: WalkViewProps) {
         <WalkStats
           progress={progress}
           pace={pace}
+          now={now}
           remainingMinutes={done ? undefined : remainingMinutes}
         />
+        {target && (
+          <WalkDaylight
+            now={now}
+            remainingMinutes={remainingMinutes}
+            place={target}
+          />
+        )}
       </div>
     </div>
   );

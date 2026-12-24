@@ -208,6 +208,9 @@ other, and count in its progress and field notes.
   caches you passed over for the end. Tapping a skipped cache goes back to it.
   **Undo** in the message takes an accidental tap back.
 - **Finish** ends early; **Resume walk** goes on.
+- **To go** and **Back around** say how long the rest takes and when you are
+  back at the start; a line below says whether that is before sunset, and
+  warns once it is not.
 - The map keeps you and the next cache in view. Drag or zoom it and it stays
   where you put it; the target button follows you again.
 

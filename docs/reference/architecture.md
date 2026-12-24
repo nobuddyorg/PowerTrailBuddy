@@ -384,7 +384,9 @@ place })` → `daylight` or `ends-after-sunset` (with `sunsetMs`),
 `daylight` and `midnight-sun`. The trail card and the trail view pass the
 time now (`useNow`, once a minute), the trail's duration (with the chosen
 pickups in the trail view) and its centre; times are shown in the device's
-time zone (`formatClockTime` in `lib/format/dates.ts`).
+time zone (`formatClockTime` in `lib/format/dates.ts`). A running walk passes
+the time now, its time to go and its next cache, and shows a line only for
+`daylight` and `ends-after-sunset`.
 
 ### `lib/ui-logic/walkStats.ts`
 
@@ -395,8 +397,9 @@ to which it is equal at the first cache with nothing done. `legMeters`
 the caches left and the way back to the first; the walker's own way to the
 next cache is always estimated, as no position is sent anywhere, and so is a
 leg no path joins (Infinity), which a skip or a turn can leave. `WalkView`
-shows no time to go once the walk is done. `visitEntries(walk)` (the finds and
-DNFs for the field notes), `paceKnown` and `isStaleFix` are here too.
+shows no time to go, nor the time back, once the walk is done.
+`visitEntries(walk)` (the finds and DNFs for the field notes), `paceKnown` and
+`isStaleFix` are here too.
 
 ### `lib/trails/nearby.ts`
 

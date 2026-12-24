@@ -119,6 +119,26 @@ test.describe('walking a trail', () => {
     await expect(app.trails.locators.count).toHaveText('1 trail');
   });
 
+  test('warns on the way once the walk will end after sunset', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await setClock(page, '2026-06-21T08:00:00Z');
+    await app.trail.do.startAtNearestEnd();
+    await expect(app.walk.locators.back).toHaveText(/^\d\d:\d\d$/);
+    await expect(app.walk.locators.daylight).toContainText(
+      'Back before sunset at',
+    );
+
+    // A December afternoon: the sun sets there at about 15:25 UTC.
+    await setClock(page, '2026-12-04T15:00:00Z');
+
+    await expect(app.walk.locators.daylight).toContainText('after sunset at', {
+      timeout: 10_000,
+    });
+  });
+
   test('asks before a walk ends without its field notes', async ({
     on,
     page,

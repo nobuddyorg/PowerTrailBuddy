@@ -57,7 +57,11 @@ interface Walk {
       undo: Locator;
     };
     buttonIcons: Locator;
+    /** When the walker is back at the start. */
+    back: Locator;
     close: Locator;
+    /** Whether that is before sunset. */
+    daylight: Locator;
     distance: Locator;
     fix: Locator;
     heading: Locator;
@@ -141,7 +145,9 @@ export function initWalk(page: Page): Walk {
     buttonIcons: target
       .getByTestId(/^walk-(found|dnf|skip|undo)$/)
       .locator('svg'),
+    back: root.getByTestId('walk-back'),
     close: target.getByTestId('walk-close'),
+    daylight: root.getByTestId('walk-daylight'),
     distance: target.getByTestId('walk-distance'),
     fix: target.getByTestId('walk-fix'),
     heading: target.getByRole('heading', { level: 2 }),

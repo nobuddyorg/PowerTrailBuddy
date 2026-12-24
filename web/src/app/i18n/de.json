@@ -372,7 +372,12 @@
       "foundDnf": "Fund / DNF",
       "elapsed": "Zeit",
       "rate": "Pro Stunde",
-      "remaining": "Noch"
+      "remaining": "Noch",
+      "back": "Zurück gegen"
+    },
+    "light": {
+      "before": "Zurück vor Sonnenuntergang um {sunset}.",
+      "late": "Zurück gegen {back}, nach Sonnenuntergang um {sunset}. Beende die Tour früher oder halte eine Lampe bereit."
     },
     "compass": {
       "facing": "Pfeil zum Cache, {degrees}° im Uhrzeigersinn von deiner Blickrichtung",

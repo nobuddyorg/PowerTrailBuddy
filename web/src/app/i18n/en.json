@@ -372,7 +372,12 @@
       "foundDnf": "Found / DNF",
       "elapsed": "Time",
       "rate": "Per hour",
-      "remaining": "To go"
+      "remaining": "To go",
+      "back": "Back around"
+    },
+    "light": {
+      "before": "Back before sunset at {sunset}.",
+      "late": "Back around {back}, after sunset at {sunset}. Finish early or have a light ready."
     },
     "compass": {
       "facing": "Arrow to the cache, {degrees}° clockwise from where you face",

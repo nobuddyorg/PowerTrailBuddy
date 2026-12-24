@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { formatDuration, formatRate } from '../../lib/format/format';
 import { paceKnown } from '../../lib/ui-logic/walkStats';
 import type { WalkPace, WalkProgress } from '../../lib/walk/walk';
+import { useClockTime } from './useClockTime';
 
 function Figure({
   label,
@@ -26,18 +27,21 @@ function Figure({
   );
 }
 
-/** Live numbers: progress, finds and DNFs, time so far, pace, and time still to go. */
+/** Live numbers: progress, finds and DNFs, time so far, pace, and while the walk runs the time still to go and the time back. */
 export function WalkStats({
   progress,
   pace,
+  now,
   remainingMinutes,
 }: {
   progress: WalkProgress;
   pace: WalkPace;
+  now: number;
   /** Left out once the walk is done, as the way back may still be ahead. */
   remainingMinutes?: number;
 }) {
   const { t, locale } = useI18n();
+  const clock = useClockTime();
   return (
     <div className="space-y-2">
       <div
@@ -55,7 +59,7 @@ export function WalkStats({
           }}
         />
       </div>
-      <dl className="grid grid-cols-3 gap-1.5 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
+      <dl className="grid grid-cols-3 gap-1.5 sm:max-lg:auto-cols-fr sm:max-lg:grid-flow-col sm:max-lg:grid-cols-none">
         <Figure
           label={t('walk.stat.done')}
           value={`${progress.done}/${progress.total}`}
@@ -74,11 +78,18 @@ export function WalkStats({
           value={paceKnown(pace) ? formatRate(pace.cachesPerHour, locale) : '–'}
         />
         {remainingMinutes !== undefined && (
-          <Figure
-            label={t('walk.stat.remaining')}
-            value={formatDuration(remainingMinutes, locale)}
-            testId="walk-remaining"
-          />
+          <>
+            <Figure
+              label={t('walk.stat.remaining')}
+              value={formatDuration(remainingMinutes, locale)}
+              testId="walk-remaining"
+            />
+            <Figure
+              label={t('walk.stat.back')}
+              value={clock(now + remainingMinutes * 60_000)}
+              testId="walk-back"
+            />
+          </>
         )}
       </dl>
     </div>
