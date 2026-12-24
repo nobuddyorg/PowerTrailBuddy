@@ -112,6 +112,10 @@ describe('overviewContent', () => {
     expect(content.parking).toEqual([]);
   });
 
+  it('marks no way ahead, which only a walk has', () => {
+    expect(overview({ selectedTrailId: 'A' }).wayAhead).toEqual([]);
+  });
+
   it('draws a picked cache last, as the highlight, even one on no trail', () => {
     const { markers } = overview({ focusCode: 'GCSUA2', selectedTrailId: 'B' });
     expect(markers.at(-1)).toMatchObject({ code: 'GCSUA2', tone: 'target' });

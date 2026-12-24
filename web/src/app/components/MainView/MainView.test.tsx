@@ -389,15 +389,18 @@ describe('MainView', () => {
     expect(sheet).toHaveAttribute('data-snap', 'half');
   });
 
-  it('keeps the sheet as it is when the search is used in the side panel', () => {
-    setWide(true);
+  it('keeps the height of the sheet while the side panel stands in for it', () => {
     const { rerenderWith } = renderMain();
+    fireEvent.keyDown(screen.getByTestId('sheet-handle'), { key: 'Home' });
+    setWide(true);
+    rerenderWith({});
     fireEvent.focus(screen.getByRole('searchbox', { name: 'Find a cache' }));
+    tap('map trail first');
     setWide(false);
     rerenderWith({});
     expect(screen.getByTestId('bottom-sheet')).toHaveAttribute(
       'data-snap',
-      'half',
+      'peek',
     );
   });
 
