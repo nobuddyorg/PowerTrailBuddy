@@ -7,7 +7,11 @@ interface MapView {
   do: {
     locate(): Promise<void>;
     openTrailByBadge(index: number): Promise<void>;
+    /** Taps the map exactly at `point`, once the map is at rest. */
+    tapAt(point: { latitude: number; longitude: number }): Promise<void>;
     zoomOut(): Promise<void>;
+    /** Zooms out by hand until the map shows `level`. */
+    zoomOutTo(level: number): Promise<void>;
   };
   locators: {
     badges: Locator;
@@ -26,6 +30,20 @@ const SETTLE_MS = 400;
 
 // Leaflet writes the zoom into no attribute, but every tile's URL carries its level: one level once a zoom is over.
 const TILE_LEVEL = /\/(\d+)\/\d+\/\d+\.png$/;
+const TILE_ADDRESS = /\/(\d+)\/(\d+)\/(\d+)\.png$/;
+
+/** A point's place in the tile grid of `level`, in tiles from its top left corner (Web Mercator). */
+function tileGridPlace(
+  { latitude, longitude }: { latitude: number; longitude: number },
+  level: number,
+) {
+  const radians = (latitude * Math.PI) / 180;
+  const tiles = 2 ** level;
+  return {
+    x: ((longitude + 180) / 360) * tiles,
+    y: ((1 - Math.asinh(Math.tan(radians)) / Math.PI) / 2) * tiles,
+  };
+}
 
 /** The Leaflet map behind the panel, or above the walk. */
 export function initMap(page: Page): MapView {
@@ -60,6 +78,11 @@ export function initMap(page: Page): MapView {
       .toBe(true);
     return seen;
   };
+  const zoomOut = async () => {
+    const before = await settledZoom();
+    await locators.zoomOut.click();
+    await expect.poll(tileLevel).toBe(before - 1);
+  };
   const interactions = {
     locate: async () => {
       await locators.locate.click();
@@ -68,10 +91,25 @@ export function initMap(page: Page): MapView {
       await locators.badges.nth(index).click();
       await expect(panelOf(page).getByTestId('trail-detail')).toBeVisible();
     },
-    zoomOut: async () => {
-      const before = await settledZoom();
-      await locators.zoomOut.click();
-      await expect.poll(tileLevel).toBe(before - 1);
+    tapAt: async (point: { latitude: number; longitude: number }) => {
+      await settledZoom();
+      // Any tile gives the map's place: its URL names its spot in the grid, its box where that is on screen.
+      const tile = await locators.loadedTiles.first().evaluate((image) => {
+        const { x, y, width, height } = image.getBoundingClientRect();
+        return { src: (image as HTMLImageElement).src, x, y, width, height };
+      });
+      const [level, column, row] = TILE_ADDRESS.exec(tile.src)!
+        .slice(1)
+        .map(Number);
+      const place = tileGridPlace(point, level);
+      await page.mouse.click(
+        tile.x + (place.x - column) * tile.width,
+        tile.y + (place.y - row) * tile.height,
+      );
+    },
+    zoomOut,
+    zoomOutTo: async (level: number) => {
+      while ((await settledZoom()) > level) await zoomOut();
     },
   };
   return Object.assign(() => root, {

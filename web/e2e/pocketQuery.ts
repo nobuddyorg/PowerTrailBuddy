@@ -91,6 +91,14 @@ export const LONG_TRAIL = chain({
   north: 2000,
 });
 
+/** Found, says the file: 100 m past the quick trail's end, on no trail. */
+export const FOUND_CACHE: E2eCache = {
+  code: 'GCE2F01',
+  name: 'E2E found one',
+  ...offset(700, 0),
+  found: true,
+};
+
 /** Caches the default settings leave out: a mystery, a hard one, and one the file says is found. */
 const LEFT_OUT: E2eCache[] = [
   {
@@ -100,7 +108,7 @@ const LEFT_OUT: E2eCache[] = [
     type: 'Unknown Cache',
   },
   { code: 'GCE2D01', name: 'E2E hard one', ...offset(200, -80), difficulty: 4 },
-  { code: 'GCE2F01', name: 'E2E found one', ...offset(700, 0), found: true },
+  FOUND_CACHE,
 ];
 
 export const ALL_CACHES = [...QUICK_TRAIL, ...LONG_TRAIL, ...LEFT_OUT];

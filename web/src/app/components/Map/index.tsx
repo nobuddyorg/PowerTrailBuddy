@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import type {
   Canvas,
   LatLngExpression,
   LayerGroup,
+  LeafletMouseEvent,
   Map as LeafletMap,
   TileLayer,
 } from 'leaflet';
@@ -19,8 +20,10 @@ import {
   targetPulseElement,
   textElement,
 } from './elements';
-import { lineStyle, markerStyle } from './styles';
-import type { MapProps } from './types';
+import { nearestMarker } from './nearestMarker';
+import { GUIDE_STYLE, lineStyle, markerStyle } from './styles';
+import { stackAtBottom } from './stacking';
+import type { MapMarker, MapProps } from './types';
 import { watchUserMoves } from './userMoves';
 
 type Leaflet = typeof import('leaflet');
@@ -31,6 +34,8 @@ interface LoadedMap {
   tiles: TileLayer;
   renderer: Canvas;
   lineLayer: LayerGroup;
+  guideLayer: LayerGroup;
+  backgroundLayer: LayerGroup;
   markerLayer: LayerGroup;
   overlayLayer: LayerGroup;
   positionLayer: LayerGroup;
@@ -45,9 +50,19 @@ const toLatLng = ({ latitude, longitude }: Coordinates): LatLngExpression => [
   longitude,
 ];
 
+const iconOf = (L: Leaflet, html: HTMLElement, size: number) =>
+  L.divIcon({ html, className: '', iconSize: [size, size] });
+
+const cacheDot = ({ L, renderer }: LoadedMap, entry: MapMarker) =>
+  L.circleMarker(toLatLng(entry), { renderer, ...markerStyle(entry) })
+    // Built on opening: thousands of dots are drawn and few are ever named.
+    .bindTooltip(() => textElement(entry.label));
+
 /** The only Leaflet wrapper: draws exactly the content and position it is given. */
 export default function MapView({
   content,
+  background,
+  guideLine,
   position,
   frame,
   follow,
@@ -62,10 +77,12 @@ export default function MapView({
   const labelsRef = useRef(labels);
   const callbacks = useRef({ onSelectTrail, onSelectCache, onUserPan });
   const coveredRef = useRef(coveredBottom);
+  const markersRef = useRef({ background, content });
 
   useEffect(() => {
     callbacks.current = { onSelectTrail, onSelectCache, onUserPan };
     coveredRef.current = coveredBottom;
+    markersRef.current = { background, content };
   });
 
   useEffect(() => {
@@ -112,6 +129,8 @@ export default function MapView({
         // A generous tolerance, so a fingertip hits a thin trail line.
         renderer: L.canvas({ padding: 0.5, tolerance: 8 }),
         lineLayer: L.layerGroup().addTo(map),
+        guideLayer: L.layerGroup().addTo(map),
+        backgroundLayer: L.layerGroup().addTo(map),
         markerLayer: L.layerGroup().addTo(map),
         overlayLayer: L.layerGroup().addTo(map),
         positionLayer: L.layerGroup().addTo(map),
@@ -128,17 +147,33 @@ export default function MapView({
     };
   }, []);
 
+  // Leaflet reports the topmost marker within a fingertip's reach, on a dense trail often a neighbour of the one tapped.
+  const selectNearest = useCallback(
+    ({ originalEvent }: LeafletMouseEvent) => {
+      if (!loaded) return;
+      const { map } = loaded;
+      // The event's own point is that marker's centre, not where the finger was.
+      const tapped = map.mouseEventToLayerPoint(originalEvent);
+      const { background, content } = markersRef.current;
+      const { code } = nearestMarker(
+        [...background, ...content.markers],
+        (marker) => map.latLngToLayerPoint(toLatLng(marker)).distanceTo(tapped),
+      );
+      callbacks.current.onSelectCache?.(code);
+    },
+    [loaded],
+  );
+
   useEffect(() => {
     if (!loaded) return;
-    const { L, renderer, lineLayer, markerLayer, overlayLayer } = loaded;
+    const { L, renderer, lineLayer, guideLayer, markerLayer, overlayLayer } =
+      loaded;
     lineLayer.clearLayers();
     markerLayer.clearLayers();
     overlayLayer.clearLayers();
     const selectTrail = (trailId: string) => () => {
       if (trailId) callbacks.current.onSelectTrail?.(trailId);
     };
-    const selectCache = (code: string) => () =>
-      callbacks.current.onSelectCache?.(code);
     for (const line of content.lines) {
       L.polyline(line.points.map(toLatLng), {
         renderer,
@@ -151,33 +186,22 @@ export default function MapView({
     for (const entry of content.markers) {
       if (entry.tone === 'found') {
         L.marker(toLatLng(entry), {
-          icon: L.divIcon({
-            html: foundElement(),
-            className: '',
-            iconSize: [20, 20],
-          }),
+          icon: iconOf(L, foundElement(), 20),
           keyboard: false,
         })
-          .bindTooltip(textElement(entry.label))
-          .on('click', selectCache(entry.code))
+          .bindTooltip(() => textElement(entry.label))
+          .on('click', selectNearest)
           .addTo(overlayLayer);
         continue;
       }
       if (entry.tone === 'target') {
         L.marker(toLatLng(entry), {
-          icon: L.divIcon({
-            html: targetPulseElement(),
-            className: '',
-            iconSize: [34, 34],
-          }),
+          icon: iconOf(L, targetPulseElement(), 34),
           interactive: false,
           keyboard: false,
         }).addTo(overlayLayer);
       }
-      L.circleMarker(toLatLng(entry), { renderer, ...markerStyle(entry) })
-        .bindTooltip(textElement(entry.label))
-        .on('click', selectCache(entry.code))
-        .addTo(markerLayer);
+      cacheDot(loaded, entry).on('click', selectNearest).addTo(markerLayer);
     }
     for (const badge of content.badges) {
       L.marker(toLatLng(badge), {
@@ -195,16 +219,37 @@ export default function MapView({
     }
     for (const spot of content.parking) {
       L.marker(toLatLng(spot), {
-        icon: L.divIcon({
-          html: parkingElement(),
-          className: '',
-          iconSize: [22, 22],
-        }),
+        icon: iconOf(L, parkingElement(), 22),
         interactive: false,
         keyboard: false,
       }).addTo(overlayLayer);
     }
-  }, [loaded, content]);
+    // Not the background too: it is under the new markers already, and restacking thousands of dots costs more than drawing the trails.
+    stackAtBottom(lineLayer, guideLayer);
+  }, [loaded, content, selectNearest]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const { lineLayer, guideLayer, backgroundLayer } = loaded;
+    backgroundLayer.clearLayers();
+    for (const entry of background) {
+      cacheDot(loaded, entry).on('click', selectNearest).addTo(backgroundLayer);
+    }
+    stackAtBottom(lineLayer, guideLayer, backgroundLayer);
+  }, [loaded, background, selectNearest]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const { L, renderer, lineLayer, guideLayer } = loaded;
+    guideLayer.clearLayers();
+    if (guideLine.length === 0) return;
+    L.polyline(guideLine.map(toLatLng), {
+      renderer,
+      ...GUIDE_STYLE,
+      interactive: false,
+    }).addTo(guideLayer);
+    stackAtBottom(lineLayer, guideLayer);
+  }, [loaded, guideLine]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -222,11 +267,7 @@ export default function MapView({
       interactive: false,
     }).addTo(positionLayer);
     L.marker(center, {
-      icon: L.divIcon({
-        html: positionElement(position.heading),
-        className: '',
-        iconSize: [44, 44],
-      }),
+      icon: iconOf(L, positionElement(position.heading), 44),
       interactive: false,
       keyboard: false,
       zIndexOffset: 2000,

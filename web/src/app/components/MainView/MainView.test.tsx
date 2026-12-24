@@ -86,6 +86,8 @@ const tap = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
 const tones = () =>
   mapStub.props?.content.markers.map((marker) => [marker.code, marker.tone]);
+const outsideTones = () =>
+  mapStub.props?.background.map((marker) => [marker.code, marker.tone]);
 
 beforeEach(() => {
   localStorage.setItem('lang', 'en');
@@ -300,7 +302,7 @@ describe('MainView', () => {
 
   it('shows or hides the caches outside any trail', () => {
     const { props } = renderMain();
-    expect(tones()).toContainEqual(['GCLONE', 'other']);
+    expect(outsideTones()).toEqual([['GCLONE', 'other']]);
     tap('Show caches outside trails');
     expect(props.app.setPreferences).toHaveBeenCalledWith({
       showOtherCaches: false,
@@ -311,7 +313,17 @@ describe('MainView', () => {
         preferences: { ...DEFAULT_PREFERENCES, showOtherCaches: false },
       }),
     });
-    expect(tones()?.map(([code]) => code)).not.toContain('GCLONE');
+    expect(outsideTones()).toEqual([]);
+  });
+
+  it('leaves the caches outside any trail alone when a trail or a cache is opened', () => {
+    renderMain();
+    const before = mapStub.props;
+    tap('map trail first');
+    tap('map cache GCLONE');
+    expect(mapStub.props?.content).not.toBe(before?.content);
+    expect(mapStub.props?.background).toBe(before?.background);
+    expect(mapStub.props?.guideLine).toEqual([]);
   });
 
   it('raises the sheet from its peek to show what was picked', () => {

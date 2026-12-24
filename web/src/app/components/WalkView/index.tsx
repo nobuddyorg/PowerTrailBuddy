@@ -21,7 +21,7 @@ import type { GeolocationState } from '../../useGeolocation';
 import { useWakeLock } from '../../useWakeLock';
 import { Icon } from '../Icon';
 import MapView from '../Map';
-import { walkContent } from '../Map/content';
+import { walkBackground, walkContent } from '../Map/content';
 import type { MapPosition } from '../Map/types';
 import { useMapLabels } from '../Map/useMapLabels';
 import { MapControls } from '../MainView/MapControls';
@@ -86,7 +86,11 @@ export function WalkView(props: WalkViewProps) {
         .filter((cache) => cache !== undefined),
     [walk.codes, byCode],
   );
-  const walkCodes = useMemo(() => new Set(walk.codes), [walk.codes]);
+  // The stored walk's codes, unlike the cleaned one's, stay the same list as outcomes are recorded.
+  const walkCodes = useMemo(
+    () => new Set(props.walk.codes),
+    [props.walk.codes],
+  );
   const target = byCode.get(targetCode ?? '');
   const located = location.status === 'located' ? location : undefined;
   const position = located?.position;
@@ -112,22 +116,18 @@ export function WalkView(props: WalkViewProps) {
     () =>
       walkContent({
         caches: walkCaches,
-        otherCaches: props.showOtherCaches
-          ? caches.filter((cache) => !walkCodes.has(cache.code))
-          : [],
         walk,
         targetCode: targetCode ?? '',
-        position,
       }),
-    [
-      walkCaches,
-      props.showOtherCaches,
-      caches,
-      walkCodes,
-      walk,
-      targetCode,
-      position,
-    ],
+    [walkCaches, walk, targetCode],
+  );
+  const background = useMemo(
+    () => (props.showOtherCaches ? walkBackground(caches, walkCodes) : []),
+    [props.showOtherCaches, caches, walkCodes],
+  );
+  const guideLine = useMemo(
+    () => (position && target ? [position, target] : []),
+    [position, target],
   );
   // Framed again when the walk ends, as following stops then.
   const frame = useMemo(
@@ -158,6 +158,8 @@ export function WalkView(props: WalkViewProps) {
         <div className="absolute inset-0">
           <MapView
             content={content}
+            background={background}
+            guideLine={guideLine}
             position={mapPosition}
             frame={frame}
             follow={follow}

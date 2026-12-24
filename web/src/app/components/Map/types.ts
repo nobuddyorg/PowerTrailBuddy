@@ -1,12 +1,13 @@
 import type { Coordinates } from '../../lib/geocache/types';
 
-/** How a cache is drawn; `faded` is an unselected trail while one is selected, `other` a cache on no trail. */
+/** How a cache is drawn; `faded` is an unselected trail while one is selected, `other` a cache on no trail, `logged` one of those already found. */
 export type MarkerTone =
   | 'trail'
   | 'selected'
   | 'faded'
   | 'other'
   | 'disabled'
+  | 'logged'
   | 'found'
   | 'done'
   | 'dnf'
@@ -24,7 +25,7 @@ export interface MapMarker extends Coordinates {
   label: string;
 }
 
-export type LineTone = 'trail' | 'selected' | 'faded' | 'walk' | 'guide';
+export type LineTone = 'trail' | 'selected' | 'faded' | 'walk';
 
 export interface MapLine {
   key: string;
@@ -65,6 +66,10 @@ export interface MapPosition {
 
 export interface MapProps {
   content: MapContent;
+  /** The caches outside the trails or the walk, under the content's markers; apart from it, as a tap or a find changes few of them. */
+  background: MapMarker[];
+  /** From the walker to the target, redrawn alone as either moves; empty for none. */
+  guideLine: Coordinates[];
   position?: MapPosition;
   /** A view to fit once: replaced to ask again. */
   frame?: MapFrame;

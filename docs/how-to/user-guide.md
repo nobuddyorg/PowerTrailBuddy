@@ -115,8 +115,10 @@ would end after sunset, or starts in the dark.
 - **Filter** to walks of at most 5 km, or within 10 km of you.
 - **Find a cache** by code or name with the search box.
 - On the map, tap a trail's numbered badge or line to open it; the layers
-  button shows or hides the caches that are on no trail, the target button
-  shows and follows your position until you drag or zoom the map yourself.
+  button shows or hides the caches that are on no trail (small grey dots, the
+  ones you found larger and darker), the target button shows and follows your
+  position until you drag or zoom the map yourself. Where caches lie close
+  together, a tap opens the one nearest to your finger.
 
 On a phone the list sits in a panel over the map: drag or tap its handle to
 make it small, half or full height.

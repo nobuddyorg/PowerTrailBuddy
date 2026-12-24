@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
-import type { Geocache } from '../../lib/geocache/types';
+import type { Coordinates, Geocache } from '../../lib/geocache/types';
 import type { PickupInput } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
 import { pickHeading } from '../../lib/ui-logic/heading';
@@ -17,7 +17,7 @@ import type { GeolocationState } from '../../useGeolocation';
 import type { RouteCheck } from '../../useWalkingDistances';
 import { BottomSheet } from '../BottomSheet';
 import MapView from '../Map';
-import { overviewContent } from '../Map/content';
+import { overviewBackground, overviewContent } from '../Map/content';
 import type { MapFrame, MapPosition } from '../Map/types';
 import { useMapLabels } from '../Map/useMapLabels';
 import { MapControls } from './MapControls';
@@ -35,6 +35,9 @@ interface MainViewProps {
   startLocation: () => void;
   onOpenSettings: () => void;
 }
+
+// One object, so no render hands the map a new line to draw.
+const NO_GUIDE_LINE: Coordinates[] = [];
 
 function framePoints(
   trails: readonly Trail[],
@@ -96,15 +99,22 @@ export function MainView({
         trails,
         selectedTrailId,
         focusCode,
-        locallyFound: app.locallyFound,
-        ignored: app.ignored,
-        showOtherCaches: app.preferences.showOtherCaches,
       }),
+    [app.caches, trails, selectedTrailId, focusCode],
+  );
+  const background = useMemo(
+    () =>
+      app.preferences.showOtherCaches
+        ? overviewBackground({
+            caches: app.caches,
+            trails,
+            locallyFound: app.locallyFound,
+            ignored: app.ignored,
+          })
+        : [],
     [
       app.caches,
       trails,
-      selectedTrailId,
-      focusCode,
       app.locallyFound,
       app.ignored,
       app.preferences.showOtherCaches,
@@ -197,6 +207,8 @@ export function MainView({
         <div className="absolute inset-0">
           <MapView
             content={content}
+            background={background}
+            guideLine={NO_GUIDE_LINE}
             position={mapPosition}
             frame={frame}
             follow={follow}

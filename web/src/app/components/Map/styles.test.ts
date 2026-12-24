@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lineStyle, markerStyle } from './styles';
+import { GUIDE_STYLE, lineStyle, markerStyle } from './styles';
 import type { MapMarker, MarkerTone } from './types';
 
 const marker = (
@@ -49,6 +49,20 @@ describe('markerStyle', () => {
     expect(markerStyle(marker('other'))).toMatchObject({ weight: 1 });
   });
 
+  it('draws a found cache larger and more solid than the other dimmed ones', () => {
+    expect(markerStyle(marker('logged', { warning: true }))).toEqual({
+      radius: 6,
+      fillColor: '#6b7280',
+      fillOpacity: 1,
+      color: '#ffffff',
+      weight: 2,
+    });
+    expect(markerStyle(marker('other'))).toMatchObject({
+      radius: 4,
+      fillOpacity: 0.6,
+    });
+  });
+
   it('draws every other tone in its own fixed way', () => {
     expect(markerStyle(marker('faded'))).toMatchObject({ fillOpacity: 0.35 });
     expect(markerStyle(marker('disabled'))).toMatchObject({ dashArray: '2 2' });
@@ -74,7 +88,7 @@ describe('lineStyle', () => {
     expect(lineStyle('selected', 'red')).toMatchObject({ weight: 6 });
     expect(lineStyle('faded', 'red')).toMatchObject({ opacity: 0.3 });
     expect(lineStyle('walk', 'red')).toMatchObject({ weight: 5 });
-    expect(lineStyle('guide', 'red')).toEqual({
+    expect(GUIDE_STYLE).toEqual({
       color: '#f97316',
       weight: 3,
       opacity: 0.9,
