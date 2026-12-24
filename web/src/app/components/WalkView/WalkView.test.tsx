@@ -212,8 +212,10 @@ describe('guiding to the next cache', () => {
     ).toBeInTheDocument();
   });
 
-  it('asks for the compass with a tap where the browser wants one', () => {
-    const requestPermission = vi.fn(() => Promise.resolve('denied'));
+  it('asks for the compass with a tap where the browser wants one', async () => {
+    const requestPermission = vi
+      .fn(() => Promise.resolve('granted'))
+      .mockRejectedValueOnce(new DOMException('no tap', 'NotAllowedError'));
     vi.stubGlobal(
       'DeviceOrientationEvent',
       Object.assign(function DeviceOrientationEvent() {}, {
@@ -221,8 +223,12 @@ describe('guiding to the next cache', () => {
       }),
     );
     renderWalk();
-    fireEvent.click(button('Use the compass'));
-    expect(requestPermission).toHaveBeenCalledTimes(1);
+    await act(() => Promise.resolve());
+    await act(async () => fireEvent.click(button('Use the compass')));
+    expect(requestPermission).toHaveBeenCalledTimes(2);
+    expect(
+      screen.queryByRole('button', { name: 'Use the compass' }),
+    ).not.toBeInTheDocument();
   });
 });
 
