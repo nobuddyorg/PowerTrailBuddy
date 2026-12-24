@@ -79,6 +79,11 @@ export async function failMapTiles(page: Page) {
     .route(TILE_HOST, (route) => route.abort('connectionfailed'));
 }
 
+/** The tile server on one bar of signal: every tile request neither answers nor fails until the context closes. */
+export async function hangMapTiles(page: Page) {
+  await page.context().route(TILE_HOST, () => {});
+}
+
 /** Every request the context's pages and workers made that left the origin under test, tiles excepted, and the router where a spec allows it. */
 export function collectForeignRequests(
   context: BrowserContext,

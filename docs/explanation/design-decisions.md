@@ -262,7 +262,8 @@ is a short Next.js adapter whose `onBuildComplete` runs at the end of every
 `next build`, so no way of building can leave the list out (a separate step
 after the build could be skipped, and the worker would then fail to install
 without a word). Its decision functions are kept as small named functions so
-`sw.test.ts`, `sw.strategies.test.ts` and `sw.lifecycle.test.ts` can extract
+`sw.test.ts`, `sw.strategies.test.ts`, `sw.tiles.test.ts` and
+`sw.lifecycle.test.ts` can extract
 and test them from the source text; shell caches are prefixed `powertrailbuddy-shell-` so the
 cleanup can never delete the `powertrailbuddy-shared-files` cache a share is
 waiting in, or the `powertrailbuddy-tiles` cache.
@@ -297,7 +298,10 @@ removes it ([risk model](../reference/risk-model.md)).
 
 Tiles are the opposite trade: cache-first for a week, because a map a
 few days old is as good for a walk and every tile not fetched is load off
-OpenStreetMap's volunteer-run servers. For the same reason the map fetches
+OpenStreetMap's volunteer-run servers. A tile older than that is still shown
+at once and fetched again behind it: waiting for the network would leave the
+map blank on the weak signal of a walk planned eight days ago, at the price
+of showing the old tile once more. To spare those servers too, the map fetches
 tiles only for the zoom a pinch ends at, not each level it passes, and keeps
 up to 5,000 of them. Only tiles already viewed are kept, since the tile usage
 policy forbids downloading an area in advance.

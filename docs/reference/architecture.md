@@ -580,8 +580,10 @@ so `next dev` never pins its changing chunks.
   response is readable) is answered cache-first from
   `powertrailbuddy-tiles`. A tile kept for less than `MAX_TILE_AGE_MS`
   (7 days, stamped in the kept copy's `x-powertrailbuddy-kept-at` header) is
-  served without a request; an older one is fetched again, and still served
-  when the network fails or refuses. A fetched tile is kept, and the cache
+  served without a request; an older one is served at once too, never waiting
+  for a weak signal, and fetched again behind that for the next view, unless
+  the network fails or refuses. The worker is held alive (`waitUntil`) until
+  a fetched tile is kept. The cache is
   then trimmed to `MAX_TILES` (5,000) entries, oldest first (putting a tile
   again moves it to the end). Offline with nothing kept, the answer is a
   `504`, never a rejected fetch. Only tiles the map asked for are kept;
@@ -634,7 +636,7 @@ both.
 
 | To                                              | What it learns                                                    | When                                                                                                                                                |
 | ----------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tile.openstreetmap.org`                        | The map area on screen                                            | Whenever the map shows an area whose tiles are not kept, or kept for more than a week                                                               |
+| `tile.openstreetmap.org`                        | The map area on screen                                            | Whenever the map shows an area whose tiles are not kept, or kept for a week or more                                                                 |
 | `routing.openstreetmap.de` (FOSSGIS OSRM, foot) | Coordinates of caches in candidate trails, in batches of up to 50 | Only with walking routes on (Settings, off by default); at most one request a second and 60 a page load; no request once every pair in it is stored |
 
 Nothing else (settings, positions, logs, names, codes) leaves the device. The
