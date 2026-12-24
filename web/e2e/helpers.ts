@@ -230,6 +230,14 @@ export async function offerInstall(page: Page) {
   });
 }
 
+/** Goes back to a window left open; headless browsers never hide one behind another, so it is told that it is visible. */
+export async function lookAt(page: Page) {
+  await page.bringToFront();
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  );
+}
+
 /** Why an offline test is Chromium-only: Playwright drives service workers there alone (its docs), and its Firefox offline mode fails a navigation before the worker sees it. */
 export const SW_ONLY_IN_CHROMIUM =
   'offline through the service worker is only emulated in Chromium';

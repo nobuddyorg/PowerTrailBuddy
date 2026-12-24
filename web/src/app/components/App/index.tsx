@@ -95,6 +95,7 @@ function Shell() {
     if (app.walk) {
       return (
         <WalkView
+          key={app.walk.startedAt}
           walk={app.walk}
           caches={app.caches}
           settings={app.settings}

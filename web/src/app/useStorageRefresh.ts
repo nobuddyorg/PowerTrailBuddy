@@ -1,0 +1,56 @@
+'use client';
+
+import { useEffect } from 'react';
+
+import {
+  loadIgnored,
+  loadImportInfo,
+  loadLocallyFound,
+  loadWalk,
+} from './data/store';
+import type { DataCore, StoredData } from './dataCore';
+import { changedProgress } from './lib/ui-logic/changedProgress';
+
+type LoadAll = () => Promise<StoredData>;
+
+/** The caches are read only after an import or Clear all data elsewhere: thousands of them are too much for every glance at the phone. */
+async function loadChanges(
+  shown: StoredData,
+  loadAll: LoadAll,
+): Promise<Partial<StoredData>> {
+  const importInfo = await loadImportInfo();
+  if (importInfo?.at !== shown.importInfo?.at) return loadAll();
+  const [walk, locallyFound, ignored] = await Promise.all([
+    loadWalk(),
+    loadLocallyFound(),
+    loadIgnored(),
+  ]);
+  return changedProgress(shown, { walk, locallyFound, ignored });
+}
+
+/** Shows what another open window stored once this one is visible again, so no tap goes to an outdated walk; `loadAll` and `onFailure` must be stable. */
+export function useStorageRefresh(
+  { current, update, matchesStorage }: DataCore,
+  { loadAll, onFailure }: { loadAll: LoadAll; onFailure: () => void },
+): void {
+  useEffect(() => {
+    const refresh = async () => {
+      let shown: StoredData;
+      let changes: Partial<StoredData>;
+      do {
+        shown = current();
+        changes = await loadChanges(shown, loadAll);
+        // An action taken meanwhile is missing from what was read, so it is read again.
+      } while (current() !== shown);
+      // A write refused meanwhile leaves this window ahead of storage.
+      if (matchesStorage()) update(changes);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible' || !matchesStorage()) return;
+      refresh().catch(onFailure);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () =>
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [current, loadAll, matchesStorage, onFailure, update]);
+}

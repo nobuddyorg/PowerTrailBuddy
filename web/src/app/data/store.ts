@@ -161,9 +161,12 @@ export function updateIgnored(
   return updateCodes(KEYS.ignored, change);
 }
 
-export async function loadWalk(): Promise<WalkState | undefined> {
-  const stored: unknown = await get(KEYS.walk, store);
+function walkOf(stored: unknown): WalkState | undefined {
   return isWalkState(stored) ? stored : undefined;
+}
+
+export async function loadWalk(): Promise<WalkState | undefined> {
+  return walkOf(await get(KEYS.walk, store));
 }
 
 /** undefined ends the walk and removes it. */
@@ -171,6 +174,23 @@ export function saveWalk(state: WalkState | undefined): Promise<void> {
   return state === undefined
     ? del(KEYS.walk, store)
     : set(KEYS.walk, state, store);
+}
+
+/** Changes the stored walk in one transaction, so what another open window recorded is kept; answers what is stored now. */
+export async function updateWalk(
+  change: (stored: WalkState | undefined) => WalkState | undefined,
+): Promise<WalkState | undefined> {
+  // Set by the updater, which idb-keyval runs before the write it resolves on.
+  let changed: WalkState | undefined;
+  await update(
+    KEYS.walk,
+    (stored: unknown) => {
+      changed = change(walkOf(stored));
+      return changed;
+    },
+    store,
+  );
+  return changed;
 }
 
 /** The stored list preferences, each one that is missing or unreadable at its default. */

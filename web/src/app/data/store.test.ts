@@ -25,6 +25,7 @@ import {
   saveWalk,
   updateIgnored,
   updateLocallyFound,
+  updateWalk,
 } from './store';
 
 // IndexedDB as idb-keyval presents it: databases of key/value stores, values structured-cloned in and out.
@@ -307,6 +308,32 @@ describe('walk', () => {
 
     expect(await loadWalk()).toBeUndefined();
     expect(idb.stores.get(APP_STORE)?.has('walk')).toBe(false);
+  });
+
+  it('changes the stored walk, and answers what is stored then', async () => {
+    storeRaw('walk', WALK);
+    const seen: (WalkState | undefined)[] = [];
+    const turned = { ...WALK, codes: [...WALK.codes].reverse() };
+
+    const answer = await updateWalk((walk) => {
+      seen.push(walk);
+      return turned;
+    });
+
+    expect(seen).toEqual([WALK]);
+    expect(answer).toEqual(turned);
+    expect(stored('walk')).toEqual(turned);
+  });
+
+  it('gives a change no walk when none is stored or it cannot be read, and stores none', async () => {
+    for (const value of [undefined, { ...WALK, history: 'GC0TEST' }]) {
+      storeRaw('walk', value);
+
+      const answer = await updateWalk((walk) => walk);
+
+      expect(answer).toBeUndefined();
+      expect(stored('walk')).toBeUndefined();
+    }
   });
 
   it('reads an empty walk with no outcomes yet', async () => {

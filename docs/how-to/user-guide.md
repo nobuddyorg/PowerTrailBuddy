@@ -78,8 +78,8 @@ importing a different area under the same file name replaces the first
 area's caches.
 
 With the app open twice, say installed and in a browser tab, neither loses
-what the other imports, marks found or ignores; reopen one to see what the
-other did.
+what the other imports, marks found or ignores, or logs on a walk. Switch back
+to one and it shows what the other did.
 
 ## Share a file to the app (Android)
 

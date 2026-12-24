@@ -31,6 +31,7 @@ import {
 } from './lib/navigation/sharedLaunch';
 import { DEFAULT_TRAIL_SETTINGS, type TrailSettings } from './lib/trails/types';
 import { useMarkActions } from './useMarkActions';
+import { useStorageRefresh } from './useStorageRefresh';
 import { useWalkActions } from './useWalkActions';
 
 export type AppError =
@@ -116,21 +117,36 @@ export function useAppState() {
   const [pendingShare, setPendingShare] = useState<readonly File[]>([]);
   // The latest data for actions that derive the next value and also store it, outside a state updater.
   const dataRef = useRef(data);
+  const matchesStorageRef = useRef(false);
 
   const update = useCallback((next: Partial<StoredData>) => {
     dataRef.current = { ...dataRef.current, ...next };
     setData(dataRef.current);
   }, []);
 
-  const persist = useCallback((write: Promise<void>) => {
-    write.catch(() => setError('save-failed'));
+  const reportUnsaved = useCallback(() => {
+    matchesStorageRef.current = false;
+    setError('save-failed');
   }, []);
+
+  const persist = useCallback(
+    (write: Promise<void>) => {
+      write.catch(reportUnsaved);
+    },
+    [reportUnsaved],
+  );
 
   const core: DataCore = {
     current: useCallback(() => dataRef.current, []),
     update,
     persist,
+    matchesStorage: useCallback(() => matchesStorageRef.current, []),
   };
+
+  useStorageRefresh(core, {
+    loadAll: loadStoredData,
+    onFailure: useCallback(() => setError('load-failed'), []),
+  });
 
   /** Whether the import was stored, and not only shown. */
   const importSelected = useCallback(
@@ -145,7 +161,7 @@ export function useAppState() {
           result,
         ).catch(() => {
           stored = false;
-          setError('save-failed');
+          reportUnsaved();
           return mergeCaches(dataRef.current.caches, result);
         });
         const importInfo: ImportInfo = {
@@ -168,7 +184,7 @@ export function useAppState() {
       }
       return stored;
     },
-    [persist, update],
+    [persist, reportUnsaved, update],
   );
 
   const importOwnFiles = useCallback(
@@ -195,7 +211,10 @@ export function useAppState() {
     void (async () => {
       try {
         const stored = await loadStoredData();
-        if (!cancelled) update(stored);
+        if (!cancelled) {
+          update(stored);
+          matchesStorageRef.current = true;
+        }
       } catch {
         if (!cancelled) setError('load-failed');
       }

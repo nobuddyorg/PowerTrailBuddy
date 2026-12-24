@@ -19,4 +19,6 @@ export interface DataCore {
   current: () => StoredData;
   update: (next: Partial<StoredData>) => void;
   persist: (write: Promise<void>) => void;
+  /** Whether storage holds all this window shows: false until it was read, and once a write was refused. */
+  matchesStorage: () => boolean;
 }

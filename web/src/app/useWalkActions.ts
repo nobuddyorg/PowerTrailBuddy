@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react';
 
-import { saveWalk, updateLocallyFound } from './data/store';
+import { saveWalk, updateLocallyFound, updateWalk } from './data/store';
 import { withPickups, type Pickup } from './lib/trails/pickups';
 import type { Trail } from './lib/trails/types';
 import {
@@ -10,7 +10,7 @@ import {
   recordOutcome,
   reverseWalk,
   startWalk,
-  undoLast,
+  withoutOutcome,
   type WalkOutcome,
   type WalkState,
 } from './lib/walk/walk';
@@ -28,13 +28,44 @@ export interface WalkStart {
 const now = () => new Date().toISOString();
 
 /** The guided walk: start, record, undo, turn around, end; a find also marks the cache found for every trail. */
-export function useWalkActions({ current, update, persist }: DataCore) {
+export function useWalkActions({
+  current,
+  update,
+  persist,
+  matchesStorage,
+}: DataCore) {
   const setWalk = useCallback(
     (walk: WalkState | undefined) => {
       update({ walk });
       persist(saveWalk(walk));
     },
     [persist, update],
+  );
+
+  // The stored walk gets the same change rather than this window's copy, which another open window may have outdated.
+  const changeWalk = useCallback(
+    (change: (walk: WalkState) => WalkState) => {
+      const shown = current().walk;
+      if (!shown) return;
+      const next = change(shown);
+      const isShown = (walk: WalkState | undefined) =>
+        walk?.startedAt === shown.startedAt;
+      update({ walk: next });
+      const write = updateWalk((stored) => {
+        // After a refused write only this window has the whole walk.
+        if (!matchesStorage()) return next;
+        return stored && isShown(stored) ? change(stored) : stored;
+      });
+      persist(
+        write.then((stored) => {
+          // Another window ended this walk, or began the next one, which this one then shows too.
+          if (!isShown(stored) && isShown(current().walk)) {
+            update({ walk: stored });
+          }
+        }),
+      );
+    },
+    [current, matchesStorage, persist, update],
   );
 
   const setFound = useCallback(
@@ -69,12 +100,12 @@ export function useWalkActions({ current, update, persist }: DataCore) {
 
   const record = useCallback(
     (code: string, outcome: WalkOutcome) => {
-      const walk = current().walk;
-      if (!walk) return;
-      setWalk(recordOutcome(walk, code, outcome, now()));
+      if (!current().walk) return;
+      const at = now();
+      changeWalk((walk) => recordOutcome(walk, code, outcome, at));
       if (outcome === 'found') setFound(code, true);
     },
-    [current, setFound, setWalk],
+    [changeWalk, current, setFound],
   );
 
   const undo = useCallback(() => {
@@ -82,14 +113,12 @@ export function useWalkActions({ current, update, persist }: DataCore) {
     const code = walk?.history.at(-1);
     if (!walk || code === undefined) return;
     const undone = walk.outcomes[code].outcome;
-    setWalk(undoLast(walk));
+    // This window's last one, not the stored last one, which another window may have recorded unseen.
+    changeWalk((each) => withoutOutcome(each, code));
     if (undone === 'found') setFound(code, false);
-  }, [current, setFound, setWalk]);
+  }, [changeWalk, current, setFound]);
 
-  const reverse = useCallback(() => {
-    const walk = current().walk;
-    if (walk) setWalk(reverseWalk(walk));
-  }, [current, setWalk]);
+  const reverse = useCallback(() => changeWalk(reverseWalk), [changeWalk]);
 
   return {
     startWalk: begin,

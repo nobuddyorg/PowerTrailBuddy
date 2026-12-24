@@ -35,12 +35,12 @@ All paths relative to `web/src/app/`.
 | `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                            | other `lib/`                  |
 | `lib/format/`     | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input                                                                                                                                                                                                                                                                                                                                                                          | other `lib/`                  |
 | `lib/navigation/` | Outbound links (`coord.info`, `geo:`, Apple Maps for Apple devices, Google Maps walking directions) and the share-target landing (`sharedLaunch.ts`)                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
-| `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics                                                                                                                                                                                                                                                              | other `lib/`                  |
+| `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics, what another window changed (`changedProgress.ts`)                                                                                                                                                                                                          | other `lib/`                  |
 | `data/`           | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim and the request to keep the data (`browserStorage.ts`); the routing server's `fetch` (`walkingRoutes.ts`)                                                                                                                                                                                       | `lib/`, `idb-keyval`          |
 | `components/`     | React UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `lib/`, `data/`, `i18n/`      |
 | `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails and a walk into markers, lines and badges; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits                                                                                                                                                                                                                                                                   | `leaflet`, `lib/`             |
 | `i18n/`           | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json`                                                                                                                                                                                                                                                                                                                                                                                                  | `data/browserStorage.ts` only |
-| top level         | `layout.tsx`, `page.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (the state and its actions; shared types in `dataCore.ts`), the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps routed distances while walking routes are on), `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css` | anything above                |
+| top level         | `layout.tsx`, `page.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (state and actions; types in `dataCore.ts`), `useStorageRefresh.ts`, the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps routed distances), `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css`                    | anything above                |
 
 `web/public/sw.js` is the service worker (a plain script, no bundler);
 `web/public/site.webmanifest` the manifest.
@@ -410,7 +410,8 @@ All pure, time passed in as an ISO string: `startWalk(trail, at)`;
 the last open cache, else rotated); `reverseWalk(state)` (the open caches the
 other way round); `recordOutcome(state, code, outcome, at)` (a later outcome
 replaces an earlier one; a code outside the walk is ignored);
-`undoLast(state)`; `nextCode(state)` (the first code without an outcome,
+`withoutOutcome(state, code)` (undo: the cache is open again where it
+stands); `nextCode(state)` (the first code without an outcome,
 `undefined` when done); `walkProgress(state)` → `{ done, total, found, dnf }`;
 `walkPace(state, now)` → `{ elapsedMinutes, cachesPerHour }`;
 `withoutMissingCaches(state, present)` (the walk without the open codes not in
@@ -456,6 +457,7 @@ The only module importing idb-keyval: `loadCaches()`,
 ones defaulted, numbers clamped and rounded), `saveSettings(settings)`,
 `loadLocallyFound()`, `updateLocallyFound(change)`, `loadIgnored()`,
 `updateIgnored(change)`, `loadWalk()`, `saveWalk(state | undefined)`,
+`updateWalk(change)` (→ the walk stored then),
 `loadPreferences()` (over `DEFAULT_PREFERENCES`), `savePreferences(p)`,
 `loadImportInfo()`, `saveImportInfo(info)`, `loadWalkingDistances()` (only
 string keys with non-negative or infinite metres), `addWalkingDistances(entries)`
@@ -528,17 +530,28 @@ changes nothing.
 
 **Two open instances** (the installed app and a browser tab) share this
 storage, each with its own copy in memory. So `caches`, `locally-found`,
-`ignored` and `walking-distances` are never written from that copy: an import
-is merged into the stored caches (`mergeIntoStoredCaches`), a mark is applied
-to the stored codes (`updateLocallyFound`, `updateIgnored`, each given the
-change, such as "add this code"), and new routed distances are added to the
+`ignored`, `walking-distances` and a `walk` under way are never written from
+that copy: an import is merged into the stored caches
+(`mergeIntoStoredCaches`), a mark is applied to the stored codes
+(`updateLocallyFound`, `updateIgnored`, each given the change, such as "add
+this code"), an outcome, its undo and turning around to the stored walk
+(`updateWalk`), and new routed distances are added to the
 stored ones (`addWalkingDistances`), each read, changed and written in one IndexedDB
-transaction (idb-keyval's `update`). An import then also shows the other
-instance's imports; the other instance's marks show once the app is
-reopened. If the merge is refused, the import is merged into the copy in
-memory and the app shows the save notice. The other
-keys hold one value the user set as a whole (`settings`, `preferences`, the
-`walk`, `last-import`) and are written whole: the later write wins.
+transaction (idb-keyval's `update`). If the merge is refused, the import is merged into the copy in
+memory and the app shows the save notice. Undo takes back the outcome the
+instance itself shows, not the stored last one. A stored walk begun at
+another moment (`startedAt`), or none, is left as it is, so an instance never
+brings back a walk the other one ended; it then shows what is stored. The
+other keys hold one value the user set as a whole (`settings`, `preferences`,
+`last-import`) and are written whole, as is a walk when it starts or ends:
+the later write wins.
+
+An instance reads the walk and the marks again when it becomes visible
+(`visibilitychange`, `useStorageRefresh.ts`) and shows what the other one
+changed; it reads everything again when `last-import` differs, as after an
+import or Clear all data there. One that could not read its data at the start,
+or had a write refused, shows more than storage holds: it does not read again
+until it is reloaded, and stores its walk whole with the next outcome.
 
 ## Service worker
 

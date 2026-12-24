@@ -88,14 +88,14 @@ export function recordOutcome(
   };
 }
 
-/** Takes back the most recent outcome; the cache becomes open again where it stands. */
-export function undoLast(state: WalkState): WalkState {
-  const code = state.history.at(-1);
-  if (code === undefined) return state;
+/** Takes back the outcome of `code`; the cache becomes open again where it stands. */
+export function withoutOutcome(state: WalkState, code: string): WalkState {
+  if (!hasOutcome(state, code)) return state;
   const outcomes = Object.fromEntries(
     Object.entries(state.outcomes).filter(([each]) => each !== code),
   );
-  return { ...state, outcomes, history: state.history.slice(0, -1) };
+  const history = state.history.filter((each) => each !== code);
+  return { ...state, outcomes, history };
 }
 
 /** Without the open caches `present` lacks, as after a re-import dropped them; recorded ones stay, and one that comes back is walked again. */
