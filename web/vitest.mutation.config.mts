@@ -26,6 +26,8 @@ export default mergeConfig(baseConfig, {
   test: {
     // Wall-clock bounds measure the uninstrumented code; under Stryker they fail its first run and kill no mutant.
     exclude: [...configDefaults.exclude, 'src/**/*.performance.test.ts'],
+    // The default 5 s is for uninstrumented code too: on a slow runner a property test overran it, and no mutant was tried.
+    testTimeout: 15_000,
     // Vitest auto-adds its `github-actions` reporter under GITHUB_ACTIONS; a killed mutant is an expected failure, not an annotation.
     reporters: ['dot'],
   },

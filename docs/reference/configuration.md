@@ -117,7 +117,8 @@ never lowered to make a change fit. `autoUpdate` is off in Vitest.
 Stryker runs the unit suite through `web/vitest.mutation.config.mts`, which
 leaves out `*.performance.test.ts`: their wall-clock bounds hold for the plain
 code, not under Stryker's instrumentation, and a timing assertion kills no
-mutant. They run in `npm test` as usual. `vitest.related` is off: no test
+mutant. They run in `npm test` as usual. For the same reason a test may take
+15 s there (`testTimeout`), not Vitest's default 5 s. `vitest.related` is off: no test
 imports `public/sw.js` (its tests read it as text, which in Stryker's sandbox
 is the instrumented copy), so Vitest's related-file lookup would run none of
 them.
