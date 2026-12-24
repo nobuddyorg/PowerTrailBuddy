@@ -12,6 +12,8 @@ export type ImportFileError = 'unsupported' | 'unreadable' | 'too-large';
 export interface ImportedFile {
   name: string;
   cacheCount: number;
+  /** Caches left out for unusable coordinates or ratings; absent when none was. */
+  skippedCount?: number;
   error?: ImportFileError;
 }
 
@@ -109,12 +111,14 @@ interface GpxContent {
   caches: DatedCache[];
   parkingAreas: ParkingArea[];
   sources: string[];
+  unreadableCaches: number;
 }
 
 function contentOf(text: string, fileName: string): GpxContent {
   const source = sourceName(fileName);
   try {
-    const { caches, parkingAreas, writtenAt } = parseGpx(text);
+    const { caches, parkingAreas, writtenAt, unreadableCaches } =
+      parseGpx(text);
     return {
       caches: caches.map((cache) => ({
         cache: { ...cache, sources: [source] },
@@ -122,6 +126,7 @@ function contentOf(text: string, fileName: string): GpxContent {
       })),
       parkingAreas,
       sources: [source],
+      unreadableCaches,
     };
   } catch (error) {
     if (!(error instanceof GpxParseError)) throw error;
@@ -202,15 +207,18 @@ async function contentOfArchive(bytes: Uint8Array): Promise<GpxContent> {
     0,
   );
   if (declared > MAX_IMPORT_BYTES) throw new ImportFailure('too-large');
-  const content: GpxContent = { caches: [], parkingAreas: [], sources: [] };
+  const content: GpxContent = {
+    caches: [],
+    parkingAreas: [],
+    sources: [],
+    unreadableCaches: 0,
+  };
   for (const entry of gpxEntries) {
-    const { caches, parkingAreas, sources } = contentOf(
-      await textOf(entry),
-      entry.name,
-    );
-    content.caches.push(...caches);
-    content.parkingAreas.push(...parkingAreas);
-    content.sources.push(...sources);
+    const read = contentOf(await textOf(entry), entry.name);
+    content.caches.push(...read.caches);
+    content.parkingAreas.push(...read.parkingAreas);
+    content.sources.push(...read.sources);
+    content.unreadableCaches += read.unreadableCaches;
   }
   return content;
 }
@@ -239,6 +247,7 @@ function refused(file: File, error: ImportFileError): ImportedContent {
     caches: [],
     parkingAreas: [],
     sources: [],
+    unreadableCaches: 0,
     report: { name: file.name, cacheCount: 0, error },
   };
 }
@@ -246,7 +255,12 @@ function refused(file: File, error: ImportFileError): ImportedContent {
 async function importFile(file: File): Promise<ImportedContent> {
   try {
     const content = await contentOfFile(file);
-    const report = { name: file.name, cacheCount: content.caches.length };
+    const skippedCount = content.unreadableCaches;
+    const report = {
+      name: file.name,
+      cacheCount: content.caches.length,
+      ...(skippedCount > 0 && { skippedCount }),
+    };
     return { ...content, report };
   } catch (error) {
     if (!(error instanceof ImportFailure)) throw error;

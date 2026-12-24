@@ -50,6 +50,8 @@
     "fileFailed": "{name}: {reason}",
     "removed": "Removed {count} caches the queries no longer list.",
     "removed_one": "Removed {count} cache the query no longer lists.",
+    "skipped": "{count} caches were left out: no usable coordinates or rating.",
+    "skipped_one": "{count} cache was left out: no usable coordinates or rating.",
     "error": {
       "unsupported": "not a geocache .zip or .gpx file",
       "unreadable": "the file is damaged and could not be read",

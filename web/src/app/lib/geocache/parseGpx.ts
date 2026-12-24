@@ -9,6 +9,8 @@ export interface ParsedGpx {
   caches: Geocache[];
   /** Waypoints that carry no cache: additional waypoints, or ones with unusable coordinates or ratings. */
   skippedWaypoints: number;
+  /** Of those, the ones that are caches: a cache element, but no usable code, coordinates or ratings. */
+  unreadableCaches: number;
   /** The additional waypoints of type Parking Area, for matching against caches of other files. */
   parkingAreas: ParkingArea[];
   /** When the exporter wrote the document, in milliseconds; NaN when it does not say. */
@@ -208,17 +210,20 @@ export function parseGpx(xml: string): ParsedGpx {
   const caches: Geocache[] = [];
   const parkingAreas: ParkingArea[] = [];
   let skippedWaypoints = 0;
+  let unreadableCaches = 0;
   for (const waypoint of childrenNamed(root, 'wpt')) {
     const cacheElement = cacheElementOf(waypoint);
     const cache = cacheElement && cacheOf(waypoint, cacheElement);
     if (cache) caches.push(cache);
     else skippedWaypoints += 1;
+    if (cacheElement && !cache) unreadableCaches += 1;
     const parkingArea = cacheElement ? undefined : parkingAreaOf(waypoint);
     if (parkingArea) parkingAreas.push(parkingArea);
   }
   return {
     caches: withParking(caches, parkingAreas),
     skippedWaypoints,
+    unreadableCaches,
     parkingAreas,
     writtenAt: writtenAtOf(root),
   };

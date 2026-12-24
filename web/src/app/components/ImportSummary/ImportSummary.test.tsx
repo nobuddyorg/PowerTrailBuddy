@@ -101,7 +101,39 @@ describe('ImportSummary', () => {
     );
   });
 
-  it('says nothing of removed caches when none went', () => {
+  it('says how many caches it left out, over all files, and stays until dismissed', () => {
+    const onDismiss = vi.fn();
+    const summaryOf = (skippedCounts: number[]) => (
+      <ImportSummary
+        summary={{
+          cacheCount: 40,
+          files: skippedCounts.map((skippedCount, index) => ({
+            name: `${index}.gpx`,
+            cacheCount: 20,
+            skippedCount,
+          })),
+          removedCount: 0,
+        }}
+        onDismiss={onDismiss}
+      />
+    );
+    const { rerender } = renderWithI18n(summaryOf([2, 3]));
+    expect(screen.getByTestId('import-skipped')).toHaveTextContent(
+      '5 caches were left out: no usable coordinates or rating.',
+    );
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(SUMMARY_MS * 2);
+    });
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    rerender(summaryOf([1]));
+    expect(screen.getByTestId('import-skipped')).toHaveTextContent(
+      '1 cache was left out: no usable coordinates or rating.',
+    );
+  });
+
+  it('says nothing of removed or left-out caches when there are none', () => {
     renderWithI18n(
       <ImportSummary
         summary={{
@@ -113,5 +145,6 @@ describe('ImportSummary', () => {
       />,
     );
     expect(screen.queryByTestId('import-removed')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('import-skipped')).not.toBeInTheDocument();
   });
 });

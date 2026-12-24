@@ -61,6 +61,10 @@ and why it refused a file:
   any file over 100 MB, or a file that would take one import past 20,000
   caches (about twenty full Pocket Queries); import the rest separately.
 
+A cache whose coordinates or rating the app cannot use is left out, and the
+summary says how many were. Some apps export a cache they never fully loaded
+with a difficulty of 0: load it there and export again.
+
 Importing again adds to what is already there: a cache imported twice is
 kept once, the newer file's details winning. A newer run of the same Pocket
 Query replaces that query's caches: one it no longer lists, because it was

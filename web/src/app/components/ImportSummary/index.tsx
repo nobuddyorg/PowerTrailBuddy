@@ -25,14 +25,18 @@ interface ImportSummaryProps {
   onDismiss: () => void;
 }
 
-/** How long a summary without a refused file stays before it goes by itself. */
+/** How long a summary without a refused file or a cache left out stays before it goes by itself. */
 export const SUMMARY_MS = 6000;
 
-/** What the last import read, and why a file was refused; a clean import's summary goes by itself. */
+/** What the last import read, what it left out, and why a file was refused; a clean import's summary goes by itself. */
 export function ImportSummary({ summary, onDismiss }: ImportSummaryProps) {
   const { t, tCount } = useI18n();
   const failed = summary.files.filter((file) => file.error !== undefined);
-  const clean = failed.length === 0;
+  const skippedCount = summary.files.reduce(
+    (total, file) => total + (file.skippedCount ?? 0),
+    0,
+  );
+  const clean = failed.length === 0 && skippedCount === 0;
   const onDismissRef = useRef(onDismiss);
   useEffect(() => {
     onDismissRef.current = onDismiss;
@@ -61,7 +65,12 @@ export function ImportSummary({ summary, onDismiss }: ImportSummaryProps) {
             {tCount('import.removed', { count: summary.removedCount })}
           </p>
         )}
-        {!clean && (
+        {skippedCount > 0 && (
+          <p data-testid="import-skipped">
+            {tCount('import.skipped', { count: skippedCount })}
+          </p>
+        )}
+        {failed.length > 0 && (
           <ul className="mt-1 space-y-0.5">
             {failed.map((file, index) => (
               <li

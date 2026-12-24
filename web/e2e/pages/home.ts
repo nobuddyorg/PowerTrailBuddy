@@ -17,6 +17,7 @@ interface Home {
     homeLink: Locator;
     importSummary: Locator;
     removedCaches: Locator;
+    skippedCaches: Locator;
     refusedFiles: Locator;
     offline: Locator;
     title: Locator;
@@ -41,6 +42,7 @@ export function initHome(page: Page): Home {
     homeLink: root.getByTestId('home-link'),
     importSummary: root.getByTestId('import-summary'),
     removedCaches: root.getByTestId('import-removed'),
+    skippedCaches: root.getByTestId('import-skipped'),
     refusedFiles: root.getByTestId('import-file'),
     offline: root.getByTestId('offline'),
     title: root.getByTestId('home-title'),

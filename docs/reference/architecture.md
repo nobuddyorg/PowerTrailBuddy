@@ -102,7 +102,8 @@ export interface Geocache extends Coordinates {
 ### `lib/geocache/parseGpx.ts`
 
 `parseGpx(xml: string): ParsedGpx`, `ParsedGpx = { caches: Geocache[];
-skippedWaypoints: number; parkingAreas: ParkingArea[]; writtenAt: number }`. Throws
+skippedWaypoints: number; unreadableCaches: number; parkingAreas:
+ParkingArea[]; writtenAt: number }`. Throws
 `GpxParseError` (`code: 'not-xml' | 'not-gpx'`) for unusable input: any XML
 parser error is `not-xml`, a root other than `gpx` is `not-gpx`. Whitespace
 before the XML declaration is tolerated, and so are characters XML 1.0
@@ -120,7 +121,8 @@ one in one log's free text no longer makes the whole query `not-xml`.
 - Coordinates and ratings must be plain decimals (no exponent, hex or comma):
   coordinates within ±90/±180, ratings 1–5 in half steps. A waypoint failing
   that, with no code, or without a cache element (an additional waypoint) is
-  skipped and counted.
+  skipped and counted in `skippedWaypoints`; `unreadableCaches` counts those
+  of them that have a cache element, so are caches the user would miss.
 - An additional waypoint whose `<sym>` or `<type>` is `Parking Area` (or
   `Waypoint|Parking Area`) is returned in `parkingAreas`, with the code of the
   cache it belongs to as `parent` when a `gsak:Parent` (GSAK, c:geo,
@@ -161,8 +163,11 @@ one in one log's free text no longer makes the whole query `not-xml`.
 `importFiles(files: readonly File[], { maxCaches = MAX_IMPORT_CACHES } = {}): Promise<ImportResult>`,
 `ImportResult = { caches: Geocache[]; files: ImportedFile[]; sources:
 string[] }`,
-`ImportedFile = { name: string; cacheCount: number; error?: 'unsupported' |
-'unreadable' | 'too-large' }`.
+`ImportedFile = { name: string; cacheCount: number; skippedCount?: number;
+error?: 'unsupported' | 'unreadable' | 'too-large' }`. `skippedCount` is the
+file's `unreadableCaches`, summed over a zip's entries, and absent when it is
+0 or the file was refused; the import summary adds it up over the files and
+then stays until dismissed.
 
 Files are read one after another. Only names ending in `.zip`, `.gpx`, `.xml`
 or `.txt` (case-insensitively; phones save a GPX as `.gpx.xml` or

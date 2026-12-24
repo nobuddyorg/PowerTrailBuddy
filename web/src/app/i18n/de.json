@@ -50,6 +50,8 @@
     "fileFailed": "{name}: {reason}",
     "removed": "{count} Caches entfernt, die die Queries nicht mehr enthalten.",
     "removed_one": "{count} Cache entfernt, den die Query nicht mehr enthält.",
+    "skipped": "{count} Caches ausgelassen: ohne brauchbare Koordinaten oder Wertung.",
+    "skipped_one": "{count} Cache ausgelassen: ohne brauchbare Koordinaten oder Wertung.",
     "error": {
       "unsupported": "keine Geocache-.zip- oder -.gpx-Datei",
       "unreadable": "die Datei ist beschädigt und ließ sich nicht lesen",

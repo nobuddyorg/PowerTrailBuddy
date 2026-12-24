@@ -149,6 +149,7 @@ function parsedOf(caches: readonly Geocache[]): ParsedGpx {
   return {
     caches: [...caches],
     skippedWaypoints: parkingAreas.length,
+    unreadableCaches: 0,
     parkingAreas,
     writtenAt: Number.NaN,
   };
@@ -179,6 +180,9 @@ describe('parseGpx properties', () => {
         expectValid(parsed);
         expect(parsed.caches.length + parsed.skippedWaypoints).toBe(
           specs.length,
+        );
+        expect(parsed.caches.length + parsed.unreadableCaches).toBe(
+          specs.filter((spec) => spec.cache).length,
         );
       }),
     );

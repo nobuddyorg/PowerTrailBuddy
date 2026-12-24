@@ -314,6 +314,7 @@ describe('parseGpx: parking areas', () => {
     expect(parseGpx(buildGpx([waypoint]))).toEqual({
       caches: [],
       skippedWaypoints: 1,
+      unreadableCaches: 1,
       parkingAreas: [],
       writtenAt: Number.NaN,
     });

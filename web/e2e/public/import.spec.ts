@@ -3,6 +3,7 @@ import { expect, test } from '../fixture';
 import {
   ALL_CACHES,
   gpxFile,
+  LONG_TRAIL,
   notAPocketQuery,
   pocketQueryZip,
   queryRun,
@@ -55,6 +56,28 @@ test.describe('importing a Pocket Query', () => {
       'shopping-list.txt: not a geocache .zip or .gpx file',
     ]);
     await expect(app.trails.locators.count).toHaveText('2 trails');
+  });
+
+  test('says how many caches of a file it could not use', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    const unrated = QUICK_TRAIL.slice(0, 2).map((cache) => ({
+      ...cache,
+      difficulty: 0,
+    }));
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([
+      gpxFile('9876543.gpx', [...unrated, ...LONG_TRAIL]),
+    ]);
+
+    await expect(app.home.locators.importSummary).toContainText(
+      `Imported ${LONG_TRAIL.length} caches from 1 file.`,
+    );
+    await expect(app.home.locators.skippedCaches).toHaveText(
+      '2 caches were left out: no usable coordinates or rating.',
+    );
   });
 
   test('reads a query a phone saved under another extension, and knows it again', async ({
