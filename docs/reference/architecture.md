@@ -194,7 +194,8 @@ first 1 KB) a GPX. A file with neither is read as its name says when that is
 - Each GPX document read, a file or a zip entry, is a query named
   `sourceName(fileName)`: the base name without folder, extension (`.gpx`,
   `.gpx.xml`, `.gpx.txt`, `.xml`, `.txt`) or the number in brackets a browser
-  adds to a repeated download, trimmed and lower-cased (`26071826 (1).gpx` → `26071826`). A Pocket Query's zip holds
+  adds to a repeated download, trimmed and lower-cased (`26071826 (1).gpx` and
+  `26071826.gpx (1).xml` → `26071826`). A Pocket Query's zip holds
   `<id>.gpx`, so the entry's name, not the zip's, names it. Its caches carry
   that name in `sources`; `ImportResult.sources` lists every document that
   parsed, sorted and once each, a `-wpts.gpx` or one without caches included.

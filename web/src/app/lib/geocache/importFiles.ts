@@ -57,13 +57,16 @@ interface EntryStream {
   resume(): EntryStream;
 }
 
+/** With the number a browser puts before the last extension of a repeated `x.gpx.xml`: `x.gpx (1).xml`. */
+const GPX_NAME_ENDING = /(?:\.gpx(?: ?\(\d+\))?)?\.(?:xml|txt)$|\.gpx$/i;
+
 /** A query's name as its GPX file gives it, the same across a zip's renaming and a browser's ` (1)` for a repeated download. */
 export function sourceName(fileName: string): string {
   const baseName = fileName.slice(
     Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\')) + 1,
   );
   return baseName
-    .replace(/(?:\.gpx)?\.(?:xml|txt)$|\.gpx$/i, '')
+    .replace(GPX_NAME_ENDING, '')
     .replace(/\(\d+\)$/, '')
     .trim()
     .toLowerCase();
