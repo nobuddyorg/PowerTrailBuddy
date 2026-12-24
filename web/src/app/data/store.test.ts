@@ -25,6 +25,7 @@ import {
   loadSettings,
   loadWalk,
   loadWalkingDistances,
+  markQueryRemoved,
   mergeIntoStoredCaches,
   saveImportInfo,
   savePreferences,
@@ -463,6 +464,21 @@ describe('the last import', () => {
     expect(await loadImportInfo()).toEqual({ ...INFO, cacheCount: 0 });
   });
 
+  it('keeps when a query was removed since, until the next import', async () => {
+    const removedAt = '2026-05-02T08:00:00Z';
+    await saveImportInfo(INFO);
+    await markQueryRemoved(removedAt);
+    expect(await loadImportInfo()).toEqual({ ...INFO, removedAt });
+
+    storeValue('last-import', { ...INFO, removedAt: 5 });
+    expect(await loadImportInfo()).toStrictEqual(INFO);
+  });
+
+  it('makes no record of a removal alone, as after another window cleared everything', async () => {
+    await markQueryRemoved('2026-05-02T08:00:00Z');
+    expect(storedValue('last-import')).toBeUndefined();
+  });
+
   it.each([
     ['no object', 'pq.zip'],
     ['no time', { ...INFO, at: 5 }],
@@ -487,6 +503,7 @@ describe('when storage refuses a write', () => {
       'saveImportInfo',
       () => saveImportInfo({ at: 'x', cacheCount: 0, fileNames: [] }),
     ],
+    ['markQueryRemoved', () => markQueryRemoved('x')],
     ['clearAllData', () => clearAllData()],
     ['dropRetiredData', () => dropRetiredData()],
   ])('%s fails rather than pretending it saved', async (_name, write) => {

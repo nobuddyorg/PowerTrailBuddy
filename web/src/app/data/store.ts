@@ -64,6 +64,8 @@ export interface ImportInfo {
   at: string;
   cacheCount: number;
   fileNames: string[];
+  /** ISO date-time of the latest removal of a query since. */
+  removedAt?: string;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -249,11 +251,22 @@ export async function loadImportInfo(): Promise<ImportInfo | undefined> {
       ? (stored.cacheCount as number)
       : 0,
     fileNames: stored.fileNames,
+    ...(isString(stored.removedAt) && { removedAt: stored.removedAt }),
   };
 }
 
 export function saveImportInfo(info: ImportInfo): Promise<void> {
   return set(KEYS.lastImport, info, store);
+}
+
+/** Tells another open window, on the record stored now, that caches went; none is made where another window cleared everything. */
+export function markQueryRemoved(removedAt: string): Promise<void> {
+  return update(
+    KEYS.lastImport,
+    (stored: unknown) =>
+      isRecord(stored) ? { ...stored, removedAt } : undefined,
+    store,
+  );
 }
 
 const isWalkingMeters = (value: unknown): value is number =>

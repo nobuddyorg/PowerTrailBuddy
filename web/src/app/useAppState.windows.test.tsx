@@ -46,6 +46,18 @@ async function openTwoOnAWalk() {
   return { first, second: await openWindow() };
 }
 
+/** Two windows on the same two queries, 'old' with six caches and 'kept' with two. */
+async function openWithTwoQueries() {
+  const first = await openWindow();
+  await act(() =>
+    first.current.importFiles([
+      pqFile(CACHES, 'old.gpx'),
+      pqFile(makeCaches(2, 'GCKEPT'), 'kept.gpx'),
+    ]),
+  );
+  return { first, second: await openWindow() };
+}
+
 const storedWalk = () => storedValue('walk') as WalkState | undefined;
 
 beforeEach(() => {
@@ -268,6 +280,20 @@ describe('a window that is looked at again', () => {
     expect(second.current.walk).toBeUndefined();
   });
 
+  it('shows a query removed in the other window as gone', async () => {
+    const { first, second } = await openWithTwoQueries();
+    const { at } = second.current.importInfo!;
+
+    await act(() => first.current.removeQuery('old'));
+    await show();
+
+    expect(second.current.caches).toHaveLength(2);
+    expect(second.current.importInfo?.at).toBe(at);
+    const { caches } = second.current;
+    await show();
+    expect(second.current.caches).toBe(caches);
+  });
+
   it('keeps an outcome recorded while it reads', async () => {
     const { first, second } = await openTwoOnAWalk();
     await act(async () => first.current.recordOutcome('GCAPP1', 'found'));
@@ -401,6 +427,30 @@ describe('two open windows', () => {
     expect(first.current.lastImport?.cacheCount).toBe(2);
     const reloaded = await openWindow();
     expect(codesOf(reloaded.current.caches)).toEqual(all);
+  });
+
+  it('keeps the record of an import made elsewhere when a query is removed here', async () => {
+    const { first, second } = await openWithTwoQueries();
+    await act(() => first.current.importFiles([pqFile(MORE, 'more.gpx')]));
+
+    await act(() => second.current.removeQuery('old'));
+
+    expect(storedValue('last-import')).toMatchObject({
+      ...first.current.importInfo,
+    });
+    expect(codesOf(second.current.caches)).toContain('GCMORE1');
+  });
+
+  it('leaves nothing in a store cleared elsewhere when a query is removed here', async () => {
+    const { first, second } = await openWithTwoQueries();
+    await act(() => first.current.clearData());
+
+    await act(() => second.current.removeQuery('old'));
+
+    expect(storedValue('caches')).toEqual([]);
+    expect(storedValue('last-import')).toBeUndefined();
+    await show();
+    expect(second.current.importInfo).toBeUndefined();
   });
 
   it('keeps the found and ignored marks of both', async () => {

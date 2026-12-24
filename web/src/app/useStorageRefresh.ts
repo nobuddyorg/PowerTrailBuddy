@@ -13,13 +13,17 @@ import { changedProgress } from './lib/ui-logic/changedProgress';
 
 type LoadAll = () => Promise<StoredData>;
 
-/** The caches are read only after an import or Clear all data elsewhere: thousands of them are too much for every glance at the phone. */
+/** The caches are read only after an import, a query's removal or Clear all data elsewhere: thousands of them are too much for every glance at the phone. */
 async function loadChanges(
   shown: StoredData,
   loadAll: LoadAll,
 ): Promise<Partial<StoredData>> {
   const importInfo = await loadImportInfo();
-  if (importInfo?.at !== shown.importInfo?.at) return loadAll();
+  if (
+    importInfo?.at !== shown.importInfo?.at ||
+    importInfo?.removedAt !== shown.importInfo?.removedAt
+  )
+    return loadAll();
   const [walk, locallyFound, ignored] = await Promise.all([
     loadWalk(),
     loadLocallyFound(),

@@ -14,6 +14,7 @@ import {
   loadPreferences,
   loadSettings,
   loadWalk,
+  markQueryRemoved,
   mergeIntoStoredCaches,
   saveImportInfo,
   savePreferences,
@@ -270,12 +271,18 @@ export function useAppState() {
           caches: [],
           sources: [source],
         });
-        update({ caches });
+        const { importInfo } = dataRef.current;
+        const removedAt = new Date().toISOString();
+        update({
+          caches,
+          importInfo: importInfo && { ...importInfo, removedAt },
+        });
+        persist(markQueryRemoved(removedAt));
       } catch {
         setError('save-failed');
       }
     },
-    [update],
+    [persist, update],
   );
 
   const clearData = useCallback(async () => {

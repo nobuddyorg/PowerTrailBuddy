@@ -635,7 +635,8 @@ ones defaulted, numbers clamped and rounded), `saveSettings(settings)`,
 `updateIgnored(change)`, `loadWalk()`, `saveWalk(state | undefined)`,
 `updateWalk(change)` (→ the walk stored then),
 `loadPreferences()` (over `DEFAULT_PREFERENCES`), `savePreferences(p)`,
-`loadImportInfo()`, `saveImportInfo(info)`, `loadWalkingDistances()` (only
+`loadImportInfo()`, `saveImportInfo(info)`, `markQueryRemoved(removedAt)`
+(on the stored record, if there is one), `loadWalkingDistances()` (only
 string keys with non-negative or infinite metres), `addWalkingDistances(entries)`,
 `clearAllData()`, `dropRetiredData()`. A stored walk,
 code list or preference in the wrong shape (an older build's included) is
@@ -698,7 +699,7 @@ Everything the app keeps, all in the user's browser, all per origin.
 | same                                                       | `ignored`                          | `string[]` of codes the user chose to ignore                                                                                                                           | `data/store.ts`                                  |
 | same                                                       | `walk`                             | `WalkState` of the walk in progress                                                                                                                                    | `data/store.ts`                                  |
 | same                                                       | `preferences`                      | `{ sort, showOtherCaches, walkingRoutes }`: the trail list's sort, whether caches outside trails are drawn, whether walking routes are on                              | `data/store.ts`                                  |
-| same                                                       | `last-import`                      | `{ at, cacheCount, fileNames }` of the latest import                                                                                                                   | `data/store.ts`                                  |
+| same                                                       | `last-import`                      | `{ at, cacheCount, fileNames }` of the latest import, and `removedAt` once a query was removed since                                                                   | `data/store.ts`                                  |
 | same                                                       | `path-walking-distances/<UUID>`    | one key per answer of the router: `Map<string, number>` of routed walking metres by cache pair, the way to the path included (`Infinity`: no path)                     | `data/store.ts`                                  |
 | Cache Storage                                              | `powertrailbuddy-shell-<build id>` | The app shell and hashed assets of one build; the current build's and the one it replaced are kept                                                                     | `public/sw.js`                                   |
 | Cache Storage                                              | `powertrailbuddy-shared-files`     | Files received by the share target until the page imports them                                                                                                         | `public/sw.js`, emptied by `data/sharedFiles.ts` |
@@ -736,8 +737,10 @@ merged into the copy in memory and the app shows the save notice. Undo takes
 back the outcome the instance itself shows, not the stored last one. A stored
 walk begun at another moment (`startedAt`), or none, is left as it is, so an
 instance never brings back a walk the other one ended; it then shows what is
-stored. The other keys hold one value the user set as a whole (`settings`,
-`preferences`, `last-import`) and are written whole, as is a walk when it
+stored. A query's removal is merged into the stored caches like an import, and noted on
+the stored `last-import`, if there is one, not on this instance's copy
+(`markQueryRemoved`). The other keys hold one value the user set as a whole
+(`settings`, `preferences`, `last-import`) and are written whole, as is a walk when it
 starts or ends: the later write wins.
 Each routing answer is stored under a key of its own (`addWalkingDistances`),
 so both instances' answers stay, and storing one never rewrites the others,
@@ -748,7 +751,7 @@ where they were, are dropped; one that comes back is asked for again.
 An instance reads the walk and the marks again when it becomes visible
 (`visibilitychange`, `useStorageRefresh.ts`) and shows what the other one
 changed; it reads everything again when `last-import` differs, as after an
-import or Clear all data there. One that could not read its data at the start,
+import, a query's removal (`removedAt`) or Clear all data there. One that could not read its data at the start,
 or had a write refused, may show more than storage holds, so it does not read
 again until it is reloaded. If the refused write was the walk's, only this
 instance has all of it: the next outcome stores its copy whole, even over what
