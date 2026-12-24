@@ -2,11 +2,13 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { CacheType, Geocache } from '../geocache/types';
-import { findTrails, orderedGroups } from './findTrails';
+import { findTrails, linkedGroups } from './findTrails';
 import { distanceMeters } from './geo';
+import { orderPath } from './orderPath';
 import { makeCache, pointsNear } from './trails.test-support';
 import type { TrailSettings } from './types';
 import {
+  legMetersFor,
   NO_WALKING_DISTANCES,
   pairKey,
   type LegMeters,
@@ -241,20 +243,18 @@ describe('findTrails, for random caches and settings', () => {
               ]),
           ),
         );
-        const routed = orderedGroups(caches, {
+        const routed = linkedGroups(caches, {
           settings,
           locallyFound,
           walkingDistances: asEstimated,
         });
-        const estimated = orderedGroups(caches, { settings, locallyFound });
-        const codeSets = (groups: readonly Geocache[][]) =>
-          groups.map((group) => codesOf(group).sort());
-        expect(codeSets(routed.groups)).toEqual(codeSets(estimated.groups));
-        routed.groups.forEach((group, index) =>
-          expect(lengthOf(group, routed.legMeters)).toBeLessThanOrEqual(
-            lengthOf(estimated.groups[index], routed.legMeters) + 1e-6,
-          ),
-        );
+        const estimated = linkedGroups(caches, { settings, locallyFound });
+        expect(routed.map(codesOf)).toEqual(estimated.map(codesOf));
+        const legMeters = legMetersFor(asEstimated, settings.detourFactor);
+        for (const group of routed)
+          expect(
+            lengthOf(orderPath(group, { legMeters }), legMeters),
+          ).toBeLessThanOrEqual(lengthOf(orderPath(group), legMeters) + 1e-6);
       }),
     );
   });

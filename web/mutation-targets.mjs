@@ -24,6 +24,7 @@ export const MUTATE_TARGETS = [
   'src/app/lib/trails/pickups.ts',
   'src/app/lib/trails/walkingDistances.ts',
   'src/app/lib/routing/planRouting.ts',
+  'src/app/lib/routing/coverPairs.ts',
   'src/app/lib/routing/osrmTable.ts',
   'src/app/lib/routing/requestPolicy.ts',
   'src/app/lib/walk/walk.ts',

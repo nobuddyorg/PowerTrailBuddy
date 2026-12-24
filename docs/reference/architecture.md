@@ -30,7 +30,7 @@ All paths relative to `web/src/app/`.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
 | `lib/geocache/`   | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx), the merge                                                                                                                                                                                                                                                                | `jszip`, other `lib/`         |
 | `lib/trails/`     | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour` and `improveTour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`)                                                                     | other `lib/`                  |
-| `lib/routing/`    | Which caches still need walking distances (`planRouting.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`)                                                                                                                                                                                                                                                                              | other `lib/`                  |
+| `lib/routing/`    | Which caches still need walking distances (`planRouting.ts`), packed into few requests (`coverPairs.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`)                                                                                                                                                                                                                                  | other `lib/`                  |
 | `lib/walk/`       | Walk state: start, orient, reverse, record, undo, next cache, progress, pace, leaving out caches a re-import dropped                                                                                                                                                                                                                                                                                                                                                                 | other `lib/`                  |
 | `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                            | other `lib/`                  |
 | `lib/format/`     | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input                                                                                                                                                                                                                                                                                                                                                                          | other `lib/`                  |
@@ -246,8 +246,8 @@ user chose in the trail list (`maxWalkMinutes(budget)` in
 left out, there is no time limit. A leg's walking metres (`legMetersFor`) are the routed distance
 where `walkingDistances` has one, else the straight line times
 `detourFactor`; without routed distances the result is exactly the
-straight-line one, ordering included. `orderedGroups(caches, input)` exposes stages 1–3 for the
-routing planner.
+straight-line one, ordering included. `linkedGroups(caches, input)` exposes
+stages 1 and 2, the groups of at least `minCaches`, for the routing planner.
 
 1. **Filter** (`filterCaches.ts`): type in `settings.cacheTypes`, difficulty
    and terrain at most their maxima, `available && !archived && !found`, and
@@ -333,7 +333,8 @@ speed or gap.
 
 `WalkingDistances = ReadonlyMap<string, number>`: routed walking metres by
 `pairKey(a, b)` (both caches as `code@lat,lon` to six decimals, sorted, so the
-same either way round and new for a moved cache), `Infinity` where no path
+same either way round and new for a moved cache; each cache's part is kept by
+object, so a `Geocache` is never changed in place), `Infinity` where no path
 joins them. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
 { maxGapMeters, detourFactor })`, `BARRIER_FACTOR` = 2,
 `NO_WALKING_DISTANCES`.
@@ -341,20 +342,18 @@ joins them. `legMetersFor(distances, detourFactor)`, `isWalkableGap(legMeters,
 ### `lib/routing/`
 
 - `routingBatches(caches, input)` (`planRouting.ts`): the requests still
-  needed, each up to `BATCH_SIZE` (50) caches. First, windows along each
-  group of at least `minCaches` in straight-line walking order (it stays
-  put as answers arrive; the routed order would not), overlapping by
-  `BATCH_OVERLAP` (10), that hold an unrouted pair close enough to link
-  (straight line under `maxGapMeters`, found with the spatial grid), so a
-  cache marked found or added asks again for no pair only a window ever
-  held. Once there are none, every unrouted link of those groups (a pair
-  closer than `maxGapMeters`, found through the spatial grid), so a barrier
-  between caches far apart in walking order splits the group too. Once
-  those are routed, every leg of every trail, the way back first, that is
-  still unrouted: without `loopsOnly` only ways back are left by then; a
-  round trip can also join caches no window held together. Links and legs
-  are pairs, packed in order by `packPairs` into batches of at most
-  `BATCH_SIZE` distinct caches. Empty once everything is known.
+  needed, each up to `BATCH_SIZE` (50) caches, the best trails first (the
+  order of `findTrails`), then the group members on no trail. First, every
+  unrouted link of the groups of at least `minCaches` (a pair closer than
+  `maxGapMeters`, found through the spatial grid), so any barrier splits its
+  group. Once those are routed, every leg of every trail, the way back first,
+  that is still unrouted. Empty once everything is known.
+- `coverPairs(pairs)` (`coverPairs.ts`): batches of 2 to `BATCH_SIZE`
+  distinct caches that together hold every pair. Each is grown greedily from
+  the first pair left, always by the cache with the most open pairs into the
+  batch, then from the next pair left, so unrelated groups share a request.
+  `filledUp(batch, caches)` gives a batch's free places to the nearest of the
+  other caches, only ever members of the same groups.
 - `requestPolicy.ts`: FOSSGIS's limits and the route status.
   `REQUEST_INTERVAL_MS` (1000), `MAX_REQUESTS` (60) a page load,
   `belowRequestCap(requestCount)`, `nextRequestDelay({ lastRequestAt, now })`

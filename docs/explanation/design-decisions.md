@@ -81,18 +81,23 @@ sends the trail caches' coordinates to a third party:
   link beside the trails. The limits and the request decisions live in pure
   functions (`lib/routing/requestPolicy.ts`) under mutation testing, not in
   the hook.
-- **What gets asked, in which order.** Windows of 50 consecutive caches in
-  each group's straight-line walking order first: one request answers 1,225
-  pairs, most of them the legs. The routed order would shift with every
-  answer and move the windows over pairs already known; the straight-line
-  one stays put. A window is asked for only while a pair close enough to
-  link lacks a route, so marking caches found on a walk costs no requests. A
-  link between caches far apart in that order, such as across a river two
-  parallel rows of caches run along, no window holds; leaving it on its
-  estimate would keep both banks one trail. So every remaining link of a
-  group big enough for a trail, found through the spatial grid rather than
-  all pairs, is asked next, packed so a cache two links share is sent once.
-  Trail legs come last, because the links may still split the trails.
+- **What gets asked, in which order.** Every link first: each pair of caches
+  close enough to link, in a group big enough for a trail, found through the
+  spatial grid rather than all pairs. Leaving any link on its estimate could
+  keep both banks of a river one trail. Trail legs come last, the ways back
+  among them, because the links may still split the trails. One request
+  answers 1,225 pairs, so the pairs are packed greedily: a batch starts at
+  the best trail and takes whichever cache closes the most open pairs, then
+  goes on with the next best trail, so small trails share a request, and the
+  trails at the top of the list are checked long before the cap. The best
+  trail is the one with the most caches per hour, not the sort the user
+  chose, so a new sort never changes what is asked. A batch with places left
+  takes the nearest other caches of those groups: a routed leg longer than
+  its estimate shifts the order to a neighbouring leg, and asking for each of
+  those alone makes a long tail of tiny requests. A pair once routed is never
+  asked for again, so marking a cache found needs no new links; in a group
+  long enough for several walks it can shift where they are cut, and then the
+  new legs and ways back are asked for.
 - **Off the urgent render.** Planning runs the link, order and split stages
   again, as long as finding the trails itself; it runs in a deferred render
   like `useTrails`, and a request is named by its URL, so a found mark that

@@ -6,9 +6,10 @@ import { distanceMeters } from '../trails/geo';
 import { makeCache, pointsNear } from '../trails/trails.test-support';
 import { DEFAULT_TRAIL_SETTINGS, type TrailSettings } from '../trails/types';
 import { pairKey } from '../trails/walkingDistances';
-import { BATCH_SIZE, routingBatches } from './planRouting';
+import { BATCH_SIZE } from './coverPairs';
+import { routingBatches } from './planRouting';
 
-// Dense enough for groups longer than one window, some caches across a river no path crosses.
+// Dense enough for groups longer than one request, some caches across a river no path crosses.
 const anyCaches: fc.Arbitrary<Geocache[]> = pointsNear({
   minLength: 0,
   maxLength: 140,

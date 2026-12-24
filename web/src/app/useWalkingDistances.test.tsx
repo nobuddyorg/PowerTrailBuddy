@@ -126,7 +126,8 @@ describe('useWalkingDistances', () => {
 
   it('waits a second between requests', async () => {
     vi.useFakeTimers(FAKE_CLOCK);
-    const elsewhere = makeCaches(4, 'GCFAR').map((cache) => ({
+    // Together more caches than one request holds.
+    const elsewhere = makeCaches(48, 'GCFAR').map((cache) => ({
       ...cache,
       latitude: cache.latitude + 1,
     }));
@@ -248,14 +249,12 @@ describe('useWalkingDistances', () => {
 
   it(`stops after ${MAX_REQUESTS} requests in one visit`, async () => {
     vi.useFakeTimers(FAKE_CLOCK);
-    // One group, and so one request, more than a visit may ask for.
-    const groups = Array.from({ length: MAX_REQUESTS + 1 }, (_, index) =>
-      makeCaches(3, `GCCAP${index}X`).map((cache) => ({
-        ...cache,
-        latitude: cache.latitude + index / 10,
-      })),
-    ).flat();
-    const { result } = renderRoutes(true, groups);
+    // More links than a visit may send requests, and each answer routes one of them.
+    const caches = makeCaches(MAX_REQUESTS, 'GCCAP');
+    router.fetch.mockImplementation((asked) =>
+      Promise.resolve(answerFor(asked.slice(0, 2))),
+    );
+    const { result } = renderRoutes(true, caches);
     for (let second = 0; second <= MAX_REQUESTS + 5; second++) {
       await act(() => vi.advanceTimersByTimeAsync(1000));
     }
