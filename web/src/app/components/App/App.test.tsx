@@ -12,15 +12,12 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { loadWalkingDistances } from '../../data/store';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { fileOf, gpxOf } from '../../lib/geocache/gpx.test-support';
 import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
 import { startWalk } from '../../lib/walk/walk';
-import {
-  memoryIdb,
-  storedValue,
-  storeValue,
-} from '../../memoryIdb.test-support';
+import { memoryIdb, storeValue } from '../../memoryIdb.test-support';
 import { makeCaches, makeTrail } from '../fixtures.test-support';
 import { App } from '.';
 
@@ -243,7 +240,7 @@ describe('App', () => {
     );
     expect(await screen.findByTestId('empty-state')).toBeInTheDocument();
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    expect(storedValue('path-walking-distances')).toBeUndefined();
+    expect(await loadWalkingDistances()).toEqual(new Map());
   });
 
   it('merges a further import from the data panel, and clears everything after asking', async () => {

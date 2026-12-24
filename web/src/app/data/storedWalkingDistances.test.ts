@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  memoryIdb,
+  storedKeys,
+  storedValue,
+  storeValue,
+} from '../memoryIdb.test-support';
+import {
+  addWalkingDistances,
+  dropRetiredData,
+  loadWalkingDistances,
+} from './store';
+
+vi.mock('idb-keyval', () => import('../memoryIdb.test-support'));
+
+const KEY = 'path-walking-distances';
+
+beforeEach(() => {
+  memoryIdb.reset();
+});
+
+describe('walking distances', () => {
+  it('reads none before any were added, and back what was added, unroutable pairs included', async () => {
+    expect(await loadWalkingDistances()).toEqual(new Map());
+    const distances = new Map([
+      ['a|b', 120],
+      ['a|c', Infinity],
+    ]);
+    await addWalkingDistances([...distances]);
+
+    expect(await loadWalkingDistances()).toEqual(distances);
+  });
+
+  it('keeps each answer on its own, leaving the ones before as they were', async () => {
+    await addWalkingDistances([['a|b', 120]]);
+    const [first] = await storedKeys();
+    await addWalkingDistances([['a|c', 310]]);
+    // As another open window adds one.
+    storeValue(`${KEY}/other-window`, new Map([['b|c', Infinity]]));
+
+    const names = await storedKeys();
+    expect(names).toHaveLength(3);
+    for (const name of names) expect(name).toMatch(/^path-walking-distances\//);
+    expect(storedValue(first)).toEqual(new Map([['a|b', 120]]));
+    expect(await loadWalkingDistances()).toEqual(
+      new Map([
+        ['a|b', 120],
+        ['a|c', 310],
+        ['b|c', Infinity],
+      ]),
+    );
+  });
+
+  it('keeps only readable entries, and skips an answer in an unexpected shape', async () => {
+    storeValue(
+      `${KEY}/1`,
+      new Map<unknown, unknown>([
+        ['a|b', 0],
+        ['a|c', -1],
+        ['a|d', '12'],
+        [7, 12],
+        ['a|e', Infinity],
+      ]),
+    );
+    storeValue(`${KEY}/2`, [['b|c', 1]]);
+    storeValue(`${KEY}/3`, new Map([['b|d', 5]]));
+
+    expect(await loadWalkingDistances()).toEqual(
+      new Map([
+        ['a|b', 0],
+        ['a|e', Infinity],
+        ['b|d', 5],
+      ]),
+    );
+  });
+
+  it('reads nothing but the distances of this build', async () => {
+    storeValue('caches', new Map([['a|b', 1]]));
+    storeValue('walking-distances', new Map([['a|b', 100]]));
+
+    expect(await loadWalkingDistances()).toEqual(new Map());
+  });
+});
+
+describe('dropRetiredData', () => {
+  it('removes the distances of older builds, and nothing of this one', async () => {
+    storeValue('walking-distances', new Map([['a|b', 100]]));
+    await addWalkingDistances([['a|b', 120]]);
+    const [kept] = await storedKeys();
+
+    await dropRetiredData();
+
+    expect(await storedKeys()).toEqual([kept]);
+    expect(await loadWalkingDistances()).toEqual(new Map([['a|b', 120]]));
+  });
+});

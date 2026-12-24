@@ -181,7 +181,9 @@ export function useWalkingDistances({
           .then(
             (entries) => {
               if (signal.aborted) return;
-              keep(new Map([...latest.current, ...entries]));
+              const merged = new Map(latest.current);
+              for (const [pair, meters] of entries) merged.set(pair, meters);
+              keep(merged);
               addWalkingDistances(entries).catch(() => setFailed(true));
             },
             () => {

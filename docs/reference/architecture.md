@@ -490,8 +490,8 @@ returns `parseTable`'s entries; a non-OK status or a bad answer rejects.
 `useWalkingDistances({ caches, settings, locallyFound, maxWalkMinutes, enabled })` loads the
 stored distances, then while `enabled` asks for `routingBatches(...)[0]`,
 one request at a time and at least a second apart, at most `MAX_REQUESTS`
-(60) per page load, merges each answer and adds it to the stored ones in one
-transaction (`addWalkingDistances`, so another tab's answers stay), and
+(60) per page load, merges each answer and stores it under a key of its own
+(`addWalkingDistances`), and
 returns `{ walkingDistances, check, clear }`. It plans in a deferred render,
 as `useTrails` finds trails, so no found mark or settings change waits for the
 planner; a request is keyed by its URL, so a new plan with the same first
@@ -525,13 +525,13 @@ Everything the app keeps, all in the user's browser, all per origin.
 | same                                                       | `walk`                             | `WalkState` of the walk in progress                                                                                                                                    | `data/store.ts`                                  |
 | same                                                       | `preferences`                      | `{ sort, showOtherCaches, walkingRoutes }`: the trail list's sort, whether caches outside trails are drawn, whether walking routes are on                              | `data/store.ts`                                  |
 | same                                                       | `last-import`                      | `{ at, cacheCount, fileNames }` of the latest import                                                                                                                   | `data/store.ts`                                  |
-| same                                                       | `path-walking-distances`           | `Map<string, number>` of routed walking metres by cache pair, the way to the path included (`Infinity` where no path)                                                  | `data/store.ts`                                  |
+| same                                                       | `path-walking-distances/<UUID>`    | one key per answer of the router: `Map<string, number>` of routed walking metres by cache pair, the way to the path included (`Infinity`: no path)                     | `data/store.ts`                                  |
 | Cache Storage                                              | `powertrailbuddy-shell-<build id>` | The app shell and hashed assets of one build; the current build's and the one it replaced are kept                                                                     | `public/sw.js`                                   |
 | Cache Storage                                              | `powertrailbuddy-shared-files`     | Files received by the share target until the page imports them                                                                                                         | `public/sw.js`, emptied by `data/sharedFiles.ts` |
 | Cache Storage                                              | `powertrailbuddy-tiles`            | Up to 5,000 OpenStreetMap tiles the map showed, each with the time it was kept                                                                                         | `public/sw.js`                                   |
 | `localStorage`                                             | `lang`                             | `de` or `en`                                                                                                                                                           | `i18n/I18nProvider.tsx`                          |
 
-`clearAllData()` removes the eight IndexedDB keys and what older builds left;
+`clearAllData()` empties the IndexedDB object store, what older builds left included;
 the language choice and the caches of the service worker stay. The routed distances held in memory
 are forgotten first and a routing request in flight is cancelled
 (`useWalkingDistances`' `clear`), so none is written back. `walking-distances`,
@@ -552,8 +552,9 @@ reopened. If the merge is refused, the import is merged into the copy in
 memory and the app shows the save notice. The other
 keys hold one value the user set as a whole (`settings`, `preferences`, the
 `walk`, `last-import`) and are written whole: the later write wins.
-`path-walking-distances` is added to in one transaction
-(`addWalkingDistances`), so both instances' answers stay.
+Each routing answer is stored under a key of its own (`addWalkingDistances`),
+so both instances' answers stay, and storing one never rewrites the others,
+which come to several MB after a few visits.
 
 ## Service worker
 

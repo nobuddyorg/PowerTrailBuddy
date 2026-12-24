@@ -2,6 +2,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { loadWalkingDistances } from './data/store';
 import type { Geocache } from './lib/geocache/types';
 import { DEFAULT_TRAIL_SETTINGS } from './lib/trails/types';
 import { pairKey } from './lib/trails/walkingDistances';
@@ -100,8 +101,8 @@ describe('useWalkingDistances', () => {
     expect(result.current.walkingDistances).toEqual(
       new Map(answerFor(router.fetch.mock.calls[0][0])),
     );
-    await waitFor(() =>
-      expect(storedValue('path-walking-distances')).toEqual(
+    await waitFor(async () =>
+      expect(await loadWalkingDistances()).toEqual(
         result.current.walkingDistances,
       ),
     );
@@ -308,12 +309,12 @@ describe('useWalkingDistances', () => {
     await act(async () => answer());
     expect(router.fetch.mock.calls[1][1].aborted).toBe(true);
     expect(result.current.walkingDistances.size).toBe(0);
-    expect(storedValue('path-walking-distances')).toBeUndefined();
+    expect(await loadWalkingDistances()).toEqual(new Map());
 
     rerender({ enabled: true, caches: later });
     await elapse(1500);
     expect(result.current.check).toEqual({ status: 'done' });
-    expect(storedValue('path-walking-distances')).toEqual(
+    expect(await loadWalkingDistances()).toEqual(
       new Map(answerFor(router.fetch.mock.calls[2][0])),
     );
   });

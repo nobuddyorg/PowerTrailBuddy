@@ -54,6 +54,12 @@ vi.mock('idb-keyval', () => {
     createStore: (database: string, store: string) => `${database}/${store}`,
     get: (key: string, store: unknown) =>
       Promise.resolve(structuredClone(storeOf(store).get(key))),
+    getMany: (keys: string[], store: unknown) =>
+      Promise.resolve(
+        keys.map((key) => structuredClone(storeOf(store).get(key))),
+      ),
+    keys: (store: unknown) => Promise.resolve([...storeOf(store).keys()]),
+    clear: (store: unknown) => write(() => storeOf(store).clear()),
     set: (key: string, value: unknown, store: unknown) =>
       write(() => storeOf(store).set(key, structuredClone(value))),
     del: (key: string, store: unknown) =>
@@ -355,7 +361,7 @@ describe('walk', () => {
 });
 
 describe('clearAllData', () => {
-  it('removes everything this app stored, and nothing else', async () => {
+  it('removes everything this app stored, what older builds left included', async () => {
     await mergeIntoStoredCaches(IMPORT);
     await saveSettings(DEFAULT_TRAIL_SETTINGS);
     await updateLocallyFound((codes) => codes.add('GC0A'));
@@ -374,13 +380,10 @@ describe('clearAllData', () => {
     });
     // From an older build, whose pairs name codes and coordinates too.
     storeRaw('walking-distances', new Map([['a|b', 100]]));
-    storeRaw('unrelated', 'kept');
 
     await clearAllData();
 
-    expect([...(idb.stores.get(APP_STORE)?.keys() ?? [])]).toEqual([
-      'unrelated',
-    ]);
+    expect([...(idb.stores.get(APP_STORE)?.keys() ?? [])]).toEqual([]);
     expect(await loadCaches()).toEqual([]);
     expect(await loadSettings()).toEqual(DEFAULT_TRAIL_SETTINGS);
     expect(await loadLocallyFound()).toEqual(new Set());
@@ -464,78 +467,6 @@ describe('preferences', () => {
 
     storeRaw('preferences', ['caches']);
     expect(await loadPreferences()).toEqual(DEFAULT_PREFERENCES);
-  });
-});
-
-describe('walking distances', () => {
-  it('reads none before any were added, and back what was added, unroutable pairs included', async () => {
-    expect(await loadWalkingDistances()).toEqual(new Map());
-    const distances = new Map([
-      ['a|b', 120],
-      ['a|c', Infinity],
-    ]);
-    await addWalkingDistances([...distances]);
-
-    expect(await loadWalkingDistances()).toEqual(distances);
-    expect(stored('path-walking-distances')).toEqual(distances);
-  });
-
-  it('adds to what is kept, as another tab may have added it, a newer answer replacing an older one', async () => {
-    storeRaw(
-      'path-walking-distances',
-      new Map<unknown, unknown>([
-        ['a|b', 120],
-        ['a|c', 300],
-        ['a|d', 'unreadable'],
-      ]),
-    );
-    await addWalkingDistances([
-      ['a|c', 310],
-      ['b|c', Infinity],
-    ]);
-
-    expect(stored('path-walking-distances')).toEqual(
-      new Map([
-        ['a|b', 120],
-        ['a|c', 310],
-        ['b|c', Infinity],
-      ]),
-    );
-  });
-
-  it('keeps only readable entries from a value in an unexpected shape', async () => {
-    storeRaw(
-      'path-walking-distances',
-      new Map<unknown, unknown>([
-        ['a|b', 0],
-        ['a|c', -1],
-        ['a|d', '12'],
-        [7, 12],
-        ['a|e', Infinity],
-      ]),
-    );
-    expect(await loadWalkingDistances()).toEqual(
-      new Map([
-        ['a|b', 0],
-        ['a|e', Infinity],
-      ]),
-    );
-    storeRaw('path-walking-distances', [['a|b', 1]]);
-    expect(await loadWalkingDistances()).toEqual(new Map());
-  });
-});
-
-describe('dropRetiredData', () => {
-  it('removes the distances of older builds, and nothing of this one', async () => {
-    storeRaw('walking-distances', new Map([['a|b', 100]]));
-    await addWalkingDistances([['a|b', 120]]);
-
-    expect(await loadWalkingDistances()).toEqual(new Map([['a|b', 120]]));
-    await dropRetiredData();
-
-    expect([...(idb.stores.get(APP_STORE)?.keys() ?? [])]).toEqual([
-      'path-walking-distances',
-    ]);
   });
 });
 

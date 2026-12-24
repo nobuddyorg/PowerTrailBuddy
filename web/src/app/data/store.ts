@@ -1,4 +1,14 @@
-import { createStore, del, delMany, get, set, update } from 'idb-keyval';
+import {
+  clear,
+  createStore,
+  del,
+  delMany,
+  get,
+  getMany,
+  keys,
+  set,
+  update,
+} from 'idb-keyval';
 
 import {
   mergeCaches,
@@ -25,6 +35,7 @@ const KEYS = {
   ignored: 'ignored',
   preferences: 'preferences',
   lastImport: 'last-import',
+  // The start of the keys, one for each answer of the router.
   walkingDistances: 'path-walking-distances',
 } as const;
 
@@ -233,25 +244,34 @@ function walkingDistancesFrom(stored: unknown): Map<string, number> {
   );
 }
 
-/** Routed walking distances kept from earlier answers; Infinity, which IndexedDB keeps, where no path joins a pair. */
-export async function loadWalkingDistances(): Promise<WalkingDistances> {
-  return walkingDistancesFrom(await get(KEYS.walkingDistances, store));
+async function answerKeys(): Promise<string[]> {
+  return (await keys<string>(store)).filter((key) =>
+    key.startsWith(KEYS.walkingDistances),
+  );
 }
 
-/** Adds routed distances to the kept ones in one transaction, so what another tab added meanwhile stays. */
+/** Routed walking distances kept from earlier answers; Infinity, which IndexedDB keeps, where no path joins a pair. */
+export async function loadWalkingDistances(): Promise<WalkingDistances> {
+  const answers = await getMany<unknown>(await answerKeys(), store);
+  return new Map(
+    answers.flatMap((stored) => [...walkingDistancesFrom(stored)]),
+  );
+}
+
+/** Keeps one answer's distances under a key of their own, so storing them never rewrites the ones kept before. */
 export function addWalkingDistances(
   entries: readonly [string, number][],
 ): Promise<void> {
-  return update(
-    KEYS.walkingDistances,
-    (stored: unknown) => new Map([...walkingDistancesFrom(stored), ...entries]),
+  return set(
+    `${KEYS.walkingDistances}/${crypto.randomUUID()}`,
+    new Map(entries),
     store,
   );
 }
 
-/** Everything this app stored: caches, settings, found and ignored marks, the walk, preferences, the import record, the routed distances, and what older builds left. */
+/** Everything this app stored, which is all this object store holds. */
 export function clearAllData(): Promise<void> {
-  return delMany([...Object.values(KEYS), ...RETIRED_KEYS], store);
+  return clear(store);
 }
 
 /** Drops what older builds stored and this one never reads. */
