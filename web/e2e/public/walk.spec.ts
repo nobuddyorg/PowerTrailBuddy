@@ -213,6 +213,24 @@ test.describe('walking a trail', () => {
     expect(await app.map.settledZoom()).toBeGreaterThanOrEqual(17);
   });
 
+  test.describe('on a phone held sideways', () => {
+    test.use({ viewport: { width: 860, height: 360 } });
+
+    test('keeps close on the walker and the next cache too', async ({
+      on,
+      page,
+      context,
+    }) => {
+      const app = on(page);
+      await app.trail.do.startAtNearestEnd();
+
+      await moveDevice(context, offset(0, 40));
+
+      await expect(app.walk.locators.distance).toHaveText('40 m');
+      expect(await app.map.settledZoom()).toBeGreaterThanOrEqual(16);
+    });
+  });
+
   test('can start at any cache of the trail', async ({ on, page }) => {
     const app = on(page);
     await app.trail.do.back();

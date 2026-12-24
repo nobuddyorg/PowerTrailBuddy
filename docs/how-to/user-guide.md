@@ -306,8 +306,8 @@ with your data, finds and any walk kept.
 The map keeps the tiles you viewed while online (the latest 5,000 or so, about
 75–125 MB), so a trail you looked at at home still has its map in the woods.
 An area you have not viewed stays blank offline: OpenStreetMap's rules forbid
-downloading areas in advance. It fills in once the connection is back. A kept tile is fetched again after a week, when
-there is a connection.
+downloading areas in advance. It fills in once the connection is back. A kept
+tile is fetched again after a week, when there is a connection.
 
 ## Language
 

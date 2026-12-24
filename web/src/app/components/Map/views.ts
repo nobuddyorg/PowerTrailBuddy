@@ -1,7 +1,7 @@
 import type { FitBoundsOptions, LatLngTuple, Map as LeafletMap } from 'leaflet';
 
 import type { Coordinates } from '../../lib/geocache/types';
-import { coveredPixels } from './coveredPixels';
+import { viewMargins } from './viewMargins';
 
 const FIT_MAX_ZOOM = 17;
 const FOLLOW_MIN_ZOOM = 16;
@@ -19,24 +19,27 @@ export const toLatLng = ({ latitude, longitude }: Coordinates): LatLngTuple => [
   longitude,
 ];
 
-const coveredOf = (
+const marginsOf = (
   map: LeafletMap,
   { coveredBottom, edge }: { coveredBottom: number; edge: number },
 ) =>
-  coveredPixels({
+  viewMargins({
     viewportHeight: window.innerHeight,
     coveredBottom,
     mapHeight: map.getSize().y,
     edge,
   });
 
-const paddingOf = (
+function paddingOf(
   map: LeafletMap,
-  { coveredBottom, edge }: { coveredBottom: number; edge: number },
-): Pick<FitBoundsOptions, 'paddingTopLeft' | 'paddingBottomRight'> => ({
-  paddingTopLeft: [edge, edge],
-  paddingBottomRight: [edge, edge + coveredOf(map, { coveredBottom, edge })],
-});
+  wanted: { coveredBottom: number; edge: number },
+): Pick<FitBoundsOptions, 'paddingTopLeft' | 'paddingBottomRight'> {
+  const { covered, edge } = marginsOf(map, wanted);
+  return {
+    paddingTopLeft: [edge, edge],
+    paddingBottomRight: [edge, edge + covered],
+  };
+}
 
 /** Fits the points once into the part of the map left uncovered. */
 export function showView(map: LeafletMap, { points, coveredBottom }: View) {
@@ -63,7 +66,7 @@ export function followView(map: LeafletMap, { points, coveredBottom }: View) {
     });
     return;
   }
-  const covered = coveredOf(map, { coveredBottom, edge: FOLLOW_EDGE });
+  const { covered } = marginsOf(map, { coveredBottom, edge: FOLLOW_EDGE });
   const zoom = Math.max(map.getZoom(), FOLLOW_MIN_ZOOM);
   const point = map.project(toLatLng(points[0]), zoom).add([0, covered / 2]);
   map.setView(map.unproject(point, zoom), zoom);

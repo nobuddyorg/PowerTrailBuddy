@@ -31,6 +31,7 @@ beforeEach(() => {
   Object.defineProperty(window, 'innerHeight', {
     value: VIEWPORT_HEIGHT,
     configurable: true,
+    writable: true,
   });
 });
 
@@ -57,11 +58,13 @@ describe('showView', () => {
     expect(open.getZoom()).toBeGreaterThan(covered.getZoom());
   });
 
-  it('still shows every point on a map hardly taller than what covers it', () => {
-    const map = mapOf({ height: 250 });
+  it('shows every point in the strip left on a phone held sideways', () => {
+    window.innerHeight = 360;
+    const map = mapOf({ width: 860, height: 250 });
     showView(map, { points: [SOUTH, NORTH], coveredBottom: 0.55 });
     expect(heightOf(map, NORTH)).toBeGreaterThanOrEqual(0);
-    expect(heightOf(map, SOUTH)).toBeLessThanOrEqual(250);
+    expect(heightOf(map, SOUTH)).toBeLessThanOrEqual(250 - 360 * 0.55);
+    expect(map.getZoom()).toBeGreaterThanOrEqual(10);
   });
 
   it('goes no closer than a neighbourhood for a single point', () => {
@@ -118,6 +121,20 @@ describe('followView', () => {
     followView(map, { points: [SOUTH, NORTH], coveredBottom: 0.5 });
     expect(heightOf(map, NORTH)).toBeGreaterThanOrEqual(64);
     expect(heightOf(map, SOUTH)).toBeLessThanOrEqual(700 - 400 - 64);
+  });
+
+  it('keeps a single point above the sheet on a phone held sideways', () => {
+    window.innerHeight = 360;
+    const map = mapOf({ width: 860, height: 250 });
+    followView(map, { points: [SOUTH], coveredBottom: 0.55 });
+    expect(heightOf(map, SOUTH)).toBeLessThanOrEqual(250 - 360 * 0.55);
+  });
+
+  it('stays close to two points near each other on a very short map', () => {
+    const map = mapOf({ width: 860, height: 130 });
+    const near = { ...SOUTH, latitude: SOUTH.latitude + 0.0004 };
+    followView(map, { points: [SOUTH, near], coveredBottom: 0 });
+    expect(map.getZoom()).toBeGreaterThanOrEqual(16);
   });
 
   it('comes one level closer than a frame when the two points are near', () => {
