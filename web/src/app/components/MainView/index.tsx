@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
-import type { Geocache } from '../../lib/geocache/types';
+import type { Coordinates, Geocache } from '../../lib/geocache/types';
 import type { PickupInput } from '../../lib/trails/pickups';
 import type { Trail } from '../../lib/trails/types';
 import { pickHeading } from '../../lib/ui-logic/heading';
@@ -17,7 +17,7 @@ import type { GeolocationState } from '../../useGeolocation';
 import type { RouteCheck } from '../../useWalkingDistances';
 import { BottomSheet } from '../BottomSheet';
 import MapView from '../Map';
-import { overviewContent } from '../Map/content';
+import { overviewBackground, overviewContent } from '../Map/content';
 import type { MapFrame, MapPosition } from '../Map/types';
 import { useMapLabels } from '../Map/useMapLabels';
 import { MapControls } from './MapControls';
@@ -35,6 +35,9 @@ interface MainViewProps {
   startLocation: () => void;
   onOpenSettings: () => void;
 }
+
+// One object, so no render hands the map a new line to draw.
+const NO_GUIDE_LINE: Coordinates[] = [];
 
 function framePoints(
   trails: readonly Trail[],
@@ -89,6 +92,11 @@ export function MainView({
   const selectedTrailId = view.kind === 'trail' ? view.trailId : '';
   const focusCode = view.kind === 'cache' ? view.code : '';
 
+  // A choice made in the full sheet, which leaves hardly any map, is framed for the half height.
+  const coveredBottom = wide
+    ? 0
+    : Math.min(SNAP_FRACTION[snap], SNAP_FRACTION.half);
+
   const content = useMemo(
     () =>
       overviewContent({
@@ -96,15 +104,22 @@ export function MainView({
         trails,
         selectedTrailId,
         focusCode,
-        locallyFound: app.locallyFound,
-        ignored: app.ignored,
-        showOtherCaches: app.preferences.showOtherCaches,
       }),
+    [app.caches, trails, selectedTrailId, focusCode],
+  );
+  const background = useMemo(
+    () =>
+      app.preferences.showOtherCaches
+        ? overviewBackground({
+            caches: app.caches,
+            trails,
+            locallyFound: app.locallyFound,
+            ignored: app.ignored,
+          })
+        : [],
     [
       app.caches,
       trails,
-      selectedTrailId,
-      focusCode,
       app.locallyFound,
       app.ignored,
       app.preferences.showOtherCaches,
@@ -148,24 +163,42 @@ export function MainView({
     [following, position],
   );
 
-  const showAndFrame = (points: Geocache[]) => {
+  const moveMap = (next: Omit<MapFrame, 'id'>) => {
     stopFollowing();
-    setFrame((current) => ({ id: current.id + 1, points }));
-    if (!wide && snap === 'peek') setSnap('half');
+    setFrame((current) => ({ ...next, id: current.id + 1 }));
+  };
+
+  const showOnMap = (next: Omit<MapFrame, 'id'>) => {
+    moveMap(next);
+    if (!wide) setSnap('half');
   };
 
   const selectTrail = (trailId: string) => {
     const trail = trails.find((each) => each.id === trailId);
     if (!trail) return;
     panel.open({ kind: 'trail', trailId });
-    showAndFrame(trail.caches);
+    showOnMap({ points: trail.caches });
   };
 
-  const selectCache = (code: string) => {
+  const openCache = (code: string, zoom?: MapFrame['zoom']) => {
     const cache = app.caches.find((each) => each.code === code);
     if (!cache) return;
     panel.open({ kind: 'cache', code });
-    showAndFrame([cache]);
+    showOnMap({ points: [cache], zoom });
+  };
+
+  // Back to a trail shows it whole again, after a cache of it was looked at from close by.
+  const goBack = () => {
+    const { below } = panel;
+    panel.back();
+    if (below.kind !== 'trail') return;
+    const trail = trails.find((each) => each.id === below.trailId);
+    if (trail) moveMap({ points: trail.caches });
+  };
+
+  // A phone's keyboard covers the lower half of the screen, where a half sheet would show the results.
+  const showRoomToSearch = () => {
+    if (!wide) setSnap('full');
   };
 
   const panelContent = (
@@ -174,7 +207,7 @@ export function MainView({
       view={view}
       returnFocus={panel.returnFocus}
       backToList={panel.backToList}
-      onBack={panel.back}
+      onBack={goBack}
       trails={trails}
       cards={cards}
       pending={pending}
@@ -187,8 +220,9 @@ export function MainView({
       position={position}
       locationStatus={location.status}
       onNeedPosition={startLocation}
+      onSearchFocus={showRoomToSearch}
       onSelectTrail={selectTrail}
-      onSelectCache={selectCache}
+      onSelectCache={(code) => openCache(code)}
       onOpenSettings={onOpenSettings}
     />
   );
@@ -199,12 +233,14 @@ export function MainView({
         <div className="absolute inset-0">
           <MapView
             content={content}
+            background={background}
+            guideLine={NO_GUIDE_LINE}
             position={mapPosition}
             frame={frame}
             follow={follow}
-            coveredBottom={wide ? 0 : SNAP_FRACTION[snap]}
+            coveredBottom={coveredBottom}
             onSelectTrail={selectTrail}
-            onSelectCache={selectCache}
+            onSelectCache={(code) => openCache(code, 'keep')}
             onUserPan={stopFollowing}
             labels={labels}
           />

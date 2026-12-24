@@ -3,7 +3,13 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_TRAIL_SETTINGS } from '../../lib/trails/types';
-import { recordOutcome, startWalk, type WalkState } from '../../lib/walk/walk';
+import {
+  recordOutcome,
+  reverseWalk,
+  startWalk,
+  withoutOutcome,
+  type WalkState,
+} from '../../lib/walk/walk';
 import type { GeolocationState } from '../../useGeolocation';
 import {
   makeCache,
@@ -292,7 +298,9 @@ describe('the map', () => {
       marker.tone,
     ]);
     expect(tones).toContainEqual(['GCWALK1', 'target']);
-    expect(tones).toContainEqual(['GCAWAY', 'other']);
+    expect(
+      mapStub.props?.background.map((marker) => [marker.code, marker.tone]),
+    ).toEqual([['GCAWAY', 'other']]);
     expect(mapStub.props?.follow).toHaveLength(2);
     fireEvent.click(button('map pan'));
     expect(mapStub.props?.follow).toEqual([]);
@@ -302,9 +310,7 @@ describe('the map', () => {
 
   it('leaves out the other caches on request', () => {
     const { props } = renderWalk({ showOtherCaches: false });
-    expect(
-      mapStub.props?.content.markers.map((marker) => marker.code),
-    ).not.toContain('GCAWAY');
+    expect(mapStub.props?.background).toEqual([]);
     fireEvent.click(button('Show caches outside trails'));
     expect(props.onToggleOtherCaches).toHaveBeenCalledTimes(1);
   });
@@ -317,6 +323,60 @@ describe('the map', () => {
     ]);
     expect(tones?.map(([code]) => code).sort()).toEqual(['GCWALK2', 'GCWALK3']);
     expect(tones).toContainEqual(['GCWALK2', 'target']);
+  });
+
+  it('redraws only the guide line at each new position', () => {
+    const { rerenderWith } = renderWalk();
+    const before = mapStub.props;
+    expect(before?.guideLine).toEqual([
+      { latitude: 47.5, longitude: 9.4987 },
+      CACHES[0],
+    ]);
+    rerenderWith({ location: NEAR });
+    expect(mapStub.props?.guideLine[0]).toEqual({
+      latitude: 47.5,
+      longitude: 9.4998,
+    });
+    expect(mapStub.props?.content).toBe(before?.content);
+    expect(mapStub.props?.background).toBe(before?.background);
+  });
+
+  it('draws no guide line without a position, or once the walk is over', () => {
+    const { rerenderWith } = renderWalk({ location: { status: 'waiting' } });
+    expect(mapStub.props?.guideLine).toEqual([]);
+    rerenderWith({ location: FAR });
+    expect(mapStub.props?.guideLine).toHaveLength(2);
+    fireEvent.click(button('Finish'));
+    expect(mapStub.props?.guideLine).toEqual([]);
+  });
+
+  it('leaves the view and the caches outside alone when an outcome is recorded, taken back or the walk turned', () => {
+    const started = walkWith();
+    const { rerenderWith } = renderWalk({ walk: started });
+    const before = mapStub.props;
+    expect(before?.frame?.points).toEqual(CACHES);
+    const recorded = (['found', 'dnf', 'skipped'] as const).map((outcome) =>
+      recordOutcome(started, 'GCWALK1', outcome, STARTED),
+    );
+    for (const walk of [...recorded, withoutOutcome(recorded[0], 'GCWALK1')]) {
+      rerenderWith({ walk });
+      expect(mapStub.props?.frame).toBe(before?.frame);
+      expect(mapStub.props?.background).toBe(before?.background);
+    }
+    rerenderWith({ walk: reverseWalk(started) });
+    expect(mapStub.props?.frame).toBe(before?.frame);
+  });
+
+  it('frames the whole walk again when it ends, and when it goes on', () => {
+    renderWalk();
+    const opened = mapStub.props?.frame;
+    fireEvent.click(button('Finish'));
+    const ended = mapStub.props?.frame;
+    expect(ended).not.toBe(opened);
+    expect(ended?.points).toEqual(CACHES);
+    fireEvent.click(button('Resume walk'));
+    expect(mapStub.props?.frame).not.toBe(ended);
+    expect(mapStub.props?.frame?.points).toEqual(CACHES);
   });
 });
 

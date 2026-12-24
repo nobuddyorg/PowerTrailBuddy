@@ -48,6 +48,13 @@ export function markerStyle({
       weight: 2,
       dashArray: '2 2',
     },
+    logged: {
+      radius: 6,
+      fillColor: '#6b7280',
+      fillOpacity: 1,
+      color: WHITE,
+      weight: 2,
+    },
     found: { radius: 0, opacity: 0, fillOpacity: 0 },
     done: {
       radius: 5,
@@ -74,13 +81,20 @@ export function markerStyle({
   return styles[tone];
 }
 
+/** The dashed line from the walker to the target. */
+export const GUIDE_STYLE: PolylineOptions = {
+  color: TARGET,
+  weight: 3,
+  opacity: 0.9,
+  dashArray: '6 8',
+};
+
 export function lineStyle(tone: LineTone, color: string): PolylineOptions {
   const styles: Record<LineTone, PolylineOptions> = {
     trail: { color, weight: 4, opacity: 0.85 },
     selected: { color, weight: 6, opacity: 1 },
     faded: { color, weight: 3, opacity: 0.3 },
     walk: { color, weight: 5, opacity: 0.6 },
-    guide: { color: TARGET, weight: 3, opacity: 0.9, dashArray: '6 8' },
   };
   return styles[tone];
 }

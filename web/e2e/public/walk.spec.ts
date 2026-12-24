@@ -143,6 +143,30 @@ test.describe('walking a trail', () => {
     await expect(app.walk.locators.progress).toHaveText('1/11');
   });
 
+  test('shows on the map which way the rest goes, also once turned around', async ({
+    on,
+    page,
+    context,
+  }) => {
+    const app = on(page);
+    await app.trail.do.startAtNearestEnd();
+    await moveDevice(context, offset(5));
+    await expect(app.walk.locators.close).toBeVisible();
+    // Off following, so the map stays near enough to tell the caches apart.
+    await app.map.do.zoomOut();
+    const eastwards = (direction: number) => direction === 0;
+    const westwards = (direction: number) => direction === 180;
+
+    const before = await app.map.arrowDirections();
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.every(eastwards)).toBe(true);
+    await app.walk.do.reverse();
+
+    const after = await app.map.arrowDirections();
+    expect(after).toHaveLength(before.length);
+    expect(after.every(westwards)).toBe(true);
+  });
+
   test('a zoom by hand stops following, and outlasts the next position', async ({
     on,
     page,
@@ -165,6 +189,51 @@ test.describe('walking a trail', () => {
     await moveDevice(context, offset(-100));
     await expect(app.walk.locators.distance).toHaveText('100 m');
     expect(await app.map.settledZoom()).toBe(zoomed);
+
+    await app.walk.do.found();
+    await expect(app.walk.locators.progress).toHaveText('1/11');
+    expect(await app.map.settledZoom()).toBe(zoomed);
+  });
+
+  test('keeps close on the walker and the next cache when one is done or the walk goes on, with no new position', async ({
+    on,
+    page,
+    context,
+  }) => {
+    const app = on(page);
+    await app.trail.do.startAtNearestEnd();
+    await moveDevice(context, offset(5));
+    await expect(app.walk.locators.close).toBeVisible();
+
+    // Standing at the first cache, 60 m from the second.
+    await app.walk.do.skip();
+
+    await expect(app.walk.locators.targetCode).toHaveText(codes[1]);
+    // The whole walk fits the map at level 16 at the closest.
+    expect(await app.map.settledZoom()).toBeGreaterThanOrEqual(17);
+
+    await app.walk.do.finish();
+    expect(await app.map.settledZoom()).toBeLessThan(17);
+    await app.walk.summary.do.resume();
+    expect(await app.map.settledZoom()).toBeGreaterThanOrEqual(17);
+  });
+
+  test.describe('on a phone held sideways', () => {
+    test.use({ viewport: { width: 860, height: 360 } });
+
+    test('keeps close on the walker and the next cache too', async ({
+      on,
+      page,
+      context,
+    }) => {
+      const app = on(page);
+      await app.trail.do.startAtNearestEnd();
+
+      await moveDevice(context, offset(0, 40));
+
+      await expect(app.walk.locators.distance).toHaveText('40 m');
+      expect(await app.map.settledZoom()).toBeGreaterThanOrEqual(16);
+    });
   });
 
   test('can start at any cache of the trail', async ({ on, page }) => {

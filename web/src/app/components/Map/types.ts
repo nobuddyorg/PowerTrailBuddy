@@ -1,12 +1,13 @@
 import type { Coordinates } from '../../lib/geocache/types';
 
-/** How a cache is drawn; `faded` is an unselected trail while one is selected, `other` a cache on no trail. */
+/** How a cache is drawn; `faded` is an unselected trail while one is selected, `other` a cache on no trail, `logged` one of those already found. */
 export type MarkerTone =
   | 'trail'
   | 'selected'
   | 'faded'
   | 'other'
   | 'disabled'
+  | 'logged'
   | 'found'
   | 'done'
   | 'dnf'
@@ -24,7 +25,7 @@ export interface MapMarker extends Coordinates {
   label: string;
 }
 
-export type LineTone = 'trail' | 'selected' | 'faded' | 'walk' | 'guide';
+export type LineTone = 'trail' | 'selected' | 'faded' | 'walk';
 
 export interface MapLine {
   key: string;
@@ -48,12 +49,16 @@ export interface MapContent {
   lines: MapLine[];
   badges: MapBadge[];
   parking: Coordinates[];
+  /** The part of a walk still to be done, from the last cache done on, drawn with arrows along it; empty for none. */
+  wayAhead: Coordinates[];
 }
 
 /** Numbered, so asking for the same view twice is a new object and still reads as a change. */
 export interface MapFrame {
   id: number;
   points: Coordinates[];
+  /** 'keep' leaves the zoom alone and moves the map only when the first point is out of sight; fitted when not given. */
+  zoom?: 'keep';
 }
 
 export interface MapPosition {
@@ -65,12 +70,16 @@ export interface MapPosition {
 
 export interface MapProps {
   content: MapContent;
+  /** The caches outside the trails or the walk, under the content's markers; apart from it, as a tap or a find changes few of them. */
+  background: MapMarker[];
+  /** From the walker to the target, redrawn alone as either moves; empty for none. */
+  guideLine: Coordinates[];
   position?: MapPosition;
   /** A view to fit once: replaced to ask again. */
   frame?: MapFrame;
   /** Points to keep in view as they move; empty to leave the view to the user. */
   follow: Coordinates[];
-  /** Share of the map's height covered by an overlay at the bottom, so framing keeps clear of it. */
+  /** Share of the viewport's height covered by an overlay at the map's bottom, so framing keeps clear of it. */
   coveredBottom: number;
   onSelectTrail?: (trailId: string) => void;
   onSelectCache?: (code: string) => void;

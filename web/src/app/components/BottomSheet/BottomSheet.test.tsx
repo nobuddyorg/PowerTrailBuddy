@@ -75,6 +75,31 @@ describe('BottomSheet', () => {
     expect(sheet()).toHaveAttribute('data-snap', 'peek');
   });
 
+  it.each(['pointerUp', 'pointerCancel'] as const)(
+    'counts the first tap after a drag by touch, which ends with %s and no click',
+    (end) => {
+      renderWithI18n(<Sheet />);
+      fireEvent.pointerDown(handle(), { clientY: 500, pointerId: 1 });
+      fireEvent.pointerMove(handle(), { clientY: 900, pointerId: 1 });
+      fireEvent[end](handle(), { clientY: 900, pointerId: 1 });
+      expect(sheet()).toHaveAttribute('data-snap', 'peek');
+      fireEvent.pointerDown(handle(), { clientY: 760, pointerId: 2 });
+      fireEvent.pointerUp(handle(), { clientY: 760, pointerId: 2 });
+      fireEvent.click(handle());
+      expect(sheet()).toHaveAttribute('data-snap', 'half');
+    },
+  );
+
+  it('counts Enter on the handle after a drag by touch', () => {
+    renderWithI18n(<Sheet />);
+    fireEvent.pointerDown(handle(), { clientY: 500, pointerId: 1 });
+    fireEvent.pointerMove(handle(), { clientY: 900, pointerId: 1 });
+    fireEvent.pointerUp(handle(), { clientY: 900, pointerId: 1 });
+    fireEvent.keyDown(handle(), { key: 'Enter' });
+    fireEvent.click(handle());
+    expect(sheet()).toHaveAttribute('data-snap', 'half');
+  });
+
   it('treats a wobble under a few pixels as a tap', () => {
     renderWithI18n(<Sheet />);
     fireEvent.pointerDown(handle(), { clientY: 500, pointerId: 1 });

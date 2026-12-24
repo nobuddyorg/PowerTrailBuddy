@@ -61,6 +61,7 @@ export function BottomSheet({
   const fraction = dragged ?? SNAP_FRACTION[snap];
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    justDragged.current = false;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     drag.current = { startY: event.clientY, startFraction: fraction };
   };
@@ -92,7 +93,7 @@ export function BottomSheet({
   };
 
   const onClick = () => {
-    // A drag ends with a click on the same element; the drag already chose the snap point.
+    // A mouse drag ends with a click, which the drag has already answered; a drag by touch mostly ends without one.
     if (justDragged.current) {
       justDragged.current = false;
       return;
@@ -101,6 +102,7 @@ export function BottomSheet({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    justDragged.current = false;
     const next: Partial<Record<string, SheetSnap>> = {
       ArrowUp: stepSnap(snap, 'up'),
       ArrowDown: stepSnap(snap, 'down'),

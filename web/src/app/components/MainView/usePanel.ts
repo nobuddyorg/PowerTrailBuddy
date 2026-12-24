@@ -53,6 +53,15 @@ export function usePanel() {
       ),
     [],
   );
+  // At the list, which nothing lies under, back stays.
+  const below = stack[Math.max(0, stack.length - 2)];
   // Straight above the list, back is the way to every trail rather than to another view.
-  return { view, backToList: stack.length === 2, returnFocus, open, back };
+  return {
+    view,
+    below,
+    backToList: stack.length === 2,
+    returnFocus,
+    open,
+    back,
+  };
 }

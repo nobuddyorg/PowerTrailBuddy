@@ -127,13 +127,19 @@ means a walk started now would end after sunset, or starts in the dark.
 - **Nearest to me** and **Near me** ask for your position the first time you
   use them. Until it is known, no trail is left out and **Nearest to me** sorts
   by best rate; a line below says why.
-- **Find a cache** by code or name with the search box.
+- **Find a cache** by code or name with the search box; on a phone the panel
+  then takes the full height, so the keyboard leaves the results in sight.
 - On the map, tap a trail's numbered badge or line to open it; the layers
-  button shows or hides the caches that are on no trail, the target button
-  shows and follows your position until you drag or zoom the map yourself.
+  button shows or hides the caches that are on no trail (small grey dots, the
+  ones you found larger and darker), the target button shows and follows your
+  position until you drag or zoom the map yourself. Where caches lie close
+  together, a tap opens the one nearest to your finger. A tap on a cache keeps
+  the zoom you have; opened from a list, the map moves close to it, and
+  **Back** shows its trail whole again.
 
 On a phone the list sits in a panel over the map: drag or tap its handle to
-make it small, half or full height.
+make it small, half or full height. Choosing a trail or a cache brings it to
+half height, with your choice on the map above.
 
 Long chains are split into several walks no longer than the
 [maximum walk length](#change-the-trail-settings), or the time you chose.
@@ -209,10 +215,13 @@ other, and count in its progress and field notes.
 
 - **Found**, **Not found** (a DNF) or **Skip** moves on to the next cache;
   **Undo** takes the last one back.
-- The reverse button turns the rest of the walk around.
+- The reverse button turns the rest of the walk around. Arrows on the map's
+  line show which way the rest goes, once you are close enough to tell the
+  caches apart.
 - **Finish** ends early; **Resume walk** goes on.
 - The map keeps you and the next cache in view. Drag or zoom it and it stays
-  where you put it; the target button follows you again.
+  where you put it, also as you log caches; the target button follows you
+  again.
 
 The screen stays on while you walk, and the walk is saved as you go: reopen
 the app to continue. If a newer Pocket Query you import during the walk no
@@ -339,7 +348,8 @@ with your data, finds and any walk kept.
 The map keeps the tiles you viewed while online (the latest 5,000 or so, about
 75–125 MB), so a trail you looked at at home still has its map in the woods.
 An area you have not viewed stays blank offline: OpenStreetMap's rules forbid
-downloading areas in advance. A kept tile more than a week old is still shown
+downloading areas in advance. It fills in once the connection is back. A kept
+tile more than a week old is still shown
 at once, and fetched again in the background when there is a connection, so
 you see the new one the next time you look at that area. If your browser runs out of
 space, the app gives up the older half of the tiles rather than your caches or

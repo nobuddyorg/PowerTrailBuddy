@@ -76,26 +76,44 @@ interface OverviewInput {
   selectedTrailId: string;
   /** A cache the user picked, drawn as the highlight on top. */
   focusCode: string;
+}
+
+interface OverviewBackgroundInput {
+  caches: readonly Geocache[];
+  trails: readonly Trail[];
   locallyFound: ReadonlySet<string>;
   ignored: ReadonlySet<string>;
-  showOtherCaches: boolean;
 }
 
 function otherTone(
   cache: Geocache,
-  { locallyFound, ignored }: Pick<OverviewInput, 'locallyFound' | 'ignored'>,
+  {
+    locallyFound,
+    ignored,
+  }: Pick<OverviewBackgroundInput, 'locallyFound' | 'ignored'>,
 ): MarkerTone {
-  if (cache.found || locallyFound.has(cache.code)) return 'found';
+  if (cache.found || locallyFound.has(cache.code)) return 'logged';
   if (!cache.available || cache.archived || ignored.has(cache.code))
     return 'disabled';
   return 'other';
 }
 
-/** Every trail in its colour with its rank, the selected one emphasised and the others faded; other caches dimmed. */
+/** The imported caches on no trail, dimmed and told apart by status. */
+export function overviewBackground(
+  input: OverviewBackgroundInput,
+): MapMarker[] {
+  const onTrail = new Set(
+    input.trails.flatMap((trail) => trail.caches.map((cache) => cache.code)),
+  );
+  return input.caches
+    .filter((cache) => !onTrail.has(cache.code))
+    .map((cache) => marker(cache, { tone: otherTone(cache, input) }));
+}
+
+/** Every trail in its colour with its rank, the selected one emphasised and the others faded. */
 export function overviewContent(input: OverviewInput): MapContent {
-  const { caches, trails, selectedTrailId, focusCode, showOtherCaches } = input;
+  const { caches, trails, selectedTrailId, focusCode } = input;
   const hasSelection = trails.some((trail) => trail.id === selectedTrailId);
-  const onTrail = new Set<string>();
   const trailMarkers: MapMarker[] = [];
   const selectedMarkers: MapMarker[] = [];
   const lines: MapLine[] = [];
@@ -106,7 +124,6 @@ export function overviewContent(input: OverviewInput): MapContent {
     const faded = hasSelection && !selected;
     const tone = trailTone({ selected, faded });
     for (const cache of trail.caches) {
-      onTrail.add(cache.code);
       (selected ? selectedMarkers : trailMarkers).push(
         marker(cache, { tone, color }),
       );
@@ -126,18 +143,13 @@ export function overviewContent(input: OverviewInput): MapContent {
       emphasised: !faded,
     });
   });
-  const others = showOtherCaches
-    ? caches
-        .filter((cache) => !onTrail.has(cache.code))
-        .map((cache) => marker(cache, { tone: otherTone(cache, input) }))
-    : [];
   const selectedTrail = trails.find((trail) => trail.id === selectedTrailId);
   const focused = caches.find((cache) => cache.code === focusCode);
   const isFocused = (entry: MapMarker) => entry.code === focusCode;
-  // Drawn bottom to top: dimmed caches, other trails, the selected trail, then the picked cache over everything.
+  // Drawn bottom to top: other trails, the selected trail, then the picked cache over everything.
   return {
     markers: [
-      ...[...others, ...trailMarkers, ...selectedMarkers].filter(
+      ...[...trailMarkers, ...selectedMarkers].filter(
         (entry) => !isFocused(entry),
       ),
       ...(focused ? [marker(focused, { tone: 'target' })] : []),
@@ -148,6 +160,7 @@ export function overviewContent(input: OverviewInput): MapContent {
     ],
     badges,
     parking: selectedTrail ? parkingOf(selectedTrail.caches) : [],
+    wayAhead: [],
   };
 }
 
@@ -169,46 +182,42 @@ const walkTone = (
   }
 };
 
-/** The walk's caches in walking order, done ones settled, the target last so nothing covers it; a guide line to it. */
+/** The imported caches outside the walk, dimmed. */
+export function walkBackground(
+  caches: readonly Geocache[],
+  walkCodes: ReadonlySet<string>,
+): MapMarker[] {
+  return caches
+    .filter((cache) => !walkCodes.has(cache.code))
+    .map((cache) => marker(cache, { tone: 'other' }));
+}
+
+/** The walk's caches in walking order, done ones settled, the target last so nothing covers it. */
 export function walkContent({
   caches,
-  otherCaches,
   walk,
   targetCode,
-  position,
 }: {
   caches: readonly Geocache[];
-  /** Imported caches outside the walk, drawn dimmed underneath; empty to hide them. */
-  otherCaches: readonly Geocache[];
   walk: WalkState;
   targetCode: string;
-  position?: Coordinates;
 }): MapContent {
   const color = trailColor(1);
+  const next = caches.findIndex((cache) => cache.code === targetCode);
   const markers = caches.map((cache) =>
     marker(cache, { tone: walkTone(walk, cache.code, targetCode), color }),
   );
-  const target = caches.find((cache) => cache.code === targetCode);
-  const lines: MapLine[] = [
-    { key: 'walk', tone: 'walk', color, points: [...caches], trailId: '' },
-  ];
-  if (target && position) {
-    lines.push({
-      key: 'guide',
-      tone: 'guide',
-      color: '',
-      points: [position, target],
-      trailId: '',
-    });
-  }
   return {
     markers: [
-      ...otherCaches.map((cache) => marker(cache, { tone: 'other' })),
       ...markers.filter((entry) => entry.tone !== 'target'),
       ...markers.filter((entry) => entry.tone === 'target'),
     ],
-    lines,
+    lines: [
+      { key: 'walk', tone: 'walk', color, points: [...caches], trailId: '' },
+    ],
     badges: [],
     parking: parkingOf(caches),
+    // The done caches come first, so all from the target on are still ahead.
+    wayAhead: next < 0 ? [] : caches.slice(Math.max(0, next - 1)),
   };
 }

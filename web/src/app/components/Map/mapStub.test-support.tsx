@@ -11,10 +11,15 @@ export default function MapStub(props: MapProps) {
   useEffect(() => {
     mapStub.props = props;
   });
-  const { content, onSelectTrail, onSelectCache, onUserPan } = props;
+  const { content, background, onSelectTrail, onSelectCache, onUserPan } =
+    props;
   const trailIds = [
     ...new Set(content.lines.map((line) => line.trailId).filter(Boolean)),
   ];
+  // One button a cache: the content's marker covers the background's.
+  const markers = new Map(
+    [...background, ...content.markers].map((marker) => [marker.code, marker]),
+  );
   return (
     <div
       role="region"
@@ -32,7 +37,7 @@ export default function MapStub(props: MapProps) {
           {`map trail ${trailId}`}
         </button>
       ))}
-      {content.markers.map((marker) => (
+      {[...markers.values()].map((marker) => (
         <button
           key={marker.code}
           type="button"

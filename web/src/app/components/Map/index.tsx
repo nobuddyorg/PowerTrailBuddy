@@ -1,16 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import 'leaflet/dist/leaflet.css';
 import type {
   Canvas,
-  LatLngExpression,
   LayerGroup,
+  LeafletMouseEvent,
   Map as LeafletMap,
   TileLayer,
 } from 'leaflet';
 
-import type { Coordinates } from '../../lib/geocache/types';
 import {
   badgeElement,
   foundElement,
@@ -19,9 +24,14 @@ import {
   targetPulseElement,
   textElement,
 } from './elements';
-import { lineStyle, markerStyle } from './styles';
-import type { MapProps } from './types';
+import { nearestMarker } from './nearestMarker';
+import { retryFailedTiles } from './retryFailedTiles';
+import { GUIDE_STYLE, lineStyle, markerStyle } from './styles';
+import { stackAtBottom } from './stacking';
+import type { MapMarker, MapProps } from './types';
 import { watchUserMoves } from './userMoves';
+import { followView, revealPoint, showView, toLatLng } from './views';
+import { drawWayArrows } from './wayArrows';
 
 type Leaflet = typeof import('leaflet');
 
@@ -31,23 +41,26 @@ interface LoadedMap {
   tiles: TileLayer;
   renderer: Canvas;
   lineLayer: LayerGroup;
+  guideLayer: LayerGroup;
+  backgroundLayer: LayerGroup;
   markerLayer: LayerGroup;
   overlayLayer: LayerGroup;
   positionLayer: LayerGroup;
 }
 
-const FIT_MAX_ZOOM = 17;
-const FOLLOW_MIN_ZOOM = 16;
-const EDGE_PADDING = 32;
+const iconOf = (L: Leaflet, html: HTMLElement, size: number) =>
+  L.divIcon({ html, className: '', iconSize: [size, size] });
 
-const toLatLng = ({ latitude, longitude }: Coordinates): LatLngExpression => [
-  latitude,
-  longitude,
-];
+const cacheDot = ({ L, renderer }: LoadedMap, entry: MapMarker) =>
+  L.circleMarker(toLatLng(entry), { renderer, ...markerStyle(entry) })
+    // Built on opening: thousands of dots are drawn and few are ever named.
+    .bindTooltip(() => textElement(entry.label));
 
 /** The only Leaflet wrapper: draws exactly the content and position it is given. */
 export default function MapView({
   content,
+  background,
+  guideLine,
   position,
   frame,
   follow,
@@ -62,10 +75,14 @@ export default function MapView({
   const labelsRef = useRef(labels);
   const callbacks = useRef({ onSelectTrail, onSelectCache, onUserPan });
   const coveredRef = useRef(coveredBottom);
+  const followRef = useRef(follow);
+  const markersRef = useRef({ background, content });
 
   useEffect(() => {
     callbacks.current = { onSelectTrail, onSelectCache, onUserPan };
     coveredRef.current = coveredBottom;
+    followRef.current = follow;
+    markersRef.current = { background, content };
   });
 
   useEffect(() => {
@@ -78,10 +95,12 @@ export default function MapView({
       const L = (await import('leaflet')).default;
       if (cancelled || !containerRef.current) return;
       const { zoomIn, zoomOut, attribution } = labelsRef.current;
-      map = L.map(containerRef.current, { zoomControl: false }).setView(
-        [51, 10],
-        5,
-      );
+      map = L.map(containerRef.current, {
+        zoomControl: false,
+        attributionControl: false,
+      }).setView([51, 10], 5);
+      // On the left, clear of the buttons: raised above the sheet, it would cover the lowest one on a small phone.
+      L.control.attribution({ position: 'bottomleft' }).addTo(map);
       const zoomControl = L.control
         .zoom({
           position: 'topright',
@@ -113,6 +132,8 @@ export default function MapView({
         // A generous tolerance, so a fingertip hits a thin trail line.
         renderer: L.canvas({ padding: 0.5, tolerance: 8 }),
         lineLayer: L.layerGroup().addTo(map),
+        guideLayer: L.layerGroup().addTo(map),
+        backgroundLayer: L.layerGroup().addTo(map),
         markerLayer: L.layerGroup().addTo(map),
         overlayLayer: L.layerGroup().addTo(map),
         positionLayer: L.layerGroup().addTo(map),
@@ -132,17 +153,33 @@ export default function MapView({
     };
   }, []);
 
+  // Leaflet reports the topmost marker within a fingertip's reach, on a dense trail often a neighbour of the one tapped.
+  const selectNearest = useCallback(
+    ({ originalEvent }: LeafletMouseEvent) => {
+      if (!loaded) return;
+      const { map } = loaded;
+      // The event's own point is that marker's centre, not where the finger was.
+      const tapped = map.mouseEventToLayerPoint(originalEvent);
+      const { background, content } = markersRef.current;
+      const { code } = nearestMarker(
+        [...background, ...content.markers],
+        (marker) => map.latLngToLayerPoint(toLatLng(marker)).distanceTo(tapped),
+      );
+      callbacks.current.onSelectCache?.(code);
+    },
+    [loaded],
+  );
+
   useEffect(() => {
     if (!loaded) return;
-    const { L, renderer, lineLayer, markerLayer, overlayLayer } = loaded;
+    const { L, renderer, lineLayer, guideLayer, markerLayer, overlayLayer } =
+      loaded;
     lineLayer.clearLayers();
     markerLayer.clearLayers();
     overlayLayer.clearLayers();
     const selectTrail = (trailId: string) => () => {
       if (trailId) callbacks.current.onSelectTrail?.(trailId);
     };
-    const selectCache = (code: string) => () =>
-      callbacks.current.onSelectCache?.(code);
     for (const line of content.lines) {
       L.polyline(line.points.map(toLatLng), {
         renderer,
@@ -155,33 +192,22 @@ export default function MapView({
     for (const entry of content.markers) {
       if (entry.tone === 'found') {
         L.marker(toLatLng(entry), {
-          icon: L.divIcon({
-            html: foundElement(),
-            className: '',
-            iconSize: [20, 20],
-          }),
+          icon: iconOf(L, foundElement(), 20),
           keyboard: false,
         })
-          .bindTooltip(textElement(entry.label))
-          .on('click', selectCache(entry.code))
+          .bindTooltip(() => textElement(entry.label))
+          .on('click', selectNearest)
           .addTo(overlayLayer);
         continue;
       }
       if (entry.tone === 'target') {
         L.marker(toLatLng(entry), {
-          icon: L.divIcon({
-            html: targetPulseElement(),
-            className: '',
-            iconSize: [34, 34],
-          }),
+          icon: iconOf(L, targetPulseElement(), 34),
           interactive: false,
           keyboard: false,
         }).addTo(overlayLayer);
       }
-      L.circleMarker(toLatLng(entry), { renderer, ...markerStyle(entry) })
-        .bindTooltip(textElement(entry.label))
-        .on('click', selectCache(entry.code))
-        .addTo(markerLayer);
+      cacheDot(loaded, entry).on('click', selectNearest).addTo(markerLayer);
     }
     for (const badge of content.badges) {
       L.marker(toLatLng(badge), {
@@ -199,16 +225,42 @@ export default function MapView({
     }
     for (const spot of content.parking) {
       L.marker(toLatLng(spot), {
-        icon: L.divIcon({
-          html: parkingElement(),
-          className: '',
-          iconSize: [22, 22],
-        }),
+        icon: iconOf(L, parkingElement(), 22),
         interactive: false,
         keyboard: false,
       }).addTo(overlayLayer);
     }
-  }, [loaded, content]);
+    // Not the background too: it is under the new markers already, and restacking thousands of dots costs more than drawing the trails.
+    stackAtBottom(lineLayer, guideLayer);
+  }, [loaded, content, selectNearest]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const { lineLayer, guideLayer, backgroundLayer } = loaded;
+    backgroundLayer.clearLayers();
+    for (const entry of background) {
+      cacheDot(loaded, entry).on('click', selectNearest).addTo(backgroundLayer);
+    }
+    stackAtBottom(lineLayer, guideLayer, backgroundLayer);
+  }, [loaded, background, selectNearest]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const { L, renderer, lineLayer, guideLayer } = loaded;
+    guideLayer.clearLayers();
+    if (guideLine.length === 0) return;
+    L.polyline(guideLine.map(toLatLng), {
+      renderer,
+      ...GUIDE_STYLE,
+      interactive: false,
+    }).addTo(guideLayer);
+    stackAtBottom(lineLayer, guideLayer);
+  }, [loaded, guideLine]);
+
+  useEffect(() => {
+    if (!loaded || content.wayAhead.length === 0) return;
+    return drawWayArrows(loaded, content.wayAhead);
+  }, [loaded, content.wayAhead]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -226,52 +278,39 @@ export default function MapView({
       interactive: false,
     }).addTo(positionLayer);
     L.marker(center, {
-      icon: L.divIcon({
-        html: positionElement(position.heading),
-        className: '',
-        iconSize: [44, 44],
-      }),
+      icon: iconOf(L, positionElement(position.heading), 44),
       interactive: false,
       keyboard: false,
       zIndexOffset: 2000,
     }).addTo(positionLayer);
   }, [loaded, position]);
 
-  // Fits the frame once per frame object, keeping clear of what covers the map's bottom.
+  // Shows the frame once per frame object, keeping clear of what covers the map's bottom.
   useEffect(() => {
     if (!loaded || !frame || frame.points.length === 0) return;
-    const { L, map } = loaded;
+    const { map } = loaded;
     // A fit against a container Leaflet has not measured yet frames the wrong box.
     map.invalidateSize();
-    const covered = map.getSize().y * coveredRef.current;
-    map.fitBounds(L.latLngBounds(frame.points.map(toLatLng)), {
-      paddingTopLeft: [EDGE_PADDING, EDGE_PADDING],
-      paddingBottomRight: [EDGE_PADDING, EDGE_PADDING + covered],
-      maxZoom: FIT_MAX_ZOOM,
-    });
+    // The follow fit below runs in the same commit, and this fit's zoom animation would outlast it.
+    if (followRef.current.length > 0) return;
+    const show = frame.zoom === 'keep' ? revealPoint : showView;
+    show(map, { points: frame.points, coveredBottom: coveredRef.current });
   }, [loaded, frame]);
 
   useEffect(() => {
     if (!loaded || follow.length === 0) return;
-    const { L, map } = loaded;
-    const covered = map.getSize().y * coveredRef.current;
-    if (follow.length > 1) {
-      map.fitBounds(L.latLngBounds(follow.map(toLatLng)), {
-        paddingTopLeft: [EDGE_PADDING * 2, EDGE_PADDING * 2],
-        paddingBottomRight: [EDGE_PADDING * 2, EDGE_PADDING * 2 + covered],
-        maxZoom: FIT_MAX_ZOOM + 1,
-      });
-      return;
-    }
-    // Centred in the part of the map left uncovered.
-    const zoom = Math.max(map.getZoom(), FOLLOW_MIN_ZOOM);
-    const point = map.project(toLatLng(follow[0]), zoom).add([0, covered / 2]);
-    map.setView(map.unproject(point, zoom), zoom);
+    followView(loaded.map, {
+      points: follow,
+      coveredBottom: coveredRef.current,
+    });
   }, [loaded, follow]);
 
   // After the fits above: added with the map, the tiles of its start view are fetched from OpenStreetMap only to be dropped.
   useEffect(() => {
-    loaded?.tiles.addTo(loaded.map);
+    if (!loaded) return;
+    const stopRetrying = retryFailedTiles(loaded.tiles);
+    loaded.tiles.addTo(loaded.map);
+    return stopRetrying;
   }, [loaded]);
 
   // Leaflet caches the container size, so a resize leaves grey tiles until it re-measures.
@@ -290,6 +329,7 @@ export default function MapView({
       aria-label={labels.region}
       data-testid="map"
       className="h-full w-full"
+      style={{ '--map-covered': `${coveredBottom * 100}dvh` } as CSSProperties}
     />
   );
 }

@@ -38,9 +38,17 @@ All paths relative to `web/src/app/`.
 | `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics, what another window changed (`changedProgress.ts`)                                                                                                                                                                                                          | other `lib/`                  |
 | `data/`           | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim and the request to keep the data (`browserStorage.ts`); the routing server's `fetch` (`walkingRoutes.ts`)                                                                                                                                                                                       | `lib/`, `idb-keyval`          |
 | `components/`     | React UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `lib/`, `data/`, `i18n/`      |
-| `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails and a walk into markers, lines and badges; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits                                                                                                                                                                                                                                                                   | `leaflet`, `lib/`             |
+| `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails or a walk into markers, lines and badges, with the caches outside them apart; `views.ts` fits a view into the part of the map in sight; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits; the other files are listed below the table                                                                                                                          | `leaflet`, `lib/`             |
 | `i18n/`           | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json`                                                                                                                                                                                                                                                                                                                                                                                                  | `data/browserStorage.ts` only |
 | top level         | `layout.tsx`, `page.tsx`, `error.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (state and actions; types in `dataCore.ts`), `useStorageRefresh.ts`, the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps all routed distances), `useHeldDuringWalk.ts`, `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css`       | anything above                |
+
+In `components/Map/`, a tap or a GPS fix redraws only the part of the map it
+changes, and `stacking.ts` keeps the lines under the caches whichever part was
+drawn last. `nearestMarker.ts` (pure) finds the cache a tap meant.
+`viewMargins.ts` (pure) says how much of the map a view keeps free, for the
+bottom sheet and around the edges. `directionArrows.ts` (pure) says where a
+walk's line takes an arrow, and `wayArrows.ts` draws them. `retryFailedTiles.ts`
+asks again for failed tiles once the network or the page is back.
 
 `web/public/sw.js` is the service worker (a plain script, no bundler);
 `web/public/site.webmanifest` the manifest.
@@ -722,8 +730,10 @@ so `next dev` never pins its changing chunks.
   only leaves that tile unkept. Offline with nothing kept, the answer is a
   `504`, never a rejected fetch. Only tiles the map asked for are kept;
   nothing is fetched in advance (the OpenStreetMap tile usage policy forbids
-  bulk downloads). Every other cross-origin request, the routing server
-  included, is never intercepted.
+  bulk downloads). A tile that failed is asked for again by the map, once per
+  `online` event or return to the page, while it is still on the map. Every
+  other cross-origin request, the routing server included, is never
+  intercepted.
 - **Share target**: the manifest declares
 
   ```json
