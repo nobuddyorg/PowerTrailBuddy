@@ -93,11 +93,22 @@ it("knows a Pocket Query by its number with the query's name after it", () => {
     { source, writtenAt: 2, lists: [2] },
   ];
   expect(imported(runs('26071826_taunus'))).toHaveLength(1);
-  expect(imported(runs('260718_taunus-wpts'))).toHaveLength(1);
-  expect(imported(runs('26071_taunus'))).toHaveLength(2);
+  expect(imported(runs('7061074_taunus-wpts'))).toHaveLength(1);
+  expect(imported(runs('202607180_taunus'))).toHaveLength(1);
+  expect(imported(runs('20260718'))).toHaveLength(1);
   expect(imported(runs('26071826 taunus'))).toHaveLength(2);
   expect(imported(runs('26071826_'))).toHaveLength(2);
   expect(imported(runs('a26071826_taunus'))).toHaveLength(2);
+});
+
+it('takes a date in front of a name for no number of a query', () => {
+  for (const source of ['20260718_taunus', '19991231_taunus', '260718_taunus'])
+    expect(
+      imported([
+        { source, writtenAt: 1, lists: [1] },
+        { source, writtenAt: 2, lists: [2] },
+      ]),
+    ).toHaveLength(2);
 });
 
 describe('newestParking', () => {

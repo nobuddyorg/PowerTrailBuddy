@@ -187,7 +187,7 @@ test.describe('turning a phone sideways', () => {
     await app.map.settledZoom();
     await app.bottomSheet.do.pressOnHandle('ArrowDown');
     await expect(app.bottomSheet()).toHaveAttribute('data-snap', 'peek');
-    await app.map.do.dragDown(240);
+    await app.map.do.dragDown(320);
     await expectInSight(app, app.map.locators.badges.first());
 
     await turn(app, page);

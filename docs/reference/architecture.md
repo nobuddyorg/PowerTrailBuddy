@@ -220,18 +220,18 @@ first 1 KB) a GPX. A file with neither is read as its name says when that is
 - Caches are deduplicated by code; the document written later wins
   (`writtenAt`), or the later file when the dates are equal or one is unknown,
   with the sources of every file that had the cache. Of two runs of one Pocket
-  Query (a source that is digits, or six digits or more, `_` and a name, either
-  with `-wpts`) with known dates, the older one keeps no cache and no parking
-  area (`newestCaches.ts`), as if they had been imported one after the other;
-  its details of a cache another query lists still count by their date, never
-  over a file without one. Files of any other name are all kept, as the user can
-  have numbered two areas `Taunus (1)` and `Taunus (2)`. The date is not stored:
-  between imports, the later import wins. Parking areas from every
-  file and entry of one import are matched to caches after that (`parking.ts`:
-  an area with a `parent` belongs to that cache alone, any other to a cache
-  whose code is its name with another two-letter prefix, `GC1ABCD` →
-  `PK1ABCD`; the nearest wins), so a `*-wpts.gpx` gives parking to
-  the caches of the main file.
+  Query (a source that is digits, or seven digits or more but no date, `_` and
+  a name, either with `-wpts`) with known dates, the older one keeps no cache
+  and no parking area (`newestCaches.ts`), as if they had been imported one
+  after the other; its details of a cache another query lists still count by
+  their date, never over a file without one. Files of any other name are all
+  kept, as the user can have numbered two areas `Taunus (1)` and `Taunus (2)`.
+  The date is not stored: between imports, the later import wins. Parking areas
+  from every file and entry of one import are matched to caches after that
+  (`parking.ts`: an area with a `parent` belongs to that cache alone, any other
+  to a cache whose code is its name with another two-letter prefix, `GC1ABCD` →
+  `PK1ABCD`; the nearest wins), so a `*-wpts.gpx` gives parking to the caches
+  of the main file.
 - An error no file can cause (no `DOMParser`, for instance) is thrown, not
   reported as a file's problem.
 

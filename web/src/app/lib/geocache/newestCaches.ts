@@ -20,8 +20,8 @@ export interface ListedParking {
   run: QueryRun;
 }
 
-/** A Pocket Query's files are named by its number, with its name after it if the user chose so; any other name can be the user's own for two areas, `Taunus (1)` and `Taunus (2)`. */
-const POCKET_QUERY_NAME = /^(?:\d+|\d{6,}_.+)(?:-wpts)?$/;
+/** A Pocket Query's files are named by its number, with its name after it if the user chose so; any other name, one with a date in front too, can be the user's own for two areas, `Taunus (1)` and `Taunus (2)`. */
+const POCKET_QUERY_NAME = /^(?:\d+|(?!(?:19|20)\d{6}_)\d{7,}_.+)(?:-wpts)?$/;
 
 /** Tells the older runs of a Pocket Query among the runs of one import, which the newer one replaces as when imported after them. */
 function supersededAmong(

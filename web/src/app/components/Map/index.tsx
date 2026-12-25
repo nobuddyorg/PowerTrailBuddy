@@ -98,6 +98,8 @@ export default function MapView({
       map = L.map(containerRef.current, {
         zoomControl: false,
         attributionControl: false,
+        // watchSize measures it, and has to see the size of before.
+        trackResize: false,
       }).setView([51, 10], 5);
       const tiles = L.tileLayer(
         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',

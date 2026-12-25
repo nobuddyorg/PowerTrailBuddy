@@ -17,10 +17,12 @@ export function startOf(
 ): Geocache | undefined {
   const start = began ?? caches.at(0);
   if (!start) return undefined;
-  // An import during the walk can have dropped the start; until then the caches say what it lists now.
-  const isListed = caches.some(({ code }) => code === start.code);
-  const listing = isListed ? caches : [start, ...caches];
-  return { ...start, parking: nearestParking(listing, start) ?? start.parking };
+  // An import during the walk can have dropped the start, or the file that listed its parking.
+  const listsParking = caches.some(
+    ({ code, parking }) => code === start.code && parking,
+  );
+  const listing = listsParking ? caches : [start, ...caches];
+  return { ...start, parking: nearestParking(listing, start) };
 }
 
 /** Where a walk that began at `start` goes back to: the parking kept with it, else the start itself. */
