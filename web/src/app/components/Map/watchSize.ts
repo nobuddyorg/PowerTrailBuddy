@@ -1,43 +1,71 @@
 import type { Map as LeafletMap } from 'leaflet';
 
-import { centreInSight, centreOn } from './views';
+import type { Coordinates } from '../../lib/geocache/types';
+import { areInSight, centreInSight, centreOn, revealPoint } from './views';
+
+/** What the app last showed on the map. */
+export interface Shown {
+  points: readonly Coordinates[];
+  again: () => void;
+  /** Whether the user has panned or zoomed by hand since. */
+  movedOn: boolean;
+}
 
 interface Watched {
   /** The share of the viewport's height an overlay covers at the map's bottom, as it is now. */
   coveredBottom: () => number;
-  /** Shows again what the app last showed; false once the user has moved the map on. */
-  showAgain: () => boolean;
+  lastShown: () => Shown | undefined;
 }
 
-/** Keeps the map measured as its container changes, and what was in sight in sight as a phone is turned; returns the way to stop. */
+/** Keeps the map measured as its container changes, and what was in sight in sight as a phone is turned. */
 export function watchSize(
   map: LeafletMap,
-  { coveredBottom, showAgain }: Watched,
-): () => void {
+  { coveredBottom, lastShown }: Watched,
+): {
+  /** To be called when the overlay covers more or less of the map. */
+  coverChanged: () => void;
+  stop: () => void;
+} {
   const container = map.getContainer();
+  const coverNow = () => ({
+    viewportHeight: window.innerHeight,
+    coveredBottom: coveredBottom(),
+  });
   let width = container.clientWidth;
-  let viewportHeight = window.innerHeight;
-  let covered = coveredBottom();
+  let cover = coverNow();
+
+  const showAfterTurn = (keepInSight: () => void) => {
+    const shown = lastShown();
+    if (shown && !shown.movedOn) shown.again();
+    else keepInSight();
+  };
+
   // Leaflet caches the container size, so a resize leaves grey tiles until it re-measures.
   const observer = new ResizeObserver(() => {
-    const centre = centreInSight(map, {
-      viewportHeight,
-      coveredBottom: covered,
-    });
+    const centre = centreInSight(map, cover);
+    const points = lastShown()?.points ?? [];
+    const seen = areInSight(map, points, cover) ? points : [];
     map.invalidateSize();
     // The height alone changes with the keyboard and the address bar too.
     const turned = container.clientWidth !== width;
     width = container.clientWidth;
-    viewportHeight = window.innerHeight;
-    covered = coveredBottom();
-    if (turned && !showAgain())
-      centreOn(map, centre, {
-        zoom: map.getZoom(),
-        coveredBottom: covered,
-        // Half-way through, the next resize would take a passing place for what was in sight.
-        animate: false,
-      });
+    cover = coverNow();
+    if (!turned) return;
+    showAfterTurn(() => {
+      // Half-way through an animation, the next resize would take a passing place for what was in sight.
+      const still = { coveredBottom: coveredBottom(), animate: false };
+      centreOn(map, centre, { zoom: map.getZoom(), ...still });
+      // The first one last, so it is in sight where there is no room for all.
+      for (const point of [...seen].reverse())
+        revealPoint(map, { points: [point], ...still });
+    });
   });
   observer.observe(container);
-  return () => observer.disconnect();
+  return {
+    coverChanged: () => {
+      // With another width, the observer is about to run and needs the cover from before.
+      if (container.clientWidth === width) cover = coverNow();
+    },
+    stop: () => observer.disconnect(),
+  };
 }

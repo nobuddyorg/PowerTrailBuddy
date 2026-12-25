@@ -75,7 +75,8 @@ the last import's do, so import the newest file last. A newer run of the same Po
 Query replaces that query's caches: one it no longer lists, because it was
 archived, disabled or found online since, is removed, and the summary says
 how many went. The app knows a query by the name of its `.gpx` file (a
-Pocket Query's is its number, as in `26071826.gpx`, inside the zip too), so
+Pocket Query's is its number, as in `26071826.gpx`, or its number and name, as
+in `26071826_Taunus.gpx`, inside the zip too), so
 renaming the zip or downloading it twice changes nothing. Caches of other
 queries stay, so several queries for a bigger area work side by side; a cache
 two queries list stays while either still does. Caches imported before this
@@ -358,12 +359,12 @@ field notes before adding a log text? **Load field notes** reads the
 already in the file is replaced, and only Found it and Didn't find it entries
 are read. Nothing of the file is kept.
 
-**Imported queries** lists each query by its file name (a Pocket Query's is
-its number) with how many caches it brought and the name of one of them. The
-bin beside it removes that query, after asking: the caches only it lists go,
-those another query lists too stay, and so do your settings and the caches
-marked found or ignored. Caches imported before the app kept their query are
-not listed; only **Clear all data** removes them.
+**Imported queries** lists each query by its file name (a Pocket Query's is its
+number, perhaps with its name) with how many caches it brought and the name of
+one of them. The bin beside it removes that query, after asking: the caches
+only it lists go, those another query lists too stay, and so do your settings
+and the caches marked found or ignored. Caches imported before the app kept
+their query are not listed; only **Clear all data** removes them.
 
 After you import your own files, the app asks the browser to keep this data
 even when the device runs short of space, since your marks and a walk in

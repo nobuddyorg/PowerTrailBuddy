@@ -76,6 +76,30 @@ describe('newestCaches', () => {
   });
 });
 
+it("prefers a file without a date to an older run's details, not to a newer run's listed after it", () => {
+  const undated = { source: 'area', writtenAt: NaN, lists: [1] };
+  const both = (details: number) => [`${code(1)} ${details} 111+area`];
+  const run = (writtenAt: number) => ({ source: '111', writtenAt, lists: [1] });
+  expect(imported([undated, run(2), run(1)])).toEqual([
+    `${code(1)} 2 111+area`,
+  ]);
+  expect(imported([run(2), undated, run(1)])).toEqual(both(NaN));
+  expect(imported([run(1), run(2), undated])).toEqual(both(NaN));
+});
+
+it("knows a Pocket Query by its number with the query's name after it", () => {
+  const runs = (source: string) => [
+    { source, writtenAt: 1, lists: [1, 2] },
+    { source, writtenAt: 2, lists: [2] },
+  ];
+  expect(imported(runs('26071826_taunus'))).toHaveLength(1);
+  expect(imported(runs('260718_taunus-wpts'))).toHaveLength(1);
+  expect(imported(runs('26071_taunus'))).toHaveLength(2);
+  expect(imported(runs('26071826 taunus'))).toHaveLength(2);
+  expect(imported(runs('26071826_'))).toHaveLength(2);
+  expect(imported(runs('a26071826_taunus'))).toHaveLength(2);
+});
+
 describe('newestParking', () => {
   const area = (name: string) => ({ name, latitude: 1, longitude: 2 });
   const parking = (source: string, writtenAt: number) => ({

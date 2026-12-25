@@ -20,8 +20,8 @@ export interface ListedParking {
   run: QueryRun;
 }
 
-/** A Pocket Query's files are named by its number; any other name can be the user's own for two areas, `Taunus (1)` and `Taunus (2)`. */
-const POCKET_QUERY_NAME = /^\d+(?:-wpts)?$/;
+/** A Pocket Query's files are named by its number, with its name after it if the user chose so; any other name can be the user's own for two areas, `Taunus (1)` and `Taunus (2)`. */
+const POCKET_QUERY_NAME = /^(?:\d+|\d{6,}_.+)(?:-wpts)?$/;
 
 /** Tells the older runs of a Pocket Query among the runs of one import, which the newer one replaces as when imported after them. */
 function supersededAmong(
@@ -52,8 +52,10 @@ export function newestCaches(
 ): Geocache[] {
   const isSuperseded = supersededAmong(runs);
   const byCode = new Map<string, ListedCache>();
-  for (const { cache, run } of listed) {
-    // An older run keeps no cache, but its details can still be newer than another query's.
+  // Superseded listings first: they keep no cache, their details count only by date, and never for being listed later.
+  const superseded = listed.filter(({ run }) => isSuperseded(run));
+  const current = listed.filter(({ run }) => !isSuperseded(run));
+  for (const { cache, run } of [...superseded, ...current]) {
     const sources = isSuperseded(run) ? [] : [run.source];
     const incoming = { cache: { ...cache, sources }, run };
     const present = byCode.get(cache.code);

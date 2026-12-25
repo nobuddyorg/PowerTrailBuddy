@@ -31,7 +31,7 @@ import { GUIDE_STYLE, lineStyle, markerStyle } from './styles';
 import { stackAtBottom } from './stacking';
 import type { MapMarker, MapProps } from './types';
 import { followView, revealPoint, showView, toLatLng } from './views';
-import { watchSize } from './watchSize';
+import { watchSize, type Shown } from './watchSize';
 import { drawWayArrows } from './wayArrows';
 
 type Leaflet = typeof import('leaflet');
@@ -77,8 +77,8 @@ export default function MapView({
   const coveredRef = useRef(coveredBottom);
   const followRef = useRef(follow);
   const markersRef = useRef({ background, content });
-  // How to show again what the app last showed; unset once the user has moved the map on.
-  const lastShown = useRef<() => void>(undefined);
+  const lastShown = useRef<Shown>(undefined);
+  const sizeWatch = useRef<ReturnType<typeof watchSize>>(undefined);
 
   useEffect(() => {
     callbacks.current = { onSelectTrail, onSelectCache, onUserPan };
@@ -146,7 +146,7 @@ export default function MapView({
     return addControls(loaded, {
       labels: { attribution, zoomIn, zoomOut },
       onMove: () => {
-        lastShown.current = undefined;
+        if (lastShown.current) lastShown.current.movedOn = true;
         callbacks.current.onUserPan?.();
       },
     });
@@ -293,19 +293,22 @@ export default function MapView({
     // The follow fit below runs in the same commit, and this fit's zoom animation would outlast it.
     if (followRef.current.length > 0) return;
     const show = frame.zoom === 'keep' ? revealPoint : showView;
-    lastShown.current = () =>
-      show(map, { points: frame.points, coveredBottom: coveredRef.current });
-    lastShown.current();
+    const { points } = frame;
+    const again = () =>
+      show(map, { points, coveredBottom: coveredRef.current });
+    lastShown.current = { points, again, movedOn: false };
+    again();
   }, [loaded, frame]);
 
   useEffect(() => {
     if (!loaded || follow.length === 0) return;
-    lastShown.current = () =>
+    const again = () =>
       followView(loaded.map, {
         points: follow,
         coveredBottom: coveredRef.current,
       });
-    lastShown.current();
+    lastShown.current = { points: follow, again, movedOn: false };
+    again();
   }, [loaded, follow]);
 
   // After the fits above: added with the map, the tiles of its start view are fetched from OpenStreetMap only to be dropped.
@@ -318,14 +321,14 @@ export default function MapView({
 
   useEffect(() => {
     if (!loaded) return;
-    return watchSize(loaded.map, {
+    sizeWatch.current = watchSize(loaded.map, {
       coveredBottom: () => coveredRef.current,
-      showAgain: () => {
-        lastShown.current?.();
-        return lastShown.current !== undefined;
-      },
+      lastShown: () => lastShown.current,
     });
+    return sizeWatch.current.stop;
   }, [loaded]);
+
+  useEffect(() => sizeWatch.current?.coverChanged(), [coveredBottom]);
 
   return (
     <div

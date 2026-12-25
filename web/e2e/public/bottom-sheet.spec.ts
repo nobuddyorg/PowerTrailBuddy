@@ -133,8 +133,13 @@ test.describe('a phone held sideways', () => {
 });
 
 test.describe('turning a phone sideways', () => {
-  const turn = (page: Page) =>
-    page.setViewportSize({ width: 800, height: 400 });
+  async function turn(app: Pages, page: Page) {
+    await page.setViewportSize({ width: 800, height: 400 });
+    await expect
+      .poll(async () => (await app.map().boundingBox())!.width)
+      .toBe(800);
+    await app.map.settledZoom();
+  }
 
   /** Waits until the element is on the part of the map the panel leaves in sight. */
   async function expectInSight(app: Pages, element: Locator) {
@@ -153,12 +158,12 @@ test.describe('turning a phone sideways', () => {
     await app.trails.do.openTrail(0);
     await app.map.settledZoom();
 
-    await turn(page);
+    await turn(app, page);
 
     await expectInSight(app, app.map.locators.badges.first());
   });
 
-  test('keeps in sight what the user zoomed to by hand', async ({
+  test('keeps it in sight at the zoom the user set by hand', async ({
     on,
     page,
   }) => {
@@ -167,10 +172,27 @@ test.describe('turning a phone sideways', () => {
     await app.map.do.zoomOut();
     const zoom = await app.map.settledZoom();
 
-    await turn(page);
+    await turn(app, page);
 
     await expectInSight(app, app.map.locators.badges.first());
     expect(await app.map.settledZoom()).toBe(zoom);
+  });
+
+  test('keeps it in sight where the user lowered the panel and dragged the map', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trails.do.openTrail(0);
+    await app.map.settledZoom();
+    await app.bottomSheet.do.pressOnHandle('ArrowDown');
+    await expect(app.bottomSheet()).toHaveAttribute('data-snap', 'peek');
+    await app.map.do.dragDown(240);
+    await expectInSight(app, app.map.locators.badges.first());
+
+    await turn(app, page);
+
+    await expectInSight(app, app.map.locators.badges.first());
   });
 
   test('keeps the user in sight while the map follows them, with no new position', async ({
@@ -184,7 +206,7 @@ test.describe('turning a phone sideways', () => {
     await expect(app.map.locators.position).toBeVisible();
     await app.map.settledZoom();
 
-    await turn(page);
+    await turn(app, page);
 
     await expectInSight(app, app.map.locators.position);
   });

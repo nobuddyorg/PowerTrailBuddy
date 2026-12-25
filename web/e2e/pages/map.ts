@@ -7,6 +7,8 @@ interface MapView {
   do: {
     /** Waits until tiles have failed and none is still loading. */
     awaitFailedTiles(): Promise<void>;
+    /** Drags the map down by hand, this far. */
+    dragDown(pixels: number): Promise<void>;
     locate(): Promise<void>;
     openTrailByBadge(index: number): Promise<void>;
     /** Taps the map exactly at `point`, once the map is at rest. */
@@ -108,6 +110,19 @@ export function initMap(page: Page): MapView {
     return { x: x + width / 2, y: y + height / 2 };
   };
   const interactions = {
+    dragDown: async (pixels: number) => {
+      await settledZoom();
+      const box = (await root.boundingBox())!;
+      // Near the left edge, clear of the buttons and the trails.
+      const x = box.x + 20;
+      const y = box.y + 60;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + pixels, { steps: 8 });
+      // Let go at rest: Leaflet flings the map on after a quick drag, how far depends on the machine.
+      await settledZoom();
+      await page.mouse.up();
+    },
     awaitFailedTiles: async () => {
       // A failed image is as complete as a loaded one; only one still on its way is not.
       await expect

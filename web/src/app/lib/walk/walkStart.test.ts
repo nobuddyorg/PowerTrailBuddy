@@ -47,6 +47,11 @@ describe('the start of a walk', () => {
     const reopened = reopenSkipped(skip(on, 'GCS3'));
     expect(reopened.codes).toEqual(['GCS3', 'GCS2', 'GCS1']);
     expect(reopened.start).toBe(FIRST);
+    const toFirst = headFor(reopened, 'GCS1');
+    expect(toFirst.start).toBe(FIRST);
+    expect(
+      takeBackHeading(toFirst, { before: reopened, code: 'GCS1' }).start,
+    ).toBe(FIRST);
     const last = recordOutcome(reopened, 'GCS3', 'found', AT);
     expect(withoutOutcome(last, 'GCS3').start).toBe(FIRST);
   });

@@ -116,7 +116,9 @@ function reopened(state: WalkState, code: string): WalkState {
 /** Takes back the outcome of `code`; the cache becomes open again where it stands, and a walk that began with it has not begun. */
 export function withoutOutcome(state: WalkState, code: string): WalkState {
   const next = reopened(state, code);
-  if (next.history.length > 0 || next.start?.code !== code) return next;
+  // Unchanged, a walk whose skipped caches are open again keeps its start.
+  if (next === state || next.history.length > 0 || next.start?.code !== code)
+    return next;
   const unbegun = { ...next };
   delete unbegun.start;
   return unbegun;

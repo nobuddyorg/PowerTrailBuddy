@@ -31,6 +31,13 @@ describe('startOf', () => {
     expect(startOf([], unparked)).toEqual(unparked);
   });
 
+  it('takes the parking the start lists now over the one it listed when the walk began', () => {
+    const began = makeCache({ ...START, code: 'GC1', parking: north(100) });
+    const moved = { ...began, parking: north(300) };
+    expect(startOf([moved], began)).toEqual(moved);
+    expect(startOf([{ ...began, parking: undefined }], began)).toEqual(began);
+  });
+
   it('is nothing without a cache', () => {
     expect(startOf([])).toBeUndefined();
   });

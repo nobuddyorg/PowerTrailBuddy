@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Coordinates } from '../../lib/geocache/types';
 import {
+  areInSight,
   centreInSight,
   centreOn,
   followView,
@@ -63,6 +64,29 @@ describe('centreInSight', () => {
       expect(lat).toBeCloseTo(SOUTH.latitude, 3);
       expect(lng).toBeCloseTo(SOUTH.longitude, 3);
     }
+  });
+});
+
+describe('areInSight', () => {
+  const cover = { viewportHeight: VIEWPORT_HEIGHT, coveredBottom: 0.5 };
+
+  it.each([
+    [200, 150, true],
+    [2, 2, true],
+    [398, 298, true],
+    [-3, 150, false],
+    [403, 150, false],
+    [200, -3, false],
+    [200, 303, false],
+  ])('tells whether a point at %i, %i is on the uncovered part', (x, y, is) => {
+    const map = mapOf();
+    map.setZoom(15, { animate: false });
+    const at = (left: number, top: number) => {
+      const { lat, lng } = map.containerPointToLatLng([left, top]);
+      return { latitude: lat, longitude: lng };
+    };
+    expect(areInSight(map, [at(x, y)], cover)).toBe(is);
+    expect(areInSight(map, [at(100, 100), at(x, y)], cover)).toBe(is);
   });
 });
 
