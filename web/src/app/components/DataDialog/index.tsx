@@ -11,6 +11,7 @@ import { FieldNotesImport } from '../FieldNotesImport';
 import { Icon } from '../Icon';
 import { ImportButton } from '../ImportButton';
 import { Modal } from '../Modal';
+import { PocketQuerySteps } from '../PocketQuerySteps';
 import { buttonClasses } from '../ui/classes';
 import { Queries } from './Queries';
 
@@ -96,6 +97,18 @@ export function DataDialog(props: DataDialogProps) {
         )}
         <Queries caches={props.caches} onRemove={props.onRemoveQuery} />
         <section className="space-y-2">
+          <details data-testid="query-help" className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+              <Icon
+                name="chevron"
+                className="h-4 w-4 shrink-0 group-open:rotate-90"
+              />
+              {t('data.queryHelp')}
+            </summary>
+            <div className="pb-2 pt-1">
+              <PocketQuerySteps />
+            </div>
+          </details>
           <p className="text-sm text-muted-foreground">
             {t('data.importHelp')}
           </p>

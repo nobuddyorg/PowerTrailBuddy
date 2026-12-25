@@ -39,6 +39,28 @@ test.describe('importing a Pocket Query', () => {
     );
   });
 
+  test('explains how to get the next query once one is imported', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([gpxFile('9876543.gpx', QUICK_TRAIL)]);
+    await expect(app.trails.locators.count).toHaveText('1 trail');
+    await app.home.do.dismissImportSummary();
+
+    await app.data.do.open();
+    await expect(app.data.locators.links.pocketQueries).toBeHidden();
+    await app.data.do.showQueryHelp();
+    await expect(app.data.locators.links.pocketQueries).toHaveAttribute(
+      'href',
+      'https://www.geocaching.com/pocket/',
+    );
+    await app.data.do.importFiles([gpxFile('9876544.gpx', LONG_TRAIL)]);
+
+    await expect(app.trails.locators.count).toHaveText('2 trails');
+  });
+
   test('says which file of a batch it refused, and imports the rest', async ({
     on,
     page,

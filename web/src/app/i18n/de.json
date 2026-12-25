@@ -332,6 +332,7 @@
     "locallyFound": "Hier als gefunden markiert",
     "ignored": "Ignoriert",
     "lastImport": "Letzter Import",
+    "queryHelp": "So kommst du an eine Pocket Query",
     "importHelp": "Weitere Pocket Query oder einen neueren Lauf importieren: Sie wird mit dem Vorhandenen zusammengeführt, neuere Daten gewinnen; ein Cache, den ein neuerer Lauf nicht mehr enthält, wird entfernt.",
     "import": "Weitere importieren",
     "notesHelp": "Field Notes gespeichert, aber noch nicht hochgeladen? Lade geocache_visits.txt hier, ergänze einen Logtext und speichere sie neu. Ein Logtext in der Datei wird ersetzt.",

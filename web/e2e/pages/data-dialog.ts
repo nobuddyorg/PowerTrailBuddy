@@ -19,6 +19,7 @@ interface DataDialog {
     open(): Promise<void>;
     removeQuery(query: string): Promise<void>;
     saveFieldNotes(): Promise<Download>;
+    showQueryHelp(): Promise<void>;
     startImport(files: FilePayload[]): Promise<void>;
     writeLogText(text: string): Promise<void>;
   };
@@ -44,6 +45,7 @@ interface DataDialog {
     importInput: Locator;
     lastImport: Locator;
     links: {
+      pocketQueries: Locator;
       uploadDrafts: Locator;
     };
     queries: Locator;
@@ -76,6 +78,7 @@ export function initDataDialog(page: Page): DataDialog {
     importInput: root.getByTestId('import-input'),
     lastImport: root.getByTestId('last-import'),
     links: {
+      pocketQueries: root.getByTestId('pocket-queries-link'),
       uploadDrafts: root.getByTestId('upload-drafts-link'),
     },
     queries: root.getByTestId('stored-query'),
@@ -127,6 +130,10 @@ export function initDataDialog(page: Page): DataDialog {
       const download = page.waitForEvent('download');
       await locators.buttons.saveFieldNotes.click();
       return download;
+    },
+    showQueryHelp: async () => {
+      await root.getByTestId('query-help').locator('summary').click();
+      await expect(locators.links.pocketQueries).toBeVisible();
     },
     writeLogText: async (text: string) => {
       await locators.fieldNotes.logText.fill(text);

@@ -77,6 +77,15 @@ describe('DataDialog', () => {
     expect(onImport).toHaveBeenCalledWith([file]);
   });
 
+  it('explains on request how to get another Pocket Query', () => {
+    renderDialog();
+    const link = screen.getByText('Open Pocket Queries');
+    expect(link).not.toBeVisible();
+    fireEvent.click(screen.getByText('How to get a Pocket Query'));
+    expect(link).toBeVisible();
+    expect(link).toHaveAttribute('href', 'https://www.geocaching.com/pocket/');
+  });
+
   it('shows a running import', () => {
     renderDialog({ importing: true });
     expect(screen.getByLabelText('Importing…')).toBeDisabled();

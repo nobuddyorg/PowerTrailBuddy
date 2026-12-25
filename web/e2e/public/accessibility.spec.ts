@@ -61,6 +61,7 @@ test.describe('accessibility', () => {
 
     test('the data dialog', async ({ on, page }, testInfo) => {
       await on(page).data.do.open();
+      await on(page).data.do.showQueryHelp();
       await expectNoSeriousA11yViolations(page, testInfo);
     });
   });
