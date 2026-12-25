@@ -20,6 +20,17 @@ describe('startOf', () => {
     expect(startOf(caches)).toEqual({ ...first, parking: near });
   });
 
+  it('stays where the walk began, with parking listed since, or the one it had', () => {
+    const near = north(100);
+    const far = north(300);
+    const began = makeCache({ ...START, code: 'GC1', parking: near });
+    const next = makeCache({ code: 'GC2', parking: far });
+    expect(startOf([next], began)).toEqual(began);
+    const unparked = { ...began, parking: undefined };
+    expect(startOf([next], unparked)).toEqual({ ...began, parking: far });
+    expect(startOf([], unparked)).toEqual(unparked);
+  });
+
   it('is nothing without a cache', () => {
     expect(startOf([])).toBeUndefined();
   });

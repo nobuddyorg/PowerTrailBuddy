@@ -1,57 +1,74 @@
 import { sourcesOf } from './mergeCaches';
+import type { ParkingArea } from './parking';
 import type { Geocache } from './types';
 
-/** A cache as one document lists it, and when that document was written: NaN when it does not say. */
-export interface DatedCache {
-  cache: Geocache;
-  writtenAt: number;
-}
-
-/** A GPX document as a run of a query. */
+/** A GPX document as a run of a query, and when it was written: NaN when it does not say. */
 export interface QueryRun {
   source: string;
   writtenAt: number;
 }
 
-/** A Pocket Query's file is named by its number; any other name can be the user's own for two areas, `Taunus (1)` and `Taunus (2)`. */
-const POCKET_QUERY_NAME = /^\d+$/;
+/** A cache as one document lists it. */
+export interface ListedCache {
+  cache: Geocache;
+  run: QueryRun;
+}
 
-/** Without what an older run of a Pocket Query lists, once the import holds a newer run of it, as when imported one after the other. */
-function withoutOlderRuns(
-  caches: readonly DatedCache[],
+/** A parking area as one document lists it. */
+export interface ListedParking {
+  area: ParkingArea;
+  run: QueryRun;
+}
+
+/** A Pocket Query's files are named by its number; any other name can be the user's own for two areas, `Taunus (1)` and `Taunus (2)`. */
+const POCKET_QUERY_NAME = /^\d+(?:-wpts)?$/;
+
+/** Tells the older runs of a Pocket Query among the runs of one import, which the newer one replaces as when imported after them. */
+function supersededAmong(
   runs: readonly QueryRun[],
-): DatedCache[] {
+): (run: QueryRun) => boolean {
   const newest = new Map<string, number>();
   for (const { source, writtenAt } of runs) {
     if (!POCKET_QUERY_NAME.test(source) || Number.isNaN(writtenAt)) continue;
     newest.set(source, Math.max(writtenAt, newest.get(source) ?? writtenAt));
   }
-  return caches.filter(({ cache, writtenAt }) => {
-    // Still one document's cache, so it names that document's query alone.
-    const latest = newest.get(cache.sources[0]) ?? NaN;
-    // NaN, an unknown date, is neither older nor newer.
-    return Number.isNaN(writtenAt - latest) || writtenAt >= latest;
-  });
+  // NaN, an unknown date, compares false.
+  return ({ source, writtenAt }) => writtenAt < (newest.get(source) ?? NaN);
 }
 
 /** Of one cache listed twice, the newer document's data, the later one's when they do not say, with the queries of both. */
-function newerOf(present: DatedCache, incoming: DatedCache): DatedCache {
+function newerOf(present: ListedCache, incoming: ListedCache): ListedCache {
   // NaN, an unknown date, compares false.
-  const newer = present.writtenAt > incoming.writtenAt ? present : incoming;
+  const isOlder = present.run.writtenAt > incoming.run.writtenAt;
+  const newer = isOlder ? present : incoming;
   const sources = sourcesOf(present.cache.sources, incoming.cache.sources);
   return { ...newer, cache: { ...newer.cache, sources } };
 }
 
-/** Each cache of an import once, as its newest document has it. */
+/** Each cache of an import once, as its newest document has it, with the queries whose newest run lists it; without any, it is gone. */
 export function newestCaches(
-  caches: readonly DatedCache[],
+  listed: readonly ListedCache[],
   runs: readonly QueryRun[],
 ): Geocache[] {
-  const byCode = new Map<string, DatedCache>();
-  for (const incoming of withoutOlderRuns(caches, runs)) {
-    const { code } = incoming.cache;
-    const present = byCode.get(code);
-    byCode.set(code, present ? newerOf(present, incoming) : incoming);
+  const isSuperseded = supersededAmong(runs);
+  const byCode = new Map<string, ListedCache>();
+  for (const { cache, run } of listed) {
+    // An older run keeps no cache, but its details can still be newer than another query's.
+    const sources = isSuperseded(run) ? [] : [run.source];
+    const incoming = { cache: { ...cache, sources }, run };
+    const present = byCode.get(cache.code);
+    byCode.set(cache.code, present ? newerOf(present, incoming) : incoming);
   }
-  return [...byCode.values()].map(({ cache }) => cache);
+  return [...byCode.values()]
+    .map(({ cache }) => cache)
+    .filter((cache) => cache.sources.length > 0);
+}
+
+/** The parking areas of an import, without what only an older run of a Pocket Query lists. */
+export function newestParking(
+  listed: readonly ListedParking[],
+  runs: readonly QueryRun[],
+): ParkingArea[] {
+  const isSuperseded = supersededAmong(runs);
+  return listed.filter(({ run }) => !isSuperseded(run)).map(({ area }) => area);
 }

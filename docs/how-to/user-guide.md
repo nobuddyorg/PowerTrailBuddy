@@ -86,7 +86,8 @@ caches.
 Name other GPX files you import (from GSAK, c:geo, …) after what they hold:
 importing a different area under the same file name replaces the first
 area's caches. A number in brackets at the end does not count, as browsers add
-one to a repeated download: `Taunus (2).gpx` replaces `Taunus (1).gpx`.
+one to a repeated download: imported later, `Taunus (2).gpx` replaces
+`Taunus (1).gpx`. Picked together, both are kept.
 
 With the app open twice, say installed and in a browser tab, neither loses
 what the other imports, marks found or ignores, or logs on a walk. Switch back

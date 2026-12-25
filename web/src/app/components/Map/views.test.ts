@@ -3,7 +3,14 @@ import L from 'leaflet';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Coordinates } from '../../lib/geocache/types';
-import { followView, revealPoint, showView, toLatLng } from './views';
+import {
+  centreInSight,
+  centreOn,
+  followView,
+  revealPoint,
+  showView,
+  toLatLng,
+} from './views';
 
 const VIEWPORT_HEIGHT = 800;
 // Two points about 1.4 km apart, on a line from south to north.
@@ -37,6 +44,26 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const map of maps.splice(0)) map.remove();
+});
+
+describe('centreInSight', () => {
+  it('is the point centreOn put in the middle above what covers the bottom', () => {
+    for (const coveredBottom of [0, 0.5]) {
+      const map = mapOf();
+      centreOn(map, toLatLng(SOUTH), { zoom: 15, coveredBottom });
+      expect(map.getZoom()).toBe(15);
+      expect(heightOf(map, SOUTH)).toBeCloseTo(
+        (700 - VIEWPORT_HEIGHT * coveredBottom) / 2,
+        -1,
+      );
+      const { lat, lng } = centreInSight(map, {
+        viewportHeight: VIEWPORT_HEIGHT,
+        coveredBottom,
+      });
+      expect(lat).toBeCloseTo(SOUTH.latitude, 3);
+      expect(lng).toBeCloseTo(SOUTH.longitude, 3);
+    }
+  });
 });
 
 describe('showView', () => {

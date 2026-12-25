@@ -3,8 +3,14 @@ import JSZip from 'jszip';
 import { listsMoreEntriesThan } from './archiveDirectory';
 import { decodeXml } from './decodeXml';
 import { sourcesOf } from './mergeCaches';
-import { newestCaches, type DatedCache, type QueryRun } from './newestCaches';
-import { withParking, type ParkingArea } from './parking';
+import {
+  newestCaches,
+  newestParking,
+  type ListedCache,
+  type ListedParking,
+  type QueryRun,
+} from './newestCaches';
+import { withParking } from './parking';
 import { GpxParseError, parseGpx } from './parseGpx';
 import type { Geocache } from './types';
 
@@ -101,10 +107,10 @@ function isArchive(name: string, bytes: Uint8Array): boolean {
   return extension === 'zip';
 }
 
-/** What GPX documents contribute: their caches, each with its document's query, their parking areas and the runs they are. */
+/** What GPX documents contribute: their caches and parking areas, and the runs of a query they are. */
 interface GpxContent {
-  caches: DatedCache[];
-  parkingAreas: ParkingArea[];
+  caches: ListedCache[];
+  parkingAreas: ListedParking[];
   runs: QueryRun[];
   unreadableCaches: number;
 }
@@ -114,13 +120,11 @@ function contentOf(text: string, fileName: string): GpxContent {
   try {
     const { caches, parkingAreas, writtenAt, unreadableCaches } =
       parseGpx(text);
+    const run = { source, writtenAt };
     return {
-      caches: caches.map((cache) => ({
-        cache: { ...cache, sources: [source] },
-        writtenAt,
-      })),
-      parkingAreas,
-      runs: [{ source, writtenAt }],
+      caches: caches.map((cache) => ({ cache, run })),
+      parkingAreas: parkingAreas.map((area) => ({ area, run })),
+      runs: [run],
       unreadableCaches,
     };
   } catch (error) {
@@ -266,7 +270,7 @@ async function importFile(file: File): Promise<ImportedContent> {
 /** How many caches the import would hold with these added, each code once. */
 function cacheCountWith(
   codes: ReadonlySet<string>,
-  caches: readonly DatedCache[],
+  caches: readonly ListedCache[],
 ): number {
   return new Set([...codes, ...caches.map(({ cache }) => cache.code)]).size;
 }
@@ -277,8 +281,8 @@ export async function importFiles(
   { maxCaches = MAX_IMPORT_CACHES }: { maxCaches?: number } = {},
 ): Promise<ImportResult> {
   const codes = new Set<string>();
-  const caches: DatedCache[] = [];
-  const parkingAreas: ParkingArea[] = [];
+  const caches: ListedCache[] = [];
+  const parkingAreas: ListedParking[] = [];
   const reports: ImportedFile[] = [];
   const runs: QueryRun[] = [];
   for (const file of files) {
@@ -297,7 +301,10 @@ export async function importFiles(
     runs.push(...imported.runs);
   }
   return {
-    caches: withParking(newestCaches(caches, runs), parkingAreas),
+    caches: withParking(
+      newestCaches(caches, runs),
+      newestParking(parkingAreas, runs),
+    ),
     files: reports,
     sources: sourcesOf(runs.map(({ source }) => source)),
   };

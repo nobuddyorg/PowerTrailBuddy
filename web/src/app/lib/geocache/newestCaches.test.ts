@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { syntheticCache } from './gpx.test-support';
-import { newestCaches, type DatedCache, type QueryRun } from './newestCaches';
+import {
+  newestCaches,
+  newestParking,
+  type ListedCache,
+  type QueryRun,
+} from './newestCaches';
 
 interface GivenRun extends QueryRun {
   /** The numbers of its caches. */
@@ -10,13 +15,10 @@ interface GivenRun extends QueryRun {
 
 /** What importing these runs together leaves, as `<code> <run's date>` with the queries that keep it. */
 function imported(runs: readonly GivenRun[]) {
-  const caches: DatedCache[] = runs.flatMap(({ source, writtenAt, lists }) =>
+  const caches: ListedCache[] = runs.flatMap(({ source, writtenAt, lists }) =>
     lists.map((number) => ({
-      cache: syntheticCache(number, {
-        name: String(writtenAt),
-        sources: [source],
-      }),
-      writtenAt,
+      cache: syntheticCache(number, { name: String(writtenAt), sources: [] }),
+      run: { source, writtenAt },
     })),
   );
   return newestCaches(caches, runs).map(
@@ -42,9 +44,15 @@ describe('newestCaches', () => {
     expect(imported([older, { ...newer, lists: [] }])).toEqual([]);
   });
 
-  it('keeps a cache another query lists, for that query alone', () => {
-    const other = { source: '222', writtenAt: 0, lists: [1] };
-    expect(imported([older, newer, other])).toContain(`${code(1)} 0 222`);
+  it('keeps a cache another query lists, for that query alone, with the newest details of all', () => {
+    const at = (writtenAt: number) => ({
+      source: '222',
+      writtenAt,
+      lists: [1],
+    });
+    expect(imported([older, newer, at(0)])).toContain(`${code(1)} 1 222`);
+    expect(imported([at(0), newer, older])).toContain(`${code(1)} 1 222`);
+    expect(imported([older, newer, at(2)])).toContain(`${code(1)} 2 222`);
   });
 
   it('keeps both runs when a date is missing or they are equal', () => {
@@ -65,5 +73,40 @@ describe('newestCaches', () => {
         ]),
       ).toHaveLength(3);
     }
+  });
+});
+
+describe('newestParking', () => {
+  const area = (name: string) => ({ name, latitude: 1, longitude: 2 });
+  const parking = (source: string, writtenAt: number) => ({
+    area: area(`PK${writtenAt}`),
+    run: { source, writtenAt },
+  });
+  const kept = (...listed: ReturnType<typeof parking>[]) =>
+    newestParking(
+      listed,
+      listed.map(({ run }) => run),
+    ).map(({ name }) => name);
+
+  it("leaves out the areas of a Pocket Query's older waypoints file", () => {
+    expect(kept(parking('111-wpts', 1), parking('111-wpts', 2))).toEqual([
+      'PK2',
+    ]);
+    expect(kept(parking('111-wpts', 2), parking('111-wpts', 1))).toEqual([
+      'PK2',
+    ]);
+  });
+
+  it('keeps those of another query, of its own caches file, and of any other name', () => {
+    expect(kept(parking('111-wpts', 1), parking('222-wpts', 2))).toHaveLength(
+      2,
+    );
+    expect(kept(parking('111-wpts', 1), parking('111', 2))).toHaveLength(2);
+    expect(kept(parking('tour-wpts', 1), parking('tour-wpts', 2))).toHaveLength(
+      2,
+    );
+    expect(kept(parking('111-wpts2', 1), parking('111-wpts2', 2))).toHaveLength(
+      2,
+    );
   });
 });

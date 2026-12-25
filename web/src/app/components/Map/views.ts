@@ -1,4 +1,10 @@
-import type { FitBoundsOptions, LatLngTuple, Map as LeafletMap } from 'leaflet';
+import type {
+  FitBoundsOptions,
+  LatLng,
+  LatLngExpression,
+  LatLngTuple,
+  Map as LeafletMap,
+} from 'leaflet';
 
 import type { Coordinates } from '../../lib/geocache/types';
 import { viewMargins } from './viewMargins';
@@ -66,8 +72,39 @@ export function followView(map: LeafletMap, { points, coveredBottom }: View) {
     });
     return;
   }
-  const { covered } = marginsOf(map, { coveredBottom, edge: FOLLOW_EDGE });
   const zoom = Math.max(map.getZoom(), FOLLOW_MIN_ZOOM);
-  const point = map.project(toLatLng(points[0]), zoom).add([0, covered / 2]);
-  map.setView(map.unproject(point, zoom), zoom);
+  centreOn(map, toLatLng(points[0]), { zoom, coveredBottom });
+}
+
+/** Puts a point in the middle of the uncovered part. */
+export function centreOn(
+  map: LeafletMap,
+  point: LatLngExpression,
+  {
+    zoom,
+    coveredBottom,
+    animate,
+  }: { zoom: number; coveredBottom: number; animate?: boolean },
+) {
+  const { covered } = marginsOf(map, { coveredBottom, edge: 0 });
+  const centre = map.project(point, zoom).add([0, covered / 2]);
+  map.setView(map.unproject(centre, zoom), zoom, { animate });
+}
+
+/** What is in the middle of the uncovered part, by the size Leaflet last measured and the viewport of then. */
+export function centreInSight(
+  map: LeafletMap,
+  {
+    viewportHeight,
+    coveredBottom,
+  }: { viewportHeight: number; coveredBottom: number },
+): LatLng {
+  const { x, y } = map.getSize();
+  const { covered } = viewMargins({
+    viewportHeight,
+    coveredBottom,
+    mapHeight: y,
+    edge: 0,
+  });
+  return map.containerPointToLatLng([x / 2, (y - covered) / 2]);
 }

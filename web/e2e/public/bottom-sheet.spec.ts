@@ -1,6 +1,12 @@
+import type { Locator, Page } from '@playwright/test';
+
 import { expect, test } from '../fixture';
 
-import { pocketQueryZip } from '../pocketQuery';
+import { placeDevice } from '../helpers';
+import type { createPageTree } from '../pages';
+import { offset, pocketQueryZip } from '../pocketQuery';
+
+type Pages = ReturnType<typeof createPageTree>;
 
 // Phone-sized in every project, desktop engines included: the sheet exists only below the wide layout.
 test.use({ locale: 'en-GB', viewport: { width: 400, height: 800 } });
@@ -127,24 +133,60 @@ test.describe('a phone held sideways', () => {
 });
 
 test.describe('turning a phone sideways', () => {
-  test('keeps the open trail in the part of the map left in sight', async ({
+  const turn = (page: Page) =>
+    page.setViewportSize({ width: 800, height: 400 });
+
+  /** Waits until the element is on the part of the map the panel leaves in sight. */
+  async function expectInSight(app: Pages, element: Locator) {
+    await expect
+      .poll(async () => {
+        const box = (await element.boundingBox())!;
+        const map = (await app.map().boundingBox())!;
+        const sheet = (await app.bottomSheet().boundingBox())!;
+        return box.y >= map.y && box.y + box.height <= sheet.y;
+      })
+      .toBe(true);
+  }
+
+  test('keeps the open trail in sight', async ({ on, page }) => {
+    const app = on(page);
+    await app.trails.do.openTrail(0);
+    await app.map.settledZoom();
+
+    await turn(page);
+
+    await expectInSight(app, app.map.locators.badges.first());
+  });
+
+  test('keeps in sight what the user zoomed to by hand', async ({
     on,
     page,
   }) => {
     const app = on(page);
     await app.trails.do.openTrail(0);
+    await app.map.do.zoomOut();
+    const zoom = await app.map.settledZoom();
+
+    await turn(page);
+
+    await expectInSight(app, app.map.locators.badges.first());
+    expect(await app.map.settledZoom()).toBe(zoom);
+  });
+
+  test('keeps the user in sight while the map follows them, with no new position', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await placeDevice(context, offset(-200));
+    const app = on(page);
+    await app.map.do.locate();
+    await expect(app.map.locators.position).toBeVisible();
     await app.map.settledZoom();
 
-    await page.setViewportSize({ width: 800, height: 400 });
+    await turn(page);
 
-    await expect
-      .poll(async () => {
-        const badge = (await app.map.locators.badges.first().boundingBox())!;
-        const map = (await app.map().boundingBox())!;
-        const sheet = (await app.bottomSheet().boundingBox())!;
-        return badge.y >= map.y && badge.y + badge.height <= sheet.y;
-      })
-      .toBe(true);
+    await expectInSight(app, app.map.locators.position);
   });
 });
 

@@ -16,6 +16,7 @@ import type {
   TileLayer,
 } from 'leaflet';
 
+import { addControls } from './controls';
 import {
   badgeElement,
   foundElement,
@@ -29,8 +30,8 @@ import { retryFailedTiles } from './retryFailedTiles';
 import { GUIDE_STYLE, lineStyle, markerStyle } from './styles';
 import { stackAtBottom } from './stacking';
 import type { MapMarker, MapProps } from './types';
-import { watchUserMoves } from './userMoves';
 import { followView, revealPoint, showView, toLatLng } from './views';
+import { watchSize } from './watchSize';
 import { drawWayArrows } from './wayArrows';
 
 type Leaflet = typeof import('leaflet');
@@ -72,13 +73,12 @@ export default function MapView({
 }: MapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>();
-  const labelsRef = useRef(labels);
   const callbacks = useRef({ onSelectTrail, onSelectCache, onUserPan });
   const coveredRef = useRef(coveredBottom);
   const followRef = useRef(follow);
   const markersRef = useRef({ background, content });
-  // How to show the last frame again; unset once the user or following has moved the map on.
-  const reframe = useRef<() => void>(undefined);
+  // How to show again what the app last showed; unset once the user has moved the map on.
+  const lastShown = useRef<() => void>(undefined);
 
   useEffect(() => {
     callbacks.current = { onSelectTrail, onSelectCache, onUserPan };
@@ -91,25 +91,14 @@ export default function MapView({
     let cancelled = false;
     let map: LeafletMap | undefined;
     let zoomAnimating = false;
-    let stopWatching = () => {};
     void (async () => {
       // Imported here: Leaflet touches window on import, which the static prerender has none of.
       const L = (await import('leaflet')).default;
       if (cancelled || !containerRef.current) return;
-      const { zoomIn, zoomOut, attribution } = labelsRef.current;
       map = L.map(containerRef.current, {
         zoomControl: false,
         attributionControl: false,
       }).setView([51, 10], 5);
-      // On the left, clear of the buttons: raised above the sheet, it would cover the lowest one on a small phone.
-      L.control.attribution({ position: 'bottomleft' }).addTo(map);
-      const zoomControl = L.control
-        .zoom({
-          position: 'topright',
-          zoomInTitle: zoomIn,
-          zoomOutTitle: zoomOut,
-        })
-        .addTo(map);
       const tiles = L.tileLayer(
         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         {
@@ -118,13 +107,8 @@ export default function MapView({
           updateWhenZooming: false,
           // A CORS tile is a readable response public/sw.js can keep for offline; an opaque one is not.
           crossOrigin: true,
-          attribution: `&copy; <a href="https://www.openstreetmap.org/copyright">${attribution}</a>`,
         },
       );
-      stopWatching = watchUserMoves(map, zoomControl, () => {
-        reframe.current = undefined;
-        callbacks.current.onUserPan?.();
-      });
       map.on('zoomanim', () => (zoomAnimating = true));
       // Not moveend, which a resize fires too, in the middle of an animation.
       map.on('zoomend', () => (zoomAnimating = false));
@@ -144,7 +128,6 @@ export default function MapView({
     })();
     return () => {
       cancelled = true;
-      stopWatching();
       setLoaded(undefined);
       const removed = map;
       // Leaflet 1.9 ends a zoom animation on a timer that remove() leaves running, which then reads the removed pane.
@@ -155,6 +138,19 @@ export default function MapView({
       else removed?.remove();
     };
   }, []);
+
+  // Apart from the map, so a change of language keeps the view set by hand.
+  const { attribution, zoomIn, zoomOut } = labels;
+  useEffect(() => {
+    if (!loaded) return;
+    return addControls(loaded, {
+      labels: { attribution, zoomIn, zoomOut },
+      onMove: () => {
+        lastShown.current = undefined;
+        callbacks.current.onUserPan?.();
+      },
+    });
+  }, [loaded, attribution, zoomIn, zoomOut]);
 
   // Leaflet reports the topmost marker within a fingertip's reach, on a dense trail often a neighbour of the one tapped.
   const selectNearest = useCallback(
@@ -297,18 +293,19 @@ export default function MapView({
     // The follow fit below runs in the same commit, and this fit's zoom animation would outlast it.
     if (followRef.current.length > 0) return;
     const show = frame.zoom === 'keep' ? revealPoint : showView;
-    reframe.current = () =>
+    lastShown.current = () =>
       show(map, { points: frame.points, coveredBottom: coveredRef.current });
-    reframe.current();
+    lastShown.current();
   }, [loaded, frame]);
 
   useEffect(() => {
     if (!loaded || follow.length === 0) return;
-    reframe.current = undefined;
-    followView(loaded.map, {
-      points: follow,
-      coveredBottom: coveredRef.current,
-    });
+    lastShown.current = () =>
+      followView(loaded.map, {
+        points: follow,
+        coveredBottom: coveredRef.current,
+      });
+    lastShown.current();
   }, [loaded, follow]);
 
   // After the fits above: added with the map, the tiles of its start view are fetched from OpenStreetMap only to be dropped.
@@ -319,20 +316,15 @@ export default function MapView({
     return stopRetrying;
   }, [loaded]);
 
-  // Leaflet caches the container size, so a resize leaves grey tiles until it re-measures; it keeps the centre, which a phone turned sideways has under the sheet.
   useEffect(() => {
-    const element = containerRef.current;
-    if (!loaded || !element) return;
-    let width = element.clientWidth;
-    const observer = new ResizeObserver(() => {
-      loaded.map.invalidateSize();
-      // The height alone changes with the keyboard and the address bar too.
-      if (element.clientWidth === width) return;
-      width = element.clientWidth;
-      reframe.current?.();
+    if (!loaded) return;
+    return watchSize(loaded.map, {
+      coveredBottom: () => coveredRef.current,
+      showAgain: () => {
+        lastShown.current?.();
+        return lastShown.current !== undefined;
+      },
     });
-    observer.observe(element);
-    return () => observer.disconnect();
   }, [loaded]);
 
   return (

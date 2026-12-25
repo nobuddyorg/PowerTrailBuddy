@@ -127,7 +127,7 @@ export function WalkView(props: WalkViewProps) {
   const begun = walk.start !== undefined || walk.history.length > 0;
   // Before its first outcome, and in an older build's walk, the first cache stands for the start.
   const start = useMemo(
-    () => walk.start ?? startOf(walkCaches),
+    () => startOf(walkCaches, walk.start),
     [walk.start, walkCaches],
   );
   const remainingMinutes = remainingWalkMinutes({

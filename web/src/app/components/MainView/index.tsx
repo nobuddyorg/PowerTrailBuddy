@@ -70,7 +70,7 @@ export function MainView({
   startLocation,
   onOpenSettings,
 }: MainViewProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const labels = useMapLabels();
   const wide = useMediaQuery('(min-width: 1024px)');
   const panel = usePanel();
@@ -284,8 +284,6 @@ export function MainView({
       <div className="relative min-h-0 flex-1">
         <div className="absolute inset-0">
           <MapView
-            // Leaflet takes its labels once, so a change of language starts it anew.
-            key={locale}
             content={content}
             background={background}
             guideLine={NO_GUIDE_LINE}

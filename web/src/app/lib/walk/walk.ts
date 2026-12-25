@@ -142,7 +142,7 @@ export function canHeadFor(state: WalkState, code: string): boolean {
 /** Goes to `code` next, a skipped one again; the later open caches follow it and the earlier ones come last, never turned around. */
 export function headFor(state: WalkState, code: string): WalkState {
   if (!canHeadFor(state, code)) return state;
-  return withOpenCodes(reopened(state, code), (open) =>
+  return withOpenCodes(withoutOutcome(state, code), (open) =>
     startingAt(open, open.indexOf(code)),
   );
 }
@@ -157,6 +157,8 @@ export function takeBackHeading(
   const place = before.history.indexOf(code);
   return {
     ...ordered,
+    // Taken back with the skip when that was all there was.
+    start: before.start,
     outcomes: { ...state.outcomes, [code]: before.outcomes[code] },
     history: [
       ...state.history.slice(0, place),
