@@ -12,7 +12,8 @@ coordinates of trail caches to a routing server.
 ## Create a Pocket Query for power trails
 
 Pocket Queries are a Geocaching.com Premium feature, under **Play → Pocket
-Queries**.
+Queries**. The first screen shows the steps from there to the import; later,
+**Your data → How to get a Pocket Query** shows them again.
 
 - **At most 1,000 caches** per query, the site's limit. For a larger area,
   create several queries with neighbouring centres and import them all; the
