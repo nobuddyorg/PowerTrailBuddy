@@ -16,16 +16,14 @@ import { directionName } from '../labels';
 /** From where a walk ended back to its start, in the user's navigation app; nothing once the walker is there. */
 export function WayBackLink({
   start,
-  caches,
   position,
 }: {
-  start: Coordinates;
-  caches: readonly Geocache[];
+  start: Geocache;
   position?: Coordinates;
 }) {
   const { t, locale } = useI18n();
   const navigateUrl = useApplePlatform() ? appleMapsUrl : geoUri;
-  const { kind, place } = wayBack(start, caches);
+  const { kind, place } = wayBack(start);
   if (position && distanceMeters(position, place) < CLOSE_METERS) return null;
   const toParking = kind === 'parking';
   const label = toParking

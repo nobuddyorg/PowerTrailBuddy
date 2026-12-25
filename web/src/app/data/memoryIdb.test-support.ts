@@ -5,6 +5,8 @@ export const memoryIdb = {
   values: new Map<string, unknown>(),
   refuseReads: false,
   refuseWrites: false,
+  /** Opening throws instead of rejecting, as where the user blocked a site's data. */
+  throwsOnOpening: false,
   /** The one entry a nearly full disk has no room for, while small ones still fit. */
   refusedName: '',
   /** A clear empties the store at once, as its transaction goes before later ones, but answers only after this. */
@@ -13,6 +15,7 @@ export const memoryIdb = {
     this.values.clear();
     this.refuseReads = false;
     this.refuseWrites = false;
+    this.throwsOnOpening = false;
     this.refusedName = '';
     this.clearAnswersAfter = Promise.resolve();
   },
@@ -20,7 +23,13 @@ export const memoryIdb = {
 
 const APP_STORE = 'powertrailbuddy/state';
 
-const key = (store: unknown, name: string) => `${String(store)}:${name}`;
+const key = (path: string, name: string) => `${path}:${name}`;
+
+/** idb-keyval's own shape of a store, with the store's path in place of its IDBObjectStore. */
+type FakeStore = <T>(
+  mode: IDBTransactionMode,
+  use: (path: string) => Promise<T>,
+) => Promise<T>;
 
 const refused = () =>
   Promise.reject<void>(new DOMException('full', 'QuotaExceededError'));
@@ -31,39 +40,46 @@ function write(work: () => void): Promise<void> {
   return Promise.resolve();
 }
 
-export function createStore(database: string, store: string): string {
-  return `${database}/${store}`;
+const unreadable = () =>
+  Promise.reject<never>(new DOMException('broken', 'UnknownError'));
+
+export function createStore(database: string, store: string): FakeStore {
+  return (_mode, use) => {
+    if (memoryIdb.throwsOnOpening) {
+      throw new DOMException('denied', 'SecurityError');
+    }
+    return use(`${database}/${store}`);
+  };
 }
 
-export function get(name: string, store: unknown): Promise<unknown> {
-  if (memoryIdb.refuseReads) {
-    return Promise.reject(new DOMException('broken', 'UnknownError'));
-  }
-  return Promise.resolve(
-    structuredClone(memoryIdb.values.get(key(store, name))),
+export function get(name: string, store: FakeStore): Promise<unknown> {
+  return store('readonly', (path) =>
+    memoryIdb.refuseReads
+      ? unreadable()
+      : Promise.resolve(structuredClone(memoryIdb.values.get(key(path, name)))),
   );
 }
 
-export async function getMany(names: string[], store: unknown) {
+export async function getMany(names: string[], store: FakeStore) {
   return Promise.all(names.map((name) => get(name, store)));
 }
 
-function namesIn(store: unknown): string[] {
-  const prefix = key(store, '');
+function namesIn(path: string): string[] {
+  const prefix = key(path, '');
   return [...memoryIdb.values.keys()]
     .filter((name) => name.startsWith(prefix))
     .map((name) => name.slice(prefix.length));
 }
 
-export function keys(store: unknown): Promise<string[]> {
-  return memoryIdb.refuseReads
-    ? Promise.reject(new DOMException('broken', 'UnknownError'))
-    : Promise.resolve(namesIn(store));
+export function keys(store: FakeStore): Promise<string[]> {
+  return store('readonly', (path) =>
+    memoryIdb.refuseReads ? unreadable() : Promise.resolve(namesIn(path)),
+  );
 }
 
-export function set(name: string, value: unknown, store: unknown) {
-  return write(() =>
-    memoryIdb.values.set(key(store, name), structuredClone(value)),
+export function set(name: string, value: unknown, store: FakeStore) {
+  return store('readwrite', (path) =>
+    write(() => memoryIdb.values.set(key(path, name), structuredClone(value))),
   );
 }
 
@@ -71,31 +87,38 @@ export function set(name: string, value: unknown, store: unknown) {
 export function update(
   name: string,
   updater: (old: unknown) => unknown,
-  store: unknown,
+  store: FakeStore,
 ) {
-  if (memoryIdb.refuseReads) {
-    return Promise.reject(new DOMException('broken', 'UnknownError'));
-  }
-  if (name === memoryIdb.refusedName) return refused();
-  return write(() => {
-    const old = structuredClone(memoryIdb.values.get(key(store, name)));
-    memoryIdb.values.set(key(store, name), structuredClone(updater(old)));
+  return store('readwrite', (path) => {
+    if (memoryIdb.refuseReads) return unreadable();
+    if (name === memoryIdb.refusedName) return refused();
+    return write(() => {
+      const old = structuredClone(memoryIdb.values.get(key(path, name)));
+      memoryIdb.values.set(key(path, name), structuredClone(updater(old)));
+    });
   });
 }
 
-export function del(name: string, store: unknown) {
-  return write(() => memoryIdb.values.delete(key(store, name)));
+export function del(name: string, store: FakeStore) {
+  return delMany([name], store);
 }
 
-export function delMany(names: string[], store: unknown) {
-  return write(() => {
-    for (const name of names) memoryIdb.values.delete(key(store, name));
+export function delMany(names: string[], store: FakeStore) {
+  return store('readwrite', (path) =>
+    write(() => {
+      for (const name of names) memoryIdb.values.delete(key(path, name));
+    }),
+  );
+}
+
+export function clear(store: FakeStore) {
+  return store('readwrite', async (path) => {
+    await write(() => {
+      for (const name of namesIn(path))
+        memoryIdb.values.delete(key(path, name));
+    });
+    await memoryIdb.clearAnswersAfter;
   });
-}
-
-export async function clear(store: unknown) {
-  await delMany(namesIn(store), store);
-  await memoryIdb.clearAnswersAfter;
 }
 
 /** What the app stored under `name`, as it would read it back. */

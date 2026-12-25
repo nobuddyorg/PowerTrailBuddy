@@ -33,6 +33,25 @@ test.describe('the data on this device', () => {
     await expect(app.data.locators.lastImport).toHaveText(/\d/);
   });
 
+  test('scrolls what the keyboard reaches into view, with the help open', async ({
+    on,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([await pocketQueryZip()]);
+    await app.data.do.open();
+    await app.data.do.showQueryHelp();
+
+    const { importButton, importInput, links } = app.data.locators;
+    await links.pocketQueries.focus();
+    await page.keyboard.press('Tab');
+
+    await expect(importInput).toBeFocused();
+    await expect(importButton).toBeInViewport({ ratio: 1 });
+  });
+
   test('links to the drafts upload without a walk in progress', async ({
     on,
     page,

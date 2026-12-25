@@ -5,7 +5,10 @@ import { useCallback, useRef } from 'react';
 import { saveWalk, updateLocallyFound, updateWalk } from './data/store';
 import type { Geocache } from './lib/geocache/types';
 import type { Trail } from './lib/trails/types';
+import { startOf } from './lib/ui-logic/wayBack';
 import {
+  beginAt,
+  cachesOf,
   headFor,
   orientWalk,
   recordOutcome,
@@ -96,7 +99,12 @@ export function useWalkActions({ current, update, persist }: DataCore) {
       trail: Trail,
       { reversed = false, fromCode, caches = trail.caches }: WalkStart = {},
     ) => {
-      let walk = startWalk({ ...trail, caches: [...caches] }, now());
+      const { locallyFound, ignored } = current();
+      // The trail shown is a moment behind a mark just made.
+      const open = caches.filter(
+        ({ code }) => !locallyFound.has(code) && !ignored.has(code),
+      );
+      let walk = startWalk({ ...trail, caches: open }, now());
       if (reversed) walk = reverseWalk(walk);
       if (fromCode) {
         // A round trip goes on from any of its caches; the last one of an open trail is its other end.
@@ -110,9 +118,14 @@ export function useWalkActions({ current, update, persist }: DataCore) {
 
   const record = useCallback(
     (code: string, outcome: WalkOutcome) => {
-      if (!current().walk) return;
+      const { walk: shown, caches } = current();
+      if (!shown) return;
       const at = now();
-      changeWalk((walk) => recordOutcome(walk, code, outcome, at));
+      const byCode = new Map(caches.map((cache) => [cache.code, cache]));
+      const start = startOf(cachesOf(shown.codes, byCode));
+      changeWalk((walk) =>
+        recordOutcome(beginAt(walk, start), code, outcome, at),
+      );
       if (outcome === 'found') setFound(code, true);
     },
     [changeWalk, current, setFound],

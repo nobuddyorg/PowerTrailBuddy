@@ -183,17 +183,20 @@ export function useAppState() {
           reportUnsaved();
           return mergeCaches(dataRef.current.caches, result);
         });
-        const importInfo: ImportInfo = {
-          at: new Date().toISOString(),
-          cacheCount: result.caches.length,
-          fileNames: result.files.map((file) => file.name),
-        };
-        update({ caches, importInfo });
+        update({ caches });
         setLastImport({
           cacheCount: result.caches.length,
           files: result.files,
           removedCount,
         });
+        const readFiles = result.files.filter((file) => !file.error);
+        if (readFiles.length === 0) return false;
+        const importInfo: ImportInfo = {
+          at: new Date().toISOString(),
+          cacheCount: result.caches.length,
+          fileNames: readFiles.map((file) => file.name),
+        };
+        update({ importInfo });
         // A record of caches the browser refused would name an import that a reload does not have.
         if (stored) persist(saveImportInfo(importInfo));
         return stored && result.caches.length > 0;

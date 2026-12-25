@@ -1,3 +1,4 @@
+import type { Geocache } from '../geocache/types';
 import type { Trail } from '../trails/types';
 
 export type WalkOutcome = 'found' | 'dnf' | 'skipped';
@@ -17,6 +18,8 @@ export interface WalkState {
   outcomes: Record<string, RecordedOutcome>;
   /** Codes with an outcome, oldest record first; the last is what undo takes back. */
   history: string[];
+  /** Where the first outcome was recorded, with the parking nearest to it; kept here, as an import can drop the cache. Absent before, and in an older build's walk. */
+  start?: Geocache;
 }
 
 export interface WalkProgress {
@@ -92,14 +95,31 @@ export function recordOutcome(
   };
 }
 
-/** Takes back the outcome of `code`; the cache becomes open again where it stands. */
-export function withoutOutcome(state: WalkState, code: string): WalkState {
+/** Remembers where a walk with nothing recorded yet begins; once it has begun, nothing moves its start. */
+export function beginAt(
+  state: WalkState,
+  start: Geocache | undefined,
+): WalkState {
+  if (!start || state.start || state.history.length > 0) return state;
+  return { ...state, start };
+}
+
+function reopened(state: WalkState, code: string): WalkState {
   if (!hasOutcome(state, code)) return state;
   const outcomes = Object.fromEntries(
     Object.entries(state.outcomes).filter(([each]) => each !== code),
   );
   const history = state.history.filter((each) => each !== code);
   return { ...state, outcomes, history };
+}
+
+/** Takes back the outcome of `code`; the cache becomes open again where it stands, and a walk that began with it has not begun. */
+export function withoutOutcome(state: WalkState, code: string): WalkState {
+  const next = reopened(state, code);
+  if (next.history.length > 0 || next.start?.code !== code) return next;
+  const unbegun = { ...next };
+  delete unbegun.start;
+  return unbegun;
 }
 
 /** The codes with this outcome, in walking order. */
@@ -122,7 +142,7 @@ export function canHeadFor(state: WalkState, code: string): boolean {
 /** Goes to `code` next, a skipped one again; the later open caches follow it and the earlier ones come last, never turned around. */
 export function headFor(state: WalkState, code: string): WalkState {
   if (!canHeadFor(state, code)) return state;
-  return withOpenCodes(withoutOutcome(state, code), (open) =>
+  return withOpenCodes(reopened(state, code), (open) =>
     startingAt(open, open.indexOf(code)),
   );
 }
@@ -151,7 +171,7 @@ export function reopenSkipped(state: WalkState): WalkState {
   const skipped = codesWith(state, 'skipped');
   if (skipped.length === 0) return state;
   return reverseWalk(
-    skipped.reduce((walk, code) => withoutOutcome(walk, code), state),
+    skipped.reduce((walk, code) => reopened(walk, code), state),
   );
 }
 
@@ -166,6 +186,16 @@ export function withoutMissingCaches(
       (code) => hasOutcome(state, code) || present.has(code),
     ),
   };
+}
+
+/** The caches still imported of a walk's codes, in their order. */
+export function cachesOf(
+  codes: readonly string[],
+  byCode: ReadonlyMap<string, Geocache>,
+): Geocache[] {
+  return codes
+    .map((code) => byCode.get(code))
+    .filter((cache) => cache !== undefined);
 }
 
 /** The first code without an outcome; undefined once the walk is done. */

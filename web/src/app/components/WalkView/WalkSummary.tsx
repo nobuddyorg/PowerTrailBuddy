@@ -18,8 +18,8 @@ import { WayBackLink } from './WayBackLink';
 
 interface WalkSummaryProps {
   walk: WalkState;
-  /** The walk's caches still imported, in walking order. */
-  caches: readonly Geocache[];
+  /** Where the walk began; absent while nothing says so. */
+  start?: Geocache;
   position?: Coordinates;
   progress: WalkProgress;
   pace: WalkPace;
@@ -38,7 +38,7 @@ interface WalkSummaryProps {
 /** The end of a walk: what it came to, the field notes to log it all at once, and sharing. */
 export function WalkSummary({
   walk,
-  caches,
+  start,
   position,
   progress,
   pace,
@@ -61,8 +61,6 @@ export function WalkSummary({
   // The buttons come up where Found was: a double tap on the last cache must not share, undo or leave the walk.
   const { settling } = useSettling();
   const entries = visitEntries(walk);
-  // Done caches come first; with none done, nothing says where the walk began.
-  const start = canUndo ? caches[0] : undefined;
   const [notesSaved, setNotesSaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
   // The times and DNFs exist only in the walk, and it goes when it ends.
@@ -130,7 +128,7 @@ export function WalkSummary({
       </dl>
       {start && (
         <div inert={settling}>
-          <WayBackLink start={start} caches={caches} position={position} />
+          <WayBackLink start={start} position={position} />
         </div>
       )}
       {entries.length > 0 && (

@@ -189,6 +189,30 @@ test.describe('importing a Pocket Query', () => {
     );
   });
 
+  test('an older run picked together with a newer one brings back nothing', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    const caches = QUICK_TRAIL.slice(1);
+    await app.home.do.open();
+
+    await app.emptyState.do.importFiles([
+      queryRun('9876543 (1).gpx', {
+        caches,
+        writtenAt: '2026-06-10T07:00:00Z',
+      }),
+      queryRun('9876543.gpx', {
+        caches: QUICK_TRAIL,
+        writtenAt: '2026-04-10T07:00:00Z',
+      }),
+    ]);
+
+    await expect(app.trails.locators.cacheCount).toHaveText(
+      `${caches.length} caches imported`,
+    );
+  });
+
   test('keeps what it imported across a reload', async ({ on, page }) => {
     const app = on(page);
     await app.home.do.open();

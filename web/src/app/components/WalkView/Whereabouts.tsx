@@ -68,7 +68,9 @@ export function Whereabouts({
   const { t, locale } = useI18n();
   const guiding = guide.status === 'guiding' ? guide : undefined;
   return (
-    <div className={`flex items-start gap-4 ${guiding ? 'min-h-32' : ''}`}>
+    <div
+      className={`flex flex-wrap items-start gap-4 ${guiding ? 'min-h-32' : ''}`}
+    >
       {guiding && (
         <Compass
           bearing={guiding.bearing}
@@ -76,7 +78,7 @@ export function Whereabouts({
           close={guiding.close}
         />
       )}
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-35 flex-1 space-y-1">
         {guiding ? (
           <>
             <p

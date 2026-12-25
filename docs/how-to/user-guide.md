@@ -70,7 +70,8 @@ with a difficulty of 0: load it there and export again. While a further import
 is read, **Importing…** stands at the top of the map.
 
 Importing again adds to what is already there: a cache imported twice is
-kept once, the newer file's details winning. A newer run of the same Pocket
+kept once. Of files picked together, the newer file's details win; otherwise
+the last import's do, so import the newest file last. A newer run of the same Pocket
 Query replaces that query's caches: one it no longer lists, because it was
 archived, disabled or found online since, is removed, and the summary says
 how many went. The app knows a query by the name of its `.gpx` file (a
@@ -84,7 +85,8 @@ caches.
 
 Name other GPX files you import (from GSAK, c:geo, …) after what they hold:
 importing a different area under the same file name replaces the first
-area's caches.
+area's caches. A number in brackets at the end does not count, as browsers add
+one to a repeated download: `Taunus (2).gpx` replaces `Taunus (1).gpx`.
 
 With the app open twice, say installed and in a browser tab, neither loses
 what the other imports, marks found or ignores, or logs on a walk. Switch back
@@ -185,7 +187,9 @@ their listed coordinates; caches disabled, archived, found or marked in the
 app never are, nor is one that
 [walking routes](#check-trails-on-real-footpaths) put across a river or a
 motorway. Each shows the detour: how much longer the walk gets with it, and
-the time that takes with the stop. **Add** puts it on the walk, just before or
+the time that takes with the stop. A cache your settings leave
+out is never checked on footpaths, so its detour is an estimate and it can lie
+across a river: look at the map first. **Add** puts it on the walk, just before or
 after its nearest trail cache, whichever is shorter; the walk still starts and
 ends on the trail. The line below the list adds up what you added, often less
 than the single detours, and it counts in the time back. What you added, and
@@ -249,7 +253,8 @@ other, and count in its progress and field notes.
 - **Found**, **Not found** (a DNF) or **Skip** moves on to the next cache;
   **Undo** takes the last one back. The buttons stay at the bottom of the
   screen on a phone, and ignore a second tap for a moment (0.6 s), so a
-  double tap does not log the next cache too.
+  double tap does not log the next cache too, or take two back. An accidental
+  **Found** can be undone at once.
 - The reverse button turns the rest of the walk around. Arrows on the map's
   line show which way the rest goes, once you are close enough to tell the
   caches apart.
@@ -275,7 +280,7 @@ At the end, the summary shows your finds and DNFs, time and caches per hour.
 The time ends at the last cache you logged, so opening the summary at home
 later does not change it. **Fetch the skipped caches** opens the ones you
 skipped again, the last one first, for the way back.
-**Back to the start** says how far it is to the walk's first cache and in which
+**Back to the start** says how far it is to the cache where you began and in which
 direction, and opens it in your navigation app; where the Pocket Query lists
 parking within 400 m of that cache, it leads there instead. It is not shown
 once you are there. The map shows the whole walk; the target button shows and

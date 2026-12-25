@@ -219,7 +219,11 @@ first 1 KB) a GPX. A file with neither is read as its name says when that is
   what that query had brought before. Later files that fit are still read.
 - Caches are deduplicated by code; the document written later wins
   (`writtenAt`), or the later file when the dates are equal or one is unknown,
-  with the sources of every file that had the cache. The date is not stored:
+  with the sources of every file that had the cache. Of two runs of one Pocket
+  Query (a source that is only digits) with known dates, what only the older
+  one lists is left out (`newestCaches.ts`), as if they had been imported one
+  after the other; files of any other name are all kept, as the user can have
+  numbered two areas `Taunus (1)` and `Taunus (2)`. The date is not stored:
   between imports, the later import wins. Parking areas from every
   file and entry of one import are matched to caches after that (`parking.ts`:
   an area with a `parent` belongs to that cache alone, any other to a cache
@@ -524,11 +528,13 @@ shows no time to go, nor the time back, once the walk is done.
 
 ### `lib/ui-logic/wayBack.ts`
 
-`wayBack(start, caches)` → `{ kind: 'parking' | 'start', place }`, where the
-walk summary leads the walker back to: the parking area the walk's caches list
-closest to the start, if within `PARKING_METERS` of it, else the start.
-The start is the walk's first cache still imported, as in the time to go, and
-only once something is recorded.
+`startOf(caches)`: the first of a walk's caches, its `parking` replaced by the
+area any of them lists closest to it. `useWalkActions` stores it as the walk's
+`start` with the first outcome; the time to go counts the way back to it.
+`wayBack(start)` → `{ kind: 'parking' | 'start', place }`, where the walk
+summary leads the walker back to: that parking, if within `PARKING_METERS` of
+the start, else the start. A walk an older build began has no `start`: its
+first cache still imported stands in, once something is recorded.
 
 ### `lib/trails/nearby.ts`
 
@@ -549,6 +555,7 @@ export interface WalkState {
   startedAt: string; // ISO date-time
   outcomes: Record<string, { outcome: WalkOutcome; at: string }>;
   history: string[]; // codes with an outcome, oldest first; undo takes the last
+  start?: Geocache; // where the first outcome was recorded, with the parking nearest to it
 }
 ```
 
@@ -559,7 +566,11 @@ starts through `headFor` instead, so its walk keeps its direction);
 `reverseWalk(state)` (the open caches the
 other way round); `recordOutcome(state, code, outcome, at)` (a later outcome
 replaces an earlier one; a code outside the walk is ignored);
-`withoutOutcome(state, code)` (open again where it stands);
+`beginAt(state, start)` (keeps the start of a walk with nothing recorded yet,
+and never moves it: fetching a skipped first cache reorders the codes, and an
+import can drop the cache);
+`withoutOutcome(state, code)` (open again where it stands; the start goes with
+its own outcome when that was the only one);
 `nextCode(state)` (the first code without an outcome, `undefined` when done);
 `walkProgress(state)` → `{ done, total, found, dnf }`;
 `walkPace(state, now)` → `{ elapsedMinutes, cachesPerHour }`;

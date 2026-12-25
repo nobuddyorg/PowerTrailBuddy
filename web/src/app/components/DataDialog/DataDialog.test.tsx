@@ -63,6 +63,11 @@ describe('DataDialog', () => {
     );
   });
 
+  it('groups the digits of its counts as the language does', () => {
+    renderDialog({ trailCount: 1234 });
+    expect(screen.getByTestId('data-trails')).toHaveTextContent('1,234');
+  });
+
   it('leaves out the last import before there was one', () => {
     renderDialog({ importInfo: undefined });
     expect(screen.queryByTestId('last-import')).not.toBeInTheDocument();

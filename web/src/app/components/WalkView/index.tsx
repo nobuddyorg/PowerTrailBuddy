@@ -10,7 +10,9 @@ import {
   type WalkingDistances,
 } from '../../lib/trails/walkingDistances';
 import { remainingWalkMinutes } from '../../lib/ui-logic/walkStats';
+import { startOf } from '../../lib/ui-logic/wayBack';
 import {
+  cachesOf,
   canHeadFor,
   codesWith,
   lastRecordedAt,
@@ -96,10 +98,7 @@ export function WalkView(props: WalkViewProps) {
     [caches],
   );
   const walkCaches = useMemo(
-    () =>
-      walk.codes
-        .map((code) => byCode.get(code))
-        .filter((cache) => cache !== undefined),
+    () => cachesOf(walk.codes, byCode),
     [walk.codes, byCode],
   );
   // The stored walk's codes, unlike the cleaned one's, stay the same list as outcomes are recorded.
@@ -125,13 +124,18 @@ export function WalkView(props: WalkViewProps) {
     () => legMetersFor(props.walkingDistances, detourFactor),
     [props.walkingDistances, detourFactor],
   );
-  // Done caches stay in front of the walk's codes, so the first is where it began.
+  const begun = walk.start !== undefined || walk.history.length > 0;
+  // Before its first outcome, and in an older build's walk, the first cache stands for the start.
+  const start = useMemo(
+    () => walk.start ?? startOf(walkCaches),
+    [walk.start, walkCaches],
+  );
   const remainingMinutes = remainingWalkMinutes({
     position,
     remaining: walkCaches.filter(
       (cache) => !Object.hasOwn(walk.outcomes, cache.code),
     ),
-    returnTo: walkCaches[0],
+    returnTo: start,
     legMeters,
     settings,
   });
@@ -225,7 +229,7 @@ export function WalkView(props: WalkViewProps) {
         />
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 max-lg:[@media(min-height:30rem)]:scroll-pb-36 lg:w-[28rem] lg:flex-none lg:border-l lg:border-border">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {t('walk.title')}
           </p>
@@ -268,7 +272,7 @@ export function WalkView(props: WalkViewProps) {
         ) : (
           <WalkSummary
             walk={walk}
-            caches={walkCaches}
+            start={begun ? start : undefined}
             position={position}
             progress={progress}
             pace={pace}

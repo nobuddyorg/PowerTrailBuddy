@@ -2,38 +2,42 @@ import { describe, expect, it } from 'vitest';
 
 import { distanceMeters, EARTH_RADIUS_METERS } from '../trails/geo';
 import { makeCache } from './ui.test-support';
-import { PARKING_METERS, wayBack } from './wayBack';
+import { PARKING_METERS, startOf, wayBack } from './wayBack';
+
+// On the equator, where degrees of latitude give these distances to the last bit.
+const START = { latitude: 0, longitude: 9.5 };
+/** A spot this far due north of the start. */
+const north = (meters: number) => ({
+  latitude: (meters / EARTH_RADIUS_METERS) * (180 / Math.PI),
+  longitude: START.longitude,
+});
+
+describe('startOf', () => {
+  it('is the first cache, with the parking any of them lists closest to it', () => {
+    const near = north(100);
+    const first = makeCache({ ...START, code: 'GC1', parking: north(300) });
+    const caches = [first, makeCache({ code: 'GC2', parking: near })];
+    expect(startOf(caches)).toEqual({ ...first, parking: near });
+  });
+
+  it('is nothing without a cache', () => {
+    expect(startOf([])).toBeUndefined();
+  });
+});
 
 describe('wayBack', () => {
-  // On the equator, where degrees of latitude give these distances to the last bit.
-  const start = { latitude: 0, longitude: 9.5 };
-  /** A spot this far due north of the start. */
-  const north = (meters: number) => ({
-    latitude: (meters / EARTH_RADIUS_METERS) * (180 / Math.PI),
-    longitude: start.longitude,
+  it('leads to the start where no parking is known', () => {
+    expect(wayBack(START)).toEqual({ kind: 'start', place: START });
   });
 
-  it('leads to the listed parking closest to the start', () => {
-    const near = north(100);
-    const caches = [
-      makeCache({ parking: north(300) }),
-      makeCache({ parking: near }),
-    ];
-    expect(wayBack(start, caches)).toEqual({ kind: 'parking', place: near });
-  });
-
-  it('leads to the start where no cache lists parking', () => {
-    expect(wayBack(start, [makeCache()])).toEqual({
-      kind: 'start',
-      place: start,
+  it('leads to the parking, unless it is out of reach, as at the other end', () => {
+    const at = (meters: number) =>
+      wayBack({ ...START, parking: north(meters) });
+    expect(distanceMeters(north(PARKING_METERS), START)).toBe(PARKING_METERS);
+    expect(at(PARKING_METERS)).toEqual({
+      kind: 'parking',
+      place: north(PARKING_METERS),
     });
-  });
-
-  it('leads to the start where the only parking is out of its reach, as at the other end', () => {
-    const kindAt = (meters: number) =>
-      wayBack(start, [makeCache({ parking: north(meters) })]).kind;
-    expect(distanceMeters(north(PARKING_METERS), start)).toBe(PARKING_METERS);
-    expect(kindAt(PARKING_METERS)).toBe('parking');
-    expect(kindAt(PARKING_METERS + 1)).toBe('start');
+    expect(at(PARKING_METERS + 1).kind).toBe('start');
   });
 });

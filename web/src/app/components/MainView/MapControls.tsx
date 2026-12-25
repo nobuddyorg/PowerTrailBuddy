@@ -21,8 +21,9 @@ export function MapControls({
   onToggleOtherCaches,
 }: MapControlsProps) {
   const { t } = useI18n();
+  // On a low screen the map is too low for a column under the zoom buttons, so they stand beside them.
   return (
-    <div className="absolute right-2.5 top-24 z-[900] flex flex-col gap-2">
+    <div className="absolute right-2.5 top-24 z-[900] flex flex-col gap-2 max-lg:[@media(max-height:34rem)]:right-14 max-lg:[@media(max-height:34rem)]:top-2.5 max-lg:[@media(max-height:34rem)]:flex-row-reverse">
       <button
         type="button"
         data-testid="locate"

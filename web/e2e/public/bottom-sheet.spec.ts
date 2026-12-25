@@ -114,6 +114,38 @@ test.describe('a phone held sideways', () => {
     // Leaflet's level for a fit without room is the closest one the app allows, 17.
     expect(await on(page).map.settledZoom()).toBeLessThan(15);
   });
+
+  test('can be made small again from full height', async ({ on, page }) => {
+    const app = on(page);
+    await app.trails.locators.inputs.search.focus();
+    await expect(app.bottomSheet()).toHaveAttribute('data-snap', 'full');
+
+    await app.bottomSheet.do.tapHandle();
+
+    await expect(app.bottomSheet()).toHaveAttribute('data-snap', 'peek');
+  });
+});
+
+test.describe('turning a phone sideways', () => {
+  test('keeps the open trail in the part of the map left in sight', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trails.do.openTrail(0);
+    await app.map.settledZoom();
+
+    await page.setViewportSize({ width: 800, height: 400 });
+
+    await expect
+      .poll(async () => {
+        const badge = (await app.map.locators.badges.first().boundingBox())!;
+        const map = (await app.map().boundingBox())!;
+        const sheet = (await app.bottomSheet().boundingBox())!;
+        return badge.y >= map.y && badge.y + badge.height <= sheet.y;
+      })
+      .toBe(true);
+  });
 });
 
 test.describe('typing on a touch screen', () => {

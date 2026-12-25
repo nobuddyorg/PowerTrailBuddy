@@ -393,7 +393,7 @@ describe('marking a cache', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Stop ignoring' }));
     expect(marks.unignore).toHaveBeenCalledWith('GCSU42');
     expect(screen.getByTestId('toast')).toHaveTextContent(
-      'GCSU42 is back in the trails',
+      'GCSU42 is no longer ignored',
     );
   });
 });

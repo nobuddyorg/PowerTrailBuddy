@@ -115,13 +115,14 @@ export function BottomSheet({
     onSnapChange(target);
   };
 
+  // Never under the header (57 px), which would hide the handle on a phone held sideways.
   return (
     <section
       aria-label={label}
       data-testid="bottom-sheet"
       data-snap={snap}
       style={{ height: `${Math.round(fraction * 1000) / 10}dvh` }}
-      className={`fixed inset-x-0 bottom-0 z-[1000] flex flex-col rounded-t-3xl bg-background shadow-lifted ${
+      className={`fixed inset-x-0 bottom-0 z-[1000] flex max-h-[calc(100dvh-3.5625rem)] flex-col rounded-t-3xl bg-background shadow-lifted ${
         dragged === undefined
           ? 'motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-out'
           : ''

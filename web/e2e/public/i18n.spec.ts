@@ -87,6 +87,7 @@ test.describe('the language the app speaks', () => {
       ).toHaveAttribute('aria-pressed', 'true');
       await app.settings.do.close();
       await expect(app.trails.locators.count).toHaveText('2 Trails');
+      await expect(app.map.locators.attribution).toContainText('Mitwirkende');
 
       await app.home.do.reload();
       await expect(page.locator('html')).toHaveAttribute('lang', 'de');

@@ -69,6 +69,25 @@ it('leads to the parking listed near the start instead, in Apple Maps on an iPho
   );
 });
 
+it('leads to where the walk began, not to a cache fetched later or the first still imported', () => {
+  const [first, second] = CACHES;
+  const walk = { ...FOUND_FIRST, codes: ['GCWALK2', 'GCWALK1', 'GCWALK3'] };
+  const toFirst = /^geo:47\.500000,9\.500000\?/;
+  const { unmount } = finishEarly({ walk: { ...walk, start: first } });
+  expect(link()?.getAttribute('href')).toMatch(toFirst);
+  unmount();
+  finishEarly({ walk: { ...FOUND_FIRST, start: first }, caches: [second] });
+  expect(link()?.getAttribute('href')).toMatch(toFirst);
+});
+
+it('leads there too once every cache skipped is open again', () => {
+  finishEarly({ walk: { ...walkWith(), start: CACHES[2] } });
+  expect(link()).toHaveAttribute(
+    'href',
+    expect.stringContaining(`,${CACHES[2].longitude.toFixed(6)}?`),
+  );
+});
+
 it('is not there for a walker who is, or who never got to a cache', () => {
   // About 23 m from the first cache, then 38 m.
   const { rerenderWith, unmount } = finishEarly({ location: located(9.4997) });

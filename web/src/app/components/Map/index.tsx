@@ -77,6 +77,8 @@ export default function MapView({
   const coveredRef = useRef(coveredBottom);
   const followRef = useRef(follow);
   const markersRef = useRef({ background, content });
+  // How to show the last frame again; unset once the user or following has moved the map on.
+  const reframe = useRef<() => void>(undefined);
 
   useEffect(() => {
     callbacks.current = { onSelectTrail, onSelectCache, onUserPan };
@@ -119,9 +121,10 @@ export default function MapView({
           attribution: `&copy; <a href="https://www.openstreetmap.org/copyright">${attribution}</a>`,
         },
       );
-      stopWatching = watchUserMoves(map, zoomControl, () =>
-        callbacks.current.onUserPan?.(),
-      );
+      stopWatching = watchUserMoves(map, zoomControl, () => {
+        reframe.current = undefined;
+        callbacks.current.onUserPan?.();
+      });
       map.on('zoomanim', () => (zoomAnimating = true));
       // Not moveend, which a resize fires too, in the middle of an animation.
       map.on('zoomend', () => (zoomAnimating = false));
@@ -294,11 +297,14 @@ export default function MapView({
     // The follow fit below runs in the same commit, and this fit's zoom animation would outlast it.
     if (followRef.current.length > 0) return;
     const show = frame.zoom === 'keep' ? revealPoint : showView;
-    show(map, { points: frame.points, coveredBottom: coveredRef.current });
+    reframe.current = () =>
+      show(map, { points: frame.points, coveredBottom: coveredRef.current });
+    reframe.current();
   }, [loaded, frame]);
 
   useEffect(() => {
     if (!loaded || follow.length === 0) return;
+    reframe.current = undefined;
     followView(loaded.map, {
       points: follow,
       coveredBottom: coveredRef.current,
@@ -313,11 +319,18 @@ export default function MapView({
     return stopRetrying;
   }, [loaded]);
 
-  // Leaflet caches the container size, so a resize leaves grey tiles until it re-measures.
+  // Leaflet caches the container size, so a resize leaves grey tiles until it re-measures; it keeps the centre, which a phone turned sideways has under the sheet.
   useEffect(() => {
     const element = containerRef.current;
     if (!loaded || !element) return;
-    const observer = new ResizeObserver(() => loaded.map.invalidateSize());
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      loaded.map.invalidateSize();
+      // The height alone changes with the keyboard and the address bar too.
+      if (element.clientWidth === width) return;
+      width = element.clientWidth;
+      reframe.current?.();
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, [loaded]);

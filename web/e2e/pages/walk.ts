@@ -42,6 +42,7 @@ interface Walk {
   do: {
     dnf(): Promise<void>;
     doubleTapFound(): Promise<void>;
+    doubleTapUndo(): Promise<void>;
     finish(): Promise<void>;
     found(): Promise<void>;
     reverse(): Promise<void>;
@@ -163,9 +164,9 @@ export function initWalk(page: Page): Walk {
     targetCode: target.getByTestId('walk-target-code'),
   };
   // Each record moves the progress on (or back), which is when the next target is up.
-  const changingProgress = async (button: Locator) => {
+  const changingProgress = async (button: Locator, clickCount = 1) => {
     const before = await locators.progress.textContent();
-    await button.click();
+    await button.click({ clickCount });
     await expect(locators.progress).not.toHaveText(before!);
   };
   const changingTarget = async (button: Locator) => {
@@ -175,11 +176,8 @@ export function initWalk(page: Page): Walk {
   };
   const interactions = {
     dnf: () => changingProgress(locators.buttons.dnf),
-    doubleTapFound: async () => {
-      const before = await locators.progress.textContent();
-      await locators.buttons.found.dblclick();
-      await expect(locators.progress).not.toHaveText(before!);
-    },
+    doubleTapFound: () => changingProgress(locators.buttons.found, 2),
+    doubleTapUndo: () => changingProgress(locators.buttons.undo, 2),
     finish: async () => {
       await locators.buttons.finish.click();
       await expect(root.getByTestId('walk-summary')).toBeVisible();
