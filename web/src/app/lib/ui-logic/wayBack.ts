@@ -10,12 +10,26 @@ export interface WayBack {
   place: Coordinates;
 }
 
-/** Where a walk that began at `start` goes back to: the parking its caches list closest to there, else the start itself. */
-export function wayBack(
-  start: Coordinates,
+/** Where a walk through these caches began, else its first cache, with the parking listed closest to there; undefined without either. */
+export function startOf(
   caches: readonly Geocache[],
+  began?: Geocache,
+): Geocache | undefined {
+  const start = began ?? caches.at(0);
+  if (!start) return undefined;
+  // An import during the walk can have dropped the start, or the file that listed its parking.
+  const listsParking = caches.some(
+    ({ code, parking }) => code === start.code && parking,
+  );
+  const listing = listsParking ? caches : [start, ...caches];
+  return { ...start, parking: nearestParking(listing, start) };
+}
+
+/** Where a walk that began at `start` goes back to: the parking kept with it, else the start itself. */
+export function wayBack(
+  start: Pick<Geocache, 'latitude' | 'longitude' | 'parking'>,
 ): WayBack {
-  const parking = nearestParking(caches, start);
+  const { parking } = start;
   return parking && distanceMeters(parking, start) <= PARKING_METERS
     ? { kind: 'parking', place: parking }
     : { kind: 'start', place: start };

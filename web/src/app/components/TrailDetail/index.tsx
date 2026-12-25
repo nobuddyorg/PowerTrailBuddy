@@ -13,7 +13,7 @@ import {
 import type { Coordinates } from '../../lib/geocache/types';
 import { appleMapsUrl, geoUri } from '../../lib/navigation/links';
 import { distanceMeters } from '../../lib/trails/geo';
-import { nearestStart } from '../../lib/trails/nearby';
+import { distanceToTrail, nearestStart } from '../../lib/trails/nearby';
 import {
   pickupsFor,
   withPickups,
@@ -191,10 +191,10 @@ export function TrailDetail({
               : t('trails.shape.area')
           }
         />
-        {nearest && (
+        {position && (
           <Stat
             label={t('detail.stat.away')}
-            value={formatDistance(nearest.meters, locale)}
+            value={formatDistance(distanceToTrail(trail, position), locale)}
           />
         )}
       </dl>

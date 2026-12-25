@@ -18,14 +18,15 @@ export function remainingWalkMinutes({
 }: {
   position?: Coordinates;
   remaining: readonly Geocache[];
-  returnTo: Geocache;
+  /** Undefined only for a walk without a cache left. */
+  returnTo: Geocache | undefined;
   legMeters: LegMeters;
   settings: Pick<
     TrailSettings,
     'detourFactor' | 'walkingSpeedKmh' | 'minutesPerCache'
   >;
 }): number {
-  if (remaining.length === 0) return 0;
+  if (remaining.length === 0 || !returnTo) return 0;
   const estimated = estimatedLegMeters(settings.detourFactor);
   // The walker's own leg is never routed: no position is sent anywhere.
   let walkMeters = position

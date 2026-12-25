@@ -8,6 +8,7 @@ import {
   keys,
   set,
   update,
+  type UseStore,
 } from 'idb-keyval';
 
 import {
@@ -28,7 +29,9 @@ import { sanitizeSettings } from './sanitizeSettings';
 // The only module that imports idb-keyval (dependency-cruiser's storage-behind-data-layer); keys: docs/reference/architecture.md.
 
 // createStore opens nothing until the first call, so importing this during the static prerender is safe.
-const store = createStore('powertrailbuddy', 'state');
+const opened = createStore('powertrailbuddy', 'state');
+// Async, so a browser that refuses by throwing at once is a rejection like any other refusal.
+const store: UseStore = async (mode, use) => opened(mode, use);
 
 const KEYS = {
   caches: 'caches',

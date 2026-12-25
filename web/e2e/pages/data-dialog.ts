@@ -42,6 +42,8 @@ interface DataDialog {
       problem: Locator;
       read: Locator;
     };
+    /** What is seen of the input. */
+    importButton: Locator;
     importInput: Locator;
     lastImport: Locator;
     links: {
@@ -75,6 +77,9 @@ export function initDataDialog(page: Page): DataDialog {
       problem: root.getByTestId('field-notes-error'),
       read: root.getByTestId('field-notes-read'),
     },
+    importButton: root
+      .locator('label')
+      .filter({ has: page.getByTestId('import-input') }),
     importInput: root.getByTestId('import-input'),
     lastImport: root.getByTestId('last-import'),
     links: {

@@ -264,8 +264,10 @@ describe('logging', () => {
   });
 
   it('undoes only once something was recorded', () => {
+    fakeTimers();
     const { props, rerenderWith } = renderWalk();
     expect(button('Undo')).toBeDisabled();
+    settle();
     rerenderWith({
       walk: walkWith([['GCWALK1', 'found', '2026-06-01T10:10:00Z']]),
     });

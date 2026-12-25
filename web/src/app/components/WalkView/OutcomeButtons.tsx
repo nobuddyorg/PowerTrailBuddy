@@ -27,9 +27,18 @@ export function OutcomeButtons({
 }: OutcomeButtonsProps) {
   const { t } = useI18n();
   const { settling, settle } = useSettling();
+  // Its own moment, as an accidental Found is taken back at once.
+  const { settling: undoSettling, settle: settleUndo } = useSettling();
   const record = (outcome: WalkOutcome) => {
     if (settling) return;
     onRecord(outcome);
+    settle();
+  };
+  const undo = () => {
+    if (undoSettling) return;
+    onUndo();
+    settleUndo();
+    // The pane scrolls to the cache taken up again, which can bring Found under the finger.
     settle();
   };
   return (
@@ -68,8 +77,9 @@ export function OutcomeButtons({
       </button>
       <button
         type="button"
-        onClick={onUndo}
+        onClick={undo}
         disabled={!canUndo}
+        aria-disabled={undoSettling}
         data-testid="walk-undo"
         className={buttonClasses('ghost', SMALL_BUTTON)}
       >

@@ -49,6 +49,43 @@ it('logs nothing for the second half of the double tap that brought the buttons 
   expect(onRecord.mock.calls).toEqual([['found']]);
 });
 
+it('takes a second tap on Undo, on it or where Found has moved to, for a bounce', () => {
+  const onRecord = vi.fn();
+  const onUndo = vi.fn();
+  renderWithProviders(
+    <OutcomeButtons canUndo onRecord={onRecord} onUndo={onUndo} />,
+  );
+  wait(SETTLE_MS);
+  fireEvent.click(button('Undo'));
+  fireEvent.click(button('Undo'));
+  fireEvent.click(button('Found'));
+  expect(button('Undo')).toHaveAttribute('aria-disabled', 'true');
+  expect(onUndo).toHaveBeenCalledTimes(1);
+  expect(onRecord).not.toHaveBeenCalled();
+  wait(SETTLE_MS);
+  fireEvent.click(button('Undo'));
+  expect(onUndo).toHaveBeenCalledTimes(2);
+});
+
+it('takes an accidental Found back at once, and then waits the whole moment again', () => {
+  const onRecord = vi.fn();
+  const onUndo = vi.fn();
+  renderWithProviders(
+    <OutcomeButtons canUndo onRecord={onRecord} onUndo={onUndo} />,
+  );
+  wait(SETTLE_MS);
+  fireEvent.click(button('Found'));
+  wait(SETTLE_MS - 100);
+  fireEvent.click(button('Undo'));
+  expect(onUndo).toHaveBeenCalledTimes(1);
+  wait(SETTLE_MS - 1);
+  fireEvent.click(button('Found'));
+  expect(onRecord).toHaveBeenCalledTimes(1);
+  wait(1);
+  fireEvent.click(button('Found'));
+  expect(onRecord).toHaveBeenCalledTimes(2);
+});
+
 it("keeps the summary's buttons out of reach for a moment after the last cache", () => {
   const trail = makeTrail({ id: 'walk', caches: makeCaches(1, 'GCWALK') });
   const walk = recordOutcome(
@@ -60,7 +97,7 @@ it("keeps the summary's buttons out of reach for a moment after the last cache",
   renderWithProviders(
     <WalkSummary
       walk={walk}
-      caches={trail.caches}
+      start={trail.caches[0]}
       progress={walkProgress(walk)}
       pace={walkPace(walk, ENDED)}
       canResume={false}

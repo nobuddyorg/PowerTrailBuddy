@@ -1,6 +1,12 @@
+import type { Locator, Page } from '@playwright/test';
+
 import { expect, test } from '../fixture';
 
-import { pocketQueryZip } from '../pocketQuery';
+import { placeDevice } from '../helpers';
+import type { createPageTree } from '../pages';
+import { offset, pocketQueryZip } from '../pocketQuery';
+
+type Pages = ReturnType<typeof createPageTree>;
 
 // Phone-sized in every project, desktop engines included: the sheet exists only below the wide layout.
 test.use({ locale: 'en-GB', viewport: { width: 400, height: 800 } });
@@ -113,6 +119,113 @@ test.describe('a phone held sideways', () => {
   }) => {
     // Leaflet's level for a fit without room is the closest one the app allows, 17.
     expect(await on(page).map.settledZoom()).toBeLessThan(15);
+  });
+
+  test('can be made small again from full height', async ({ on, page }) => {
+    const app = on(page);
+    await app.trails.locators.inputs.search.focus();
+    await expect(app.bottomSheet()).toHaveAttribute('data-snap', 'full');
+
+    await app.bottomSheet.do.tapHandle();
+
+    await expect(app.bottomSheet()).toHaveAttribute('data-snap', 'peek');
+  });
+});
+
+test.describe('turning a phone sideways', () => {
+  async function turn(app: Pages, page: Page) {
+    await page.setViewportSize({ width: 800, height: 400 });
+    await expect
+      .poll(async () => (await app.map().boundingBox())!.width)
+      .toBe(800);
+    await app.map.settledZoom();
+  }
+
+  /** Waits until the element is on the part of the map the panel leaves in sight. */
+  async function expectInSight(app: Pages, element: Locator) {
+    await expect
+      .poll(async () => {
+        const box = (await element.boundingBox())!;
+        const map = (await app.map().boundingBox())!;
+        const sheet = (await app.bottomSheet().boundingBox())!;
+        return box.y >= map.y && box.y + box.height <= sheet.y;
+      })
+      .toBe(true);
+  }
+
+  test('keeps the open trail in sight', async ({ on, page }) => {
+    const app = on(page);
+    await app.trails.do.openTrail(0);
+    await app.map.settledZoom();
+
+    await turn(app, page);
+
+    await expectInSight(app, app.map.locators.badges.first());
+  });
+
+  test('fits it to the size the turn ends at when it comes in steps', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trails.do.openTrail(0);
+    await app.map.settledZoom();
+    await turn(app, page);
+    const atOnce = await app.map.settledZoom();
+
+    // So narrow that the trail needs another zoom, which Leaflet is still animating as the last size comes.
+    await page.setViewportSize({ width: 200, height: 600 });
+    await turn(app, page);
+
+    expect(await app.map.settledZoom()).toBe(atOnce);
+  });
+
+  test('keeps it in sight at the zoom the user set by hand', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trails.do.openTrail(0);
+    await app.map.do.zoomOut();
+    const zoom = await app.map.settledZoom();
+
+    await turn(app, page);
+
+    await expectInSight(app, app.map.locators.badges.first());
+    expect(await app.map.settledZoom()).toBe(zoom);
+  });
+
+  test('keeps it in sight where the user lowered the panel and dragged the map', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trails.do.openTrail(0);
+    await app.map.settledZoom();
+    await app.bottomSheet.do.pressOnHandle('ArrowDown');
+    await expect(app.bottomSheet()).toHaveAttribute('data-snap', 'peek');
+    await app.map.do.dragDown(320);
+    await expectInSight(app, app.map.locators.badges.first());
+
+    await turn(app, page);
+
+    await expectInSight(app, app.map.locators.badges.first());
+  });
+
+  test('keeps the user in sight while the map follows them, with no new position', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await placeDevice(context, offset(-200));
+    const app = on(page);
+    await app.map.do.locate();
+    await expect(app.map.locators.position).toBeVisible();
+    await app.map.settledZoom();
+
+    await turn(app, page);
+
+    await expectInSight(app, app.map.locators.position);
   });
 });
 

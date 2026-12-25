@@ -233,7 +233,7 @@
     "markedFound": "{code} marked as found",
     "unmarkedFound": "{code} no longer marked as found",
     "ignored": "{code} ignored",
-    "unignored": "{code} is back in the trails",
+    "unignored": "{code} is no longer ignored",
     "gpxSaved": "GPX file saved",
     "notesSaved": "Field notes saved"
   },
@@ -333,7 +333,7 @@
     "ignored": "Ignored",
     "lastImport": "Last import",
     "queryHelp": "How to get a Pocket Query",
-    "importHelp": "Import another Pocket Query, or a newer run of one: it is merged with what is here and newer data wins; a cache a newer run no longer lists is removed.",
+    "importHelp": "Import another Pocket Query, or a newer run of one: it is merged with what is here and the later import wins, so import the newest file last; a cache a newer run no longer lists is removed.",
     "import": "Import more",
     "notesHelp": "Saved your field notes but not uploaded them yet? Load geocache_visits.txt here, add a log text, and save it again. The log text in the file is replaced.",
     "notesLink": "Upload drafts",

@@ -31,11 +31,12 @@ export function ImportButton({
   multiple = true,
   testId = 'import-input',
 }: ImportButtonProps) {
+  // Positioned, or the hidden input inside takes the focus without being scrolled into view.
   return (
     <label
       className={buttonClasses(
         variant,
-        `cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 ${className}`,
+        `relative cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 ${className}`,
       )}
     >
       <input

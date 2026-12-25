@@ -3,7 +3,14 @@ import JSZip from 'jszip';
 import { listsMoreEntriesThan } from './archiveDirectory';
 import { decodeXml } from './decodeXml';
 import { sourcesOf } from './mergeCaches';
-import { withParking, type ParkingArea } from './parking';
+import {
+  newestCaches,
+  newestParking,
+  type ListedCache,
+  type ListedParking,
+  type QueryRun,
+} from './newestCaches';
+import { withParking } from './parking';
 import { GpxParseError, parseGpx } from './parseGpx';
 import type { Geocache } from './types';
 
@@ -18,7 +25,7 @@ export interface ImportedFile {
 }
 
 export interface ImportResult {
-  /** Deduplicated by code, the newer document winning by its own date, else the later file, each with every query that had it; parking areas match across every file given. */
+  /** Deduplicated by code, the newer document winning by its own date, else the later file, each with every query that had it, and without the ones only an older run of a Pocket Query lists; parking areas match across every file given. */
   caches: Geocache[];
   /** One entry per file given, in the order given. */
   files: ImportedFile[];
@@ -100,17 +107,11 @@ function isArchive(name: string, bytes: Uint8Array): boolean {
   return extension === 'zip';
 }
 
-/** A cache as one document lists it, and when that document was written: NaN when it does not say. */
-interface DatedCache {
-  cache: Geocache;
-  writtenAt: number;
-}
-
-/** What GPX documents contribute: their caches, their parking areas and the queries they are. */
+/** What GPX documents contribute: their caches and parking areas, and the runs of a query they are. */
 interface GpxContent {
-  caches: DatedCache[];
-  parkingAreas: ParkingArea[];
-  sources: string[];
+  caches: ListedCache[];
+  parkingAreas: ListedParking[];
+  runs: QueryRun[];
   unreadableCaches: number;
 }
 
@@ -119,13 +120,11 @@ function contentOf(text: string, fileName: string): GpxContent {
   try {
     const { caches, parkingAreas, writtenAt, unreadableCaches } =
       parseGpx(text);
+    const run = { source, writtenAt };
     return {
-      caches: caches.map((cache) => ({
-        cache: { ...cache, sources: [source] },
-        writtenAt,
-      })),
-      parkingAreas,
-      sources: [source],
+      caches: caches.map((cache) => ({ cache, run })),
+      parkingAreas: parkingAreas.map((area) => ({ area, run })),
+      runs: [run],
       unreadableCaches,
     };
   } catch (error) {
@@ -210,14 +209,14 @@ async function contentOfArchive(bytes: Uint8Array): Promise<GpxContent> {
   const content: GpxContent = {
     caches: [],
     parkingAreas: [],
-    sources: [],
+    runs: [],
     unreadableCaches: 0,
   };
   for (const entry of gpxEntries) {
     const read = contentOf(await textOf(entry), entry.name);
     content.caches.push(...read.caches);
     content.parkingAreas.push(...read.parkingAreas);
-    content.sources.push(...read.sources);
+    content.runs.push(...read.runs);
     content.unreadableCaches += read.unreadableCaches;
   }
   return content;
@@ -246,7 +245,7 @@ function refused(file: File, error: ImportFileError): ImportedContent {
   return {
     caches: [],
     parkingAreas: [],
-    sources: [],
+    runs: [],
     unreadableCaches: 0,
     report: { name: file.name, cacheCount: 0, error },
   };
@@ -270,21 +269,10 @@ async function importFile(file: File): Promise<ImportedContent> {
 
 /** How many caches the import would hold with these added, each code once. */
 function cacheCountWith(
-  byCode: ReadonlyMap<string, DatedCache>,
-  caches: readonly DatedCache[],
+  codes: ReadonlySet<string>,
+  caches: readonly ListedCache[],
 ): number {
-  const added = caches
-    .map(({ cache }) => cache.code)
-    .filter((code) => !byCode.has(code));
-  return byCode.size + new Set(added).size;
-}
-
-/** Of one cache listed twice, the newer document's data, the later one's when they do not say, with the queries of both. */
-function newerOf(present: DatedCache, incoming: DatedCache): DatedCache {
-  // NaN, an unknown date, compares false.
-  const newer = present.writtenAt > incoming.writtenAt ? present : incoming;
-  const sources = sourcesOf(present.cache.sources, incoming.cache.sources);
-  return { ...newer, cache: { ...newer.cache, sources } };
+  return new Set([...codes, ...caches.map(({ cache }) => cache.code)]).size;
 }
 
 /** Reads Pocket Query `.zip` archives and `.gpx` files into caches, one after another, refusing a file that would take the import past maxCaches. */
@@ -292,32 +280,32 @@ export async function importFiles(
   files: readonly File[],
   { maxCaches = MAX_IMPORT_CACHES }: { maxCaches?: number } = {},
 ): Promise<ImportResult> {
-  const byCode = new Map<string, DatedCache>();
-  const parkingAreas: ParkingArea[] = [];
+  const codes = new Set<string>();
+  const caches: ListedCache[] = [];
+  const parkingAreas: ListedParking[] = [];
   const reports: ImportedFile[] = [];
-  const sources: string[] = [];
+  const runs: QueryRun[] = [];
   for (const file of files) {
     const read = await importFile(file);
     // A file that would take the import past the limit is refused whole, so none of its queries counts as read.
     const imported =
-      cacheCountWith(byCode, read.caches) > maxCaches
+      cacheCountWith(codes, read.caches) > maxCaches
         ? refused(file, 'too-large')
         : read;
     for (const incoming of imported.caches) {
-      const { code } = incoming.cache;
-      const present = byCode.get(code);
-      byCode.set(code, present ? newerOf(present, incoming) : incoming);
+      codes.add(incoming.cache.code);
+      caches.push(incoming);
     }
     parkingAreas.push(...imported.parkingAreas);
     reports.push(imported.report);
-    sources.push(...imported.sources);
+    runs.push(...imported.runs);
   }
   return {
     caches: withParking(
-      [...byCode.values()].map(({ cache }) => cache),
-      parkingAreas,
+      newestCaches(caches, runs),
+      newestParking(parkingAreas, runs),
     ),
     files: reports,
-    sources: sourcesOf(sources),
+    sources: sourcesOf(runs.map(({ source }) => source)),
   };
 }

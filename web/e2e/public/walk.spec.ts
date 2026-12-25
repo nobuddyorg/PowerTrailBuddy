@@ -507,6 +507,31 @@ test.describe('walking with a phone held sideways', () => {
       await expect(control).toBeInViewport({ ratio: 1 });
     }
   });
+
+  test('keeps the map buttons on the map, clear of Finish', async ({
+    on,
+    page,
+    context,
+  }) => {
+    await placeDevice(context, offset(-200));
+    const app = on(page);
+    await app.home.do.open();
+    await app.emptyState.do.importFiles([await pocketQueryZip()]);
+    await app.home.do.dismissImportSummary();
+    await app.trails.do.openTrail(0);
+    await app.trail.do.startAtNearestEnd();
+
+    const map = (await app.map().boundingBox())!;
+    for (const control of [
+      app.map.locators.locate,
+      app.map.locators.otherCaches,
+    ]) {
+      const button = (await control.boundingBox())!;
+      expect(button.y + button.height).toBeLessThanOrEqual(map.y + map.height);
+      // A trial click passes only when nothing lies over it, as the zoom buttons could.
+      await control.click({ trial: true });
+    }
+  });
 });
 
 test.describe('walking without the location permission', () => {

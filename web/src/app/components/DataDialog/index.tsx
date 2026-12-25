@@ -37,11 +37,12 @@ function Count({
   value: number;
   testId: string;
 }) {
+  const { locale } = useI18n();
   return (
     <div className="rounded-xl bg-muted px-3 py-2">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd data-testid={testId} className="text-lg font-bold">
-        {value}
+        {value.toLocaleString(locale)}
       </dd>
     </div>
   );

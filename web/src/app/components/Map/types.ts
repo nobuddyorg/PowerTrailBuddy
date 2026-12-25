@@ -85,7 +85,7 @@ export interface MapProps {
   onSelectCache?: (code: string) => void;
   /** The user panned or zoomed the map by hand, which ends following. */
   onUserPan?: () => void;
-  /** Already translated; read once when the map loads. */
+  /** Already translated. */
   labels: {
     region: string;
     attribution: string;

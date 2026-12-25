@@ -26,21 +26,21 @@ FOSSGIS's OSRM foot router ([Outside requests](#outside-requests)).
 
 All paths relative to `web/src/app/`.
 
-| Directory | Holds | May import |
-| --- | --- | --- |
-| `lib/geocache/` | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), its encoding and date (`decodeXml.ts`, `gpxTime.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx, a zip's directory in `archiveDirectory.ts`), the merge, the queries the stored caches came from (`storedQueries.ts`) | `jszip`, other `lib/` |
-| `lib/trails/` | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour` and `improveTour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`) | other `lib/` |
-| `lib/routing/` | Which caches still need walking distances (`planRouting.ts`), packed into few requests (`coverPairs.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`) | other `lib/` |
-| `lib/walk/` | Walk state: start, orient, reverse, head for a cache, record, undo, reopen the skipped ones, next cache, progress, pace, its end, leaving out caches a re-import dropped | other `lib/` |
-| `lib/export/` | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`) | other `lib/` |
-| `lib/format/` | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input | other `lib/` |
-| `lib/navigation/` | Outbound links (`coord.info`, `geo:`, Apple Maps for Apple devices, Google Maps walking directions) and the share-target landing (`sharedLaunch.ts`) | other `lib/` |
-| `lib/ui-logic/` | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), the trail left open as the trails change (`followTrail.ts`), the name a trail's caches share (`seriesName.ts`), where a finished walk leads back to (`wayBack.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics, what another window changed (`changedProgress.ts`) | other `lib/` |
-| `data/` | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim and the request to keep the data (`browserStorage.ts`), the line to the app's other open windows (`otherWindows.ts`); the routing server's `fetch` (`walkingRoutes.ts`) | `lib/`, `idb-keyval` |
-| `components/` | React UI | `lib/`, `data/`, `i18n/` |
-| `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails or a walk into markers, lines and badges, with the caches outside them apart; `views.ts` fits a view into the part of the map in sight; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits; the other files are listed below the table | `leaflet`, `lib/` |
-| `i18n/` | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json` | `data/browserStorage.ts` only |
-| top level | `layout.tsx`, `page.tsx`, `error.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (state and actions; types in `dataCore.ts`), `useStorageRefresh.ts`, the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`, `useCloseRequest`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps all routed distances), `useHeldDuringWalk.ts`, `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css` | anything above |
+| Directory         | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | May import                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| `lib/geocache/`   | Cache types, the GPX parser, the characters XML 1.0 forbids (`xmlCharacters.ts`), its encoding and date (`decodeXml.ts`, `gpxTime.ts`), recent logs (`recentLogs.ts`), parking areas (`parking.ts`), cache health (`health.ts`), the file importer (zip and gpx, a zip's directory in `archiveDirectory.ts`), the merge, the queries the stored caches came from (`storedQueries.ts`)                                                                                                                                                                                                            | `jszip`, other `lib/`         |
+| `lib/trails/`     | Trail settings and their defaults, geometry, the trail finder and its stages (`filterCaches`, `linkComponents`, `orderPath` with `nearestNeighbour` and `improveTour`, `splitWalks`, `scoreTrail`, `trailShape`, `projection`, `compareCodes`), routed walking distances and barriers (`walkingDistances.ts`), distances from the user (`nearby.ts`), caches close to a trail to fetch on the way (`pickups.ts`)                                                                                                                                                                                 | other `lib/`                  |
+| `lib/routing/`    | Which caches still need walking distances (`planRouting.ts`), packed into few requests (`coverPairs.ts`), the OSRM table request and its answer (`osrmTable.ts`), FOSSGIS's rate limits, the next request and the route status (`requestPolicy.ts`)                                                                                                                                                                                                                                                                                                                                              | other `lib/`                  |
+| `lib/walk/`       | Walk state: start, orient, reverse, head for a cache, record, undo, reopen the skipped ones, next cache, progress, pace, its end, leaving out caches a re-import dropped                                                                                                                                                                                                                                                                                                                                                                                                                         | other `lib/`                  |
+| `lib/export/`     | The two downloads: a trail as GPX (`trailGpx.ts`), a walk as Geocaching.com field notes (`fieldNotes.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | other `lib/`                  |
+| `lib/format/`     | Display formatting: distances, durations, rates, ratings, coordinates, dates, compass points, decimal input                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | other `lib/`                  |
+| `lib/navigation/` | Outbound links (`coord.info`, `geo:`, Apple Maps for Apple devices, Google Maps walking directions) and the share-target landing (`sharedLaunch.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                             | other `lib/`                  |
+| `lib/ui-logic/`   | Pure decisions behind the UI: trail cards (sort, filter, health), the time the user has (`trailSort.ts`), sunrise and sunset (`daylight.ts`), the trail left open as the trails change (`followTrail.ts`), the name a trail's caches share (`seriesName.ts`), where a finished walk leads back to (`wayBack.ts`), search, presets, heading, parking, bottom-sheet snapping, walk statistics, what another window changed (`changedProgress.ts`)                                                                                                                                                  | other `lib/`                  |
+| `data/`           | Browser storage: IndexedDB through idb-keyval (`store.ts`), settings validation (`sanitizeSettings.ts`), shared files from Cache Storage (`sharedFiles.ts`), the `localStorage` shim and the request to keep the data (`browserStorage.ts`), the line to the app's other open windows (`otherWindows.ts`); the routing server's `fetch` (`walkingRoutes.ts`)                                                                                                                                                                                                                                     | `lib/`, `idb-keyval`          |
+| `components/`     | React UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `lib/`, `data/`, `i18n/`      |
+| `components/Map/` | The only Leaflet wrapper; owns the tile URL. `content.ts` (pure) turns trails or a walk into markers, lines and badges, with the caches outside them apart; `views.ts` fits a view into the part of the map in sight; `userMoves.ts` tells a pan or zoom by hand, which ends following, from the app's own fits; `controls.ts` puts the credit and the zoom buttons on, again in another language; `watchSize.ts` shows again what the app last showed as a phone is turned, or, moved on from by hand, keeps the middle and what of it was in sight; the other files are listed below the table | `leaflet`, `lib/`             |
+| `i18n/`           | `I18nProvider`, `useI18n`, the pure helpers in `translate.ts`, `de.json`, `en.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `data/browserStorage.ts` only |
+| top level         | `layout.tsx`, `page.tsx`, `error.tsx`, `env.ts` (base path), `useAppState.ts` with `useMarkActions.ts` and `useWalkActions.ts` (state and actions; types in `dataCore.ts`), `useStorageRefresh.ts`, the device hooks (`useGeolocation`, `useCompass`, `useWakeLock`, `useFollow`, `useInstallPrompt`, `useBrowserState`, `useCloseRequest`), `useTrails.ts`, `useWalkingDistances.ts` (fetches and keeps all routed distances), `useHeldDuringWalk.ts`, `useServiceWorker.ts`, `ServiceWorkerRegistration.tsx`, `globals.css`                                                                    | anything above                |
 
 In `components/Map/`, a tap or a GPS fix redraws only the part of the map it
 changes, and `stacking.ts` keeps the lines under the caches whichever part was
@@ -219,13 +219,19 @@ first 1 KB) a GPX. A file with neither is read as its name says when that is
   what that query had brought before. Later files that fit are still read.
 - Caches are deduplicated by code; the document written later wins
   (`writtenAt`), or the later file when the dates are equal or one is unknown,
-  with the sources of every file that had the cache. The date is not stored:
-  between imports, the later import wins. Parking areas from every
-  file and entry of one import are matched to caches after that (`parking.ts`:
-  an area with a `parent` belongs to that cache alone, any other to a cache
-  whose code is its name with another two-letter prefix, `GC1ABCD` →
-  `PK1ABCD`; the nearest wins), so a `*-wpts.gpx` gives parking to
-  the caches of the main file.
+  with the sources of every file that had the cache. Of two runs of one Pocket
+  Query (a source that is digits, or seven digits or more but no date, `_` and
+  a name, either with `-wpts`) with known dates, the older one keeps no cache
+  and no parking area (`newestCaches.ts`), as if they had been imported one
+  after the other; its details of a cache another query lists still count by
+  their date, never over a file without one. Files of any other name are all
+  kept, as the user can have numbered two areas `Taunus (1)` and `Taunus (2)`.
+  The date is not stored: between imports, the later import wins. Parking areas
+  from every file and entry of one import are matched to caches after that
+  (`parking.ts`: an area with a `parent` belongs to that cache alone, any other
+  to a cache whose code is its name with another two-letter prefix, `GC1ABCD` →
+  `PK1ABCD`; the nearest wins), so a `*-wpts.gpx` gives parking to the caches
+  of the main file.
 - An error no file can cause (no `DOMParser`, for instance) is thrown, not
   reported as a file's problem.
 
@@ -524,11 +530,13 @@ shows no time to go, nor the time back, once the walk is done.
 
 ### `lib/ui-logic/wayBack.ts`
 
-`wayBack(start, caches)` → `{ kind: 'parking' | 'start', place }`, where the
-walk summary leads the walker back to: the parking area the walk's caches list
-closest to the start, if within `PARKING_METERS` of it, else the start.
-The start is the walk's first cache still imported, as in the time to go, and
-only once something is recorded.
+`startOf(caches, began?)`: where the walk began, else the first of its caches,
+its `parking` replaced by the area listed closest to it now, else kept.
+`useWalkActions` stores it as the walk's `start` with the first outcome; the time to go counts the way back to it.
+`wayBack(start)` → `{ kind: 'parking' | 'start', place }`, where the walk
+summary leads the walker back to: that parking, if within `PARKING_METERS` of
+the start, else the start. A walk an older build began has no `start`: its
+first cache still imported stands in, once something is recorded.
 
 ### `lib/trails/nearby.ts`
 
@@ -549,6 +557,7 @@ export interface WalkState {
   startedAt: string; // ISO date-time
   outcomes: Record<string, { outcome: WalkOutcome; at: string }>;
   history: string[]; // codes with an outcome, oldest first; undo takes the last
+  start?: Geocache; // where the first outcome was recorded, with the parking nearest to it
 }
 ```
 
@@ -559,7 +568,11 @@ starts through `headFor` instead, so its walk keeps its direction);
 `reverseWalk(state)` (the open caches the
 other way round); `recordOutcome(state, code, outcome, at)` (a later outcome
 replaces an earlier one; a code outside the walk is ignored);
-`withoutOutcome(state, code)` (open again where it stands);
+`beginAt(state, start)` (keeps the start of a walk with nothing recorded yet,
+and never moves it: fetching a skipped first cache reorders the codes, and an
+import can drop the cache);
+`withoutOutcome(state, code)` (open again where it stands; the start goes with
+its own outcome when that was the only one, as does heading for it again);
 `nextCode(state)` (the first code without an outcome, `undefined` when done);
 `walkProgress(state)` → `{ done, total, found, dnf }`;
 `walkPace(state, now)` → `{ elapsedMinutes, cachesPerHour }`;

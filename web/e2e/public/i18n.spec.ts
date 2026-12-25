@@ -79,6 +79,8 @@ test.describe('the language the app speaks', () => {
       await app.home.do.open();
       await app.emptyState.do.importFiles([await pocketQueryZip()]);
       await expect(app.trails.locators.count).toHaveText('2 trails');
+      await app.map.do.zoomOut();
+      const zoomSetByHand = await app.map.settledZoom();
 
       await app.settings.do.open();
       await app.settings.do.switchLanguage('de');
@@ -87,6 +89,8 @@ test.describe('the language the app speaks', () => {
       ).toHaveAttribute('aria-pressed', 'true');
       await app.settings.do.close();
       await expect(app.trails.locators.count).toHaveText('2 Trails');
+      await expect(app.map.locators.attribution).toContainText('Mitwirkende');
+      expect(await app.map.settledZoom()).toBe(zoomSetByHand);
 
       await app.home.do.reload();
       await expect(page.locator('html')).toHaveAttribute('lang', 'de');
