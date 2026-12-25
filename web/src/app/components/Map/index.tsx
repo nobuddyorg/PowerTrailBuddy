@@ -296,18 +296,19 @@ export default function MapView({
     if (followRef.current.length > 0) return;
     const show = frame.zoom === 'keep' ? revealPoint : showView;
     const { points } = frame;
-    const again = () =>
-      show(map, { points, coveredBottom: coveredRef.current });
+    const again: Shown['again'] = (options) =>
+      show(map, { points, coveredBottom: coveredRef.current, ...options });
     lastShown.current = { points, again, movedOn: false };
     again();
   }, [loaded, frame]);
 
   useEffect(() => {
     if (!loaded || follow.length === 0) return;
-    const again = () =>
+    const again: Shown['again'] = (options) =>
       followView(loaded.map, {
         points: follow,
         coveredBottom: coveredRef.current,
+        ...options,
       });
     lastShown.current = { points: follow, again, movedOn: false };
     again();

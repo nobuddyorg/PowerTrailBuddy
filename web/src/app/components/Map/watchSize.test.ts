@@ -103,7 +103,7 @@ it('shows what the app last showed again, where the user has not moved on', () =
   const shown = { points: [HERE], again: vi.fn(), movedOn: false };
   watch(shown);
   resizeTo(800, 340, 400);
-  expect(shown.again).toHaveBeenCalledTimes(1);
+  expect(shown.again).toHaveBeenCalledExactlyOnceWith({ animate: false });
   // Left to that: only measured again, the centre kept.
   expect(place()).toMatchObject({ x: 400, y: -20 });
 });

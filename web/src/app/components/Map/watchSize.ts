@@ -6,7 +6,8 @@ import { areInSight, centreInSight, centreOn, revealPoint } from './views';
 /** What the app last showed on the map. */
 export interface Shown {
   points: readonly Coordinates[];
-  again: () => void;
+  /** Leaflet decides on the animation when left out. */
+  again: (options?: { animate: boolean }) => void;
   /** Whether the user has panned or zoomed by hand since. */
   movedOn: boolean;
 }
@@ -16,6 +17,9 @@ interface Watched {
   coveredBottom: () => number;
   lastShown: () => Shown | undefined;
 }
+
+// A turn can come in several resizes: half-way through an animation, Leaflet drops the next view, and a place is a passing one.
+const WITHOUT_ANIMATION = { animate: false };
 
 /** Keeps the map measured as its container changes, and what was in sight in sight as a phone is turned. */
 export function watchSize(
@@ -36,7 +40,7 @@ export function watchSize(
 
   const showAfterTurn = (keepInSight: () => void) => {
     const shown = lastShown();
-    if (shown && !shown.movedOn) shown.again();
+    if (shown && !shown.movedOn) shown.again(WITHOUT_ANIMATION);
     else keepInSight();
   };
 
@@ -52,8 +56,7 @@ export function watchSize(
     cover = coverNow();
     if (!turned) return;
     showAfterTurn(() => {
-      // Half-way through an animation, the next resize would take a passing place for what was in sight.
-      const still = { coveredBottom: coveredBottom(), animate: false };
+      const still = { coveredBottom: coveredBottom(), ...WITHOUT_ANIMATION };
       centreOn(map, centre, { zoom: map.getZoom(), ...still });
       // The first one last, so it is in sight where there is no room for all.
       for (const point of [...seen].reverse())

@@ -35,6 +35,8 @@ describe('startOf', () => {
     const began = makeCache({ ...START, code: 'GC1', parking: north(100) });
     const moved = { ...began, parking: north(300) };
     expect(startOf([moved], began)).toEqual(moved);
+    const unparked = makeCache({ code: 'GC3' });
+    expect(startOf([moved, unparked], began)).toEqual(moved);
     const unlisted = { ...began, parking: undefined };
     const other = makeCache({ code: 'GC2', parking: north(300) });
     expect(startOf([unlisted], began)).toEqual(began);

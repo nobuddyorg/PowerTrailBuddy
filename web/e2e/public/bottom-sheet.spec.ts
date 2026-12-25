@@ -163,6 +163,23 @@ test.describe('turning a phone sideways', () => {
     await expectInSight(app, app.map.locators.badges.first());
   });
 
+  test('fits it to the size the turn ends at when it comes in steps', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.trails.do.openTrail(0);
+    await app.map.settledZoom();
+    await turn(app, page);
+    const atOnce = await app.map.settledZoom();
+
+    // So narrow that the trail needs another zoom, which Leaflet is still animating as the last size comes.
+    await page.setViewportSize({ width: 200, height: 600 });
+    await turn(app, page);
+
+    expect(await app.map.settledZoom()).toBe(atOnce);
+  });
+
   test('keeps it in sight at the zoom the user set by hand', async ({
     on,
     page,

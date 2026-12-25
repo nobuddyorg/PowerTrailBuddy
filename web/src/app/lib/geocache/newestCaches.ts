@@ -20,8 +20,15 @@ export interface ListedParking {
   run: QueryRun;
 }
 
-/** A Pocket Query's files are named by its number, with its name after it if the user chose so; any other name, one with a date in front too, can be the user's own for two areas, `Taunus (1)` and `Taunus (2)`. */
-const POCKET_QUERY_NAME = /^(?:\d+|(?!(?:19|20)\d{6}_)\d{7,}_.+)(?:-wpts)?$/;
+/** A Pocket Query's files are named by its number, with its name after it if the user chose so. */
+const POCKET_QUERY_NAME = /^\d+(?:_.+)?(?:-wpts)?$/;
+
+/** Too short for the number of a query, or a date with the year first or last: a name of the user's own, who can have numbered two areas `Taunus (1)` and `Taunus (2)`. */
+const OWN_NAME =
+  /^(?:\d{1,6}|(?:19|20)\d\d[01]\d[0-3]\d|[0-3]\d[01]\d(?:19|20)\d\d)_/;
+
+const isPocketQuery = (source: string) =>
+  POCKET_QUERY_NAME.test(source) && !OWN_NAME.test(source);
 
 /** Tells the older runs of a Pocket Query among the runs of one import, which the newer one replaces as when imported after them. */
 function supersededAmong(
@@ -29,7 +36,7 @@ function supersededAmong(
 ): (run: QueryRun) => boolean {
   const newest = new Map<string, number>();
   for (const { source, writtenAt } of runs) {
-    if (!POCKET_QUERY_NAME.test(source) || Number.isNaN(writtenAt)) continue;
+    if (!isPocketQuery(source) || Number.isNaN(writtenAt)) continue;
     newest.set(source, Math.max(writtenAt, newest.get(source) ?? writtenAt));
   }
   // NaN, an unknown date, compares false.
@@ -53,9 +60,11 @@ export function newestCaches(
   const isSuperseded = supersededAmong(runs);
   const byCode = new Map<string, ListedCache>();
   // Superseded listings first: they keep no cache, their details count only by date, and never for being listed later.
-  const superseded = listed.filter(({ run }) => isSuperseded(run));
-  const current = listed.filter(({ run }) => !isSuperseded(run));
-  for (const { cache, run } of [...superseded, ...current]) {
+  const supersededFirst = [...listed].sort(
+    (one, other) =>
+      Number(isSuperseded(other.run)) - Number(isSuperseded(one.run)),
+  );
+  for (const { cache, run } of supersededFirst) {
     const sources = isSuperseded(run) ? [] : [run.source];
     const incoming = { cache: { ...cache, sources }, run };
     const present = byCode.get(cache.code);

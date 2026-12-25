@@ -56,10 +56,14 @@ function paddingOf(
 }
 
 /** Fits the points once into the part of the map left uncovered. */
-export function showView(map: LeafletMap, { points, coveredBottom }: View) {
+export function showView(
+  map: LeafletMap,
+  { points, coveredBottom, animate }: View,
+) {
   map.fitBounds(points.map(toLatLng), {
     ...paddingOf(map, { coveredBottom, edge: EDGE }),
     maxZoom: FIT_MAX_ZOOM,
+    animate,
   });
 }
 
@@ -75,16 +79,20 @@ export function revealPoint(
 }
 
 /** Keeps the points in the uncovered part: one point centred there, several fitted with room to move. */
-export function followView(map: LeafletMap, { points, coveredBottom }: View) {
+export function followView(
+  map: LeafletMap,
+  { points, coveredBottom, animate }: View,
+) {
   if (points.length > 1) {
     map.fitBounds(points.map(toLatLng), {
       ...paddingOf(map, { coveredBottom, edge: FOLLOW_EDGE }),
       maxZoom: FIT_MAX_ZOOM + 1,
+      animate,
     });
     return;
   }
   const zoom = Math.max(map.getZoom(), FOLLOW_MIN_ZOOM);
-  centreOn(map, toLatLng(points[0]), { zoom, coveredBottom });
+  centreOn(map, toLatLng(points[0]), { zoom, coveredBottom, animate });
 }
 
 /** Puts a point in the middle of the uncovered part. */
