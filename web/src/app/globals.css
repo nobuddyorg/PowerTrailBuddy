@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* A small laptop's window: too low for the dialogs at touch size, and used with a mouse. */
+@custom-variant low-desktop (@media (width >= 64rem) and (height < 45rem) and (pointer: fine));
+
 /* One light theme: a dark interface over light OpenStreetMap tiles looks wrong (design-decisions.md). */
 :root {
   color-scheme: light;

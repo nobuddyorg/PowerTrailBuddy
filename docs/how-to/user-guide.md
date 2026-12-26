@@ -301,17 +301,17 @@ ends.
 
 <img src="../images/phone-settings.png" alt="The settings on a phone: presets and the trail limits" width="280">
 
-Under **Settings** (full screen on a phone): a preset (**Standard**, **Classic power trail**,
-**Relaxed**) or your own largest gap between two caches and fewest caches per
-trail; the longest single walk, the highest difficulty and terrain, which
-cache types count, and the walking speed, minutes per cache and detour factor
-used for the time estimate. Tick **Round trips only** to have every walk end
-near where it starts, which makes parking easy: the order is rearranged into
-a loop (along a road, out on every other cache and back on the rest), and
-walks whose last cache is farther from the first than the
-**longest way back to the start** are left out. Nothing changes until **Apply**; **Reset to
-defaults** restores the defaults. Values and ranges:
-[Configuration](../reference/configuration.md).
+Under **Settings** (full screen on a phone, in columns on a wide screen): a
+preset (**Standard**, **Classic power trail**, **Relaxed**) or your own largest
+gap between two caches and fewest caches per trail; the longest single walk,
+the highest difficulty and terrain, which cache types count, and the walking
+speed, minutes per cache and detour factor used for the time estimate. Tick
+**Round trips only** to have every walk end near where it starts, which makes
+parking easy: the order is rearranged into a loop (along a road, out on every
+other cache and back on the rest), and walks whose last cache is farther from
+the first than the **longest way back to the start** are left out. Nothing
+changes until **Apply**; **Reset to defaults** restores the defaults. Values
+and ranges: [Configuration](../reference/configuration.md).
 
 ## Check trails on real footpaths
 
@@ -350,14 +350,14 @@ report or add it.
 
 ## See and clear your data
 
-**Your data** (full screen on a phone) shows how many caches, trails, finds
-marked here and ignored caches are stored, and when and from which files you
-last imported. It also keeps the **Upload drafts** link to geocaching.com, so
-you can upload saved field notes later, after the walk is over. Saved your
-field notes before adding a log text? **Load field notes** reads the
-`geocache_visits.txt` again; give it a log text and save it anew. A log text
-already in the file is replaced, and only Found it and Didn't find it entries
-are read. Nothing of the file is kept.
+**Your data** (full screen on a phone, in columns on a wide screen) shows how
+many caches, trails, finds marked here and ignored caches are stored, and when
+and from which files you last imported. It also keeps the **Upload drafts**
+link to geocaching.com, so you can upload saved field notes later, after the
+walk is over. Saved your field notes before adding a log text? **Load field
+notes** reads the `geocache_visits.txt` again; give it a log text and save it
+anew. A log text already in the file is replaced, and only Found it and Didn't
+find it entries are read. Nothing of the file is kept.
 
 **Imported queries** lists each query by its file name (a Pocket Query's is its
 number, perhaps with its name) with how many caches it brought and the name of

@@ -16,7 +16,7 @@ function Step({
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex gap-3 rounded-2xl bg-card p-4 shadow-soft ring-1 ring-border/60">
+    <li className="flex gap-3 rounded-2xl bg-card p-4 shadow-soft low-desktop:p-3 ring-1 ring-border/60">
       <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
         <Icon name={icon} className="h-6 w-6" />
         <span
@@ -34,11 +34,11 @@ function Step({
   );
 }
 
-/** How to get a Pocket Query into the app; the import button belongs right below it. */
+/** How to get a Pocket Query into the app, side by side in a wide `@container`; the import button belongs right below it. */
 export function PocketQuerySteps() {
   const { t } = useI18n();
   return (
-    <ol className="space-y-3">
+    <ol className="grid gap-3 @3xl:grid-cols-3 @3xl:gap-6">
       <Step number={1} icon="search" title={t('empty.step1.title')}>
         <p>{t('empty.step1.text')}</p>
         <a

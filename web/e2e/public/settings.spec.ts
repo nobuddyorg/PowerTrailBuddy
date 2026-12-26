@@ -1,5 +1,6 @@
 import { expect, test } from '../fixture';
 
+import { desktopHeights, expectInOneRow } from '../helpers';
 import { LONG_TRAIL, pocketQueryZip } from '../pocketQuery';
 
 test.use({ locale: 'en-GB' });
@@ -148,6 +149,40 @@ test.describe('the trail settings', () => {
     await expect(app.trails.locators.count).toHaveText('2 trails');
     await expect(app.home.locators.buttons.settings).toBeFocused();
   });
+
+  for (const language of ['de', 'en'] as const) {
+    test(`fit a desktop window in line and without scrolling: ${language}`, async ({
+      on,
+      page,
+      isMobile,
+    }) => {
+      const app = on(page);
+      await app.settings.do.open();
+      await app.settings.do.switchLanguage(language);
+
+      const { buttons, field, legalLink } = app.settings.locators;
+      for (const height of desktopHeights(isMobile)) {
+        await page.setViewportSize({ width: 1366, height });
+        for (const control of [
+          buttons.preset('standard'),
+          field('detourFactor'),
+          buttons.apply,
+          legalLink,
+        ])
+          await expect(control).toBeInViewport({ ratio: 1 });
+      }
+
+      // An error under one field must not move the one beside it.
+      await app.settings.do.change({ maxGapMeters: 'abc' });
+      for (const row of [
+        [field('maxGapMeters'), field('minCaches')],
+        [field('maxWalkKilometers'), field('maxReturnMeters')],
+        [buttons.preset('standard'), buttons.language(language)],
+        [buttons.reset, buttons.apply],
+      ])
+        await expectInOneRow(row);
+    });
+  }
 
   test('fills the whole screen on a phone', async ({ on, page, isMobile }) => {
     test.skip(!isMobile, 'a sheet over the app on a wider screen');

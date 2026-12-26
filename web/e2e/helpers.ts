@@ -2,6 +2,7 @@ import {
   expect,
   type BrowserContext,
   type Download,
+  type Locator,
   type Page,
 } from '@playwright/test';
 
@@ -307,4 +308,18 @@ export async function pressSystemBack(page: Page) {
     ),
   );
   await page.keyboard.press('Escape');
+}
+
+/** The heights of a full desktop window and a small laptop's, whose compact layout is for a mouse only. */
+export function desktopHeights(isMobile: boolean): number[] {
+  return isMobile ? [720] : [720, 641];
+}
+
+/** That the controls stand side by side: their top edges on one line, to the pixel. */
+export async function expectInOneRow(controls: Locator[]) {
+  const boxes = await Promise.all(
+    controls.map((control) => control.boundingBox()),
+  );
+  const tops = boxes.map((box) => Math.round(box!.y));
+  expect(tops).toEqual(tops.map(() => tops[0]));
 }

@@ -123,6 +123,10 @@ design-decisions.md, not here.
 - **i18n:** every user-facing string goes through `t('...')` and exists in
   **both** `web/src/app/i18n/de.json` and `en.json` in the same change. German
   is the default locale.
+- **Layout:** look at every UI change in **both** languages, on a phone and on
+  desktop windows from 1366×641 up, before calling it done: rows and columns in
+  line, gaps even, nothing cut off, and no scrolling a wide screen has room to
+  avoid. Pin what must stay in line with `expectInOneRow` (`web/e2e/helpers.ts`).
 - **Tests:** a UI change gets an E2E case for its journey; a functional change
   gets a unit test asserting behavior, not implementation; parser and geometry
   changes get a property test where one is easy to state. E2E specs reach the

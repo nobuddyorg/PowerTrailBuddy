@@ -33,6 +33,7 @@ import {
 import { IgnoredCaches, type IgnoredCache } from './IgnoredCaches';
 import { LocallyFound } from './LocallyFound';
 import { NumberField } from './NumberField';
+import { WalkingRoutes } from './WalkingRoutes';
 
 function fieldLabel(t: Translate, name: NumericField): string {
   switch (name) {
@@ -79,6 +80,9 @@ function errorText(
   return t('settings.error.number');
 }
 
+// Each field brings its own 4 px at the end, and the last one's trailing space is taken back.
+const FIELD_GRID_CLASSES = 'grid gap-3 sm:-mb-2 sm:grid-cols-2 sm:gap-y-1';
+
 const TRAIL_FIELDS: readonly NumericField[] = [
   'maxGapMeters',
   'minCaches',
@@ -123,7 +127,6 @@ export function SettingsDialog({
   const errors = draftErrors(draft);
   const valid = Object.keys(errors).length === 0;
   const typesErrorId = useId();
-  const routesHelpId = useId();
   const loopsHelpId = useId();
   const preset = draftPreset(draft);
 
@@ -173,12 +176,12 @@ export function SettingsDialog({
     <Modal
       title={t('settings.title')}
       onClose={onClose}
-      phoneLayout="fullScreen"
+      layout="page"
       testId="settings-dialog"
     >
       <form
         noValidate
-        className="space-y-5"
+        className="space-y-5 lg:flex lg:gap-6 lg:space-y-0"
         onSubmit={(event) => {
           event.preventDefault();
           if (!valid) return;
@@ -186,152 +189,148 @@ export function SettingsDialog({
           onClose();
         }}
       >
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-semibold">
-            {t('settings.preset.label')}
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {PRESET_NAMES.map((name) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={preset === name}
-                data-testid={`preset-${name}`}
-                onClick={() => choosePreset(name)}
-                className={CHIP_CLASSES}
+        <div className="space-y-5 low-desktop:space-y-3 lg:flex-2 lg:space-y-4">
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">
+              {t('settings.preset.label')}
+            </legend>
+            <div className="space-y-2 lg:flex lg:items-center lg:gap-3 lg:space-y-0">
+              <div className="flex flex-wrap gap-2 lg:shrink-0">
+                {PRESET_NAMES.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={preset === name}
+                    data-testid={`preset-${name}`}
+                    onClick={() => choosePreset(name)}
+                    className={CHIP_CLASSES}
+                  >
+                    {presetLabel(t, name)}
+                  </button>
+                ))}
+              </div>
+              <p
+                data-testid="preset-hint"
+                className="text-xs text-muted-foreground"
               >
-                {presetLabel(t, name)}
-              </button>
-            ))}
-          </div>
-          <p
-            data-testid="preset-hint"
-            className="text-xs text-muted-foreground"
-          >
-            {preset === 'custom'
-              ? t('settings.preset.customHint', {
-                  name: t('settings.preset.custom'),
-                })
-              : t('settings.preset.hint', { name: presetLabel(t, preset) })}
-          </p>
-        </fieldset>
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold">
-            {t('settings.trailGroup')}
-          </legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {NUMERIC_FIELDS.filter((spec) =>
-              TRAIL_FIELDS.includes(spec.name),
-            ).map(field)}
-          </div>
-          <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              data-testid="setting-loopsOnly"
-              checked={draft.loopsOnly}
-              aria-describedby={loopsHelpId}
-              onChange={(event) => {
-                const loopsOnly = event.currentTarget.checked;
-                setDraft((current) => ({ ...current, loopsOnly }));
-              }}
-              className="h-5 w-5 accent-[var(--primary)]"
-            />
-            {t('settings.loops.toggle')}
-          </label>
-          <p id={loopsHelpId} className="text-xs text-muted-foreground">
-            {t('settings.loops.help')}
-          </p>
-        </fieldset>
-        <fieldset
-          aria-describedby={errors.cacheTypes ? typesErrorId : undefined}
-          className="space-y-1"
-        >
-          <legend className="text-sm font-semibold">
-            {t('settings.cacheTypes')}
-          </legend>
-          <div className="grid grid-cols-2 gap-x-4">
-            {CACHE_TYPES.map((type) => (
-              <label
-                key={type}
-                className="flex min-h-11 items-center gap-2 text-sm"
+                {preset === 'custom'
+                  ? t('settings.preset.customHint', {
+                      name: t('settings.preset.custom'),
+                    })
+                  : t('settings.preset.hint', { name: presetLabel(t, preset) })}
+              </p>
+            </div>
+          </fieldset>
+          <div className="space-y-5 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0">
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-semibold">
+                {t('settings.trailGroup')}
+              </legend>
+              <div className={FIELD_GRID_CLASSES}>
+                {NUMERIC_FIELDS.filter((spec) =>
+                  TRAIL_FIELDS.includes(spec.name),
+                ).map(field)}
+              </div>
+              <div className="space-y-3 sm:mt-3 lg:space-y-1">
+                <label className="flex min-h-11 items-center gap-2 text-sm low-desktop:min-h-9">
+                  <input
+                    type="checkbox"
+                    data-testid="setting-loopsOnly"
+                    checked={draft.loopsOnly}
+                    aria-describedby={loopsHelpId}
+                    onChange={(event) => {
+                      const loopsOnly = event.currentTarget.checked;
+                      setDraft((current) => ({ ...current, loopsOnly }));
+                    }}
+                    className="h-5 w-5 accent-[var(--primary)]"
+                  />
+                  {t('settings.loops.toggle')}
+                </label>
+                <p id={loopsHelpId} className="text-xs text-muted-foreground">
+                  {t('settings.loops.help')}
+                </p>
+              </div>
+            </fieldset>
+            <div className="space-y-5">
+              <fieldset
+                aria-describedby={errors.cacheTypes ? typesErrorId : undefined}
+                className="space-y-1"
               >
-                <input
-                  type="checkbox"
-                  data-testid={`cache-type-${type}`}
-                  checked={draft.cacheTypes.includes(type)}
-                  onChange={(event) =>
-                    toggleType(type, event.currentTarget.checked)
-                  }
-                  className="h-5 w-5 accent-[var(--primary)]"
-                />
-                {cacheTypeLabel(t, type)}
-              </label>
-            ))}
+                <legend className="text-sm font-semibold">
+                  {t('settings.cacheTypes')}
+                </legend>
+                <div className="grid grid-cols-2 gap-x-4 lg:gap-x-3 xl:grid-cols-3">
+                  {CACHE_TYPES.map((type) => (
+                    <label
+                      key={type}
+                      className="flex min-h-11 items-center gap-2 text-sm low-desktop:min-h-9"
+                    >
+                      <input
+                        type="checkbox"
+                        data-testid={`cache-type-${type}`}
+                        checked={draft.cacheTypes.includes(type)}
+                        onChange={(event) =>
+                          toggleType(type, event.currentTarget.checked)
+                        }
+                        className="h-5 w-5 accent-[var(--primary)]"
+                      />
+                      {cacheTypeLabel(t, type)}
+                    </label>
+                  ))}
+                </div>
+                {errors.cacheTypes && (
+                  <p id={typesErrorId} className="text-sm text-destructive">
+                    {t('settings.error.cacheTypes')}
+                  </p>
+                )}
+              </fieldset>
+              <fieldset className="space-y-3">
+                <legend className="text-sm font-semibold">
+                  {t('settings.walkGroup')}
+                </legend>
+                <div className={FIELD_GRID_CLASSES}>
+                  {NUMERIC_FIELDS.filter(
+                    (spec) => !TRAIL_FIELDS.includes(spec.name),
+                  ).map(field)}
+                </div>
+              </fieldset>
+            </div>
           </div>
-          {errors.cacheTypes && (
-            <p id={typesErrorId} className="text-sm text-destructive">
-              {t('settings.error.cacheTypes')}
-            </p>
-          )}
-        </fieldset>
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold">
-            {t('settings.walkGroup')}
-          </legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {NUMERIC_FIELDS.filter(
-              (spec) => !TRAIL_FIELDS.includes(spec.name),
-            ).map(field)}
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setDraft(toDraft(DEFAULT_TRAIL_SETTINGS, locale))}
+              data-testid="settings-reset"
+              className={buttonClasses(
+                'ghost',
+                'mr-auto lg:ring-1 lg:ring-inset lg:ring-border',
+              )}
+            >
+              {t('settings.resetDefaults')}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className={buttonClasses('secondary')}
+            >
+              {t('common.cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={!valid}
+              data-testid="settings-apply"
+              className={buttonClasses('primary')}
+            >
+              {t('settings.apply')}
+            </button>
           </div>
-        </fieldset>
-        <div className="flex flex-wrap justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => setDraft(toDraft(DEFAULT_TRAIL_SETTINGS, locale))}
-            data-testid="settings-reset"
-            className={buttonClasses('ghost', 'mr-auto')}
-          >
-            {t('settings.resetDefaults')}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className={buttonClasses('secondary')}
-          >
-            {t('common.cancel')}
-          </button>
-          <button
-            type="submit"
-            disabled={!valid}
-            data-testid="settings-apply"
-            className={buttonClasses('primary')}
-          >
-            {t('settings.apply')}
-          </button>
         </div>
-        <div className="space-y-4 border-t border-border pt-4">
+        <div className="space-y-4 border-t border-border pt-4 low-desktop:space-y-3 lg:flex-1 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
           <AppSettings canInstall={canInstall} onInstall={onInstall} />
-          <section className="space-y-1">
-            <h3 className="text-sm font-semibold">
-              {t('settings.routes.title')}
-            </h3>
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                data-testid="walking-routes"
-                checked={walkingRoutes}
-                aria-describedby={routesHelpId}
-                onChange={(event) =>
-                  onWalkingRoutesChange(event.currentTarget.checked)
-                }
-                className="h-5 w-5 accent-[var(--primary)]"
-              />
-              {t('settings.routes.toggle')}
-            </label>
-            <p id={routesHelpId} className="text-xs text-muted-foreground">
-              {t('settings.routes.help')}
-            </p>
-          </section>
+          <WalkingRoutes
+            enabled={walkingRoutes}
+            onChange={onWalkingRoutesChange}
+          />
           <LocallyFound
             count={locallyFoundCount}
             onReset={onResetLocallyFound}
@@ -343,7 +342,7 @@ export function SettingsDialog({
               target="_blank"
               rel="noopener noreferrer"
               data-testid="legal-link"
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center underline low-desktop:min-h-9"
             >
               {t('settings.legal')}
             </a>

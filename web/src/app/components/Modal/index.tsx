@@ -16,16 +16,20 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   role?: 'dialog' | 'alertdialog';
-  /** On a phone: a sheet from the bottom, or the whole screen. */
-  phoneLayout?: 'sheet' | 'fullScreen';
+  /** `sheet`: a small dialog, from the bottom on a phone. `page`: the whole screen on a phone, wide enough for columns on a desktop. */
+  layout?: 'sheet' | 'page';
   testId?: string;
 }
 
-const PHONE_LAYOUT_CLASSES = {
-  sheet: { backdrop: 'items-end', panel: 'max-h-[92dvh] rounded-t-3xl' },
-  fullScreen: {
+const LAYOUT_CLASSES = {
+  sheet: {
+    backdrop: 'items-end',
+    panel: 'max-h-[92dvh] max-w-lg rounded-t-3xl',
+  },
+  page: {
     backdrop: 'items-stretch',
-    panel: 'h-full sm:h-auto sm:max-h-[92dvh]',
+    panel:
+      'h-full max-w-lg sm:h-auto sm:max-h-[92dvh] lg:max-h-full lg:max-w-7xl',
   },
 } as const;
 
@@ -63,7 +67,7 @@ export function Modal({
   onClose,
   children,
   role = 'dialog',
-  phoneLayout = 'sheet',
+  layout = 'sheet',
   testId,
 }: ModalProps) {
   const { t } = useI18n();
@@ -122,10 +126,10 @@ export function Modal({
     };
   }, []);
 
-  const layout = PHONE_LAYOUT_CLASSES[phoneLayout];
+  const layoutClasses = LAYOUT_CLASSES[layout];
   return (
     <div
-      className={`fixed inset-0 z-[2000] flex ${layout.backdrop} justify-center bg-black/40 backdrop-blur-[2px] sm:items-center sm:p-4`}
+      className={`fixed inset-0 z-[2000] flex ${layoutClasses.backdrop} justify-center bg-black/40 backdrop-blur-[2px] sm:items-center sm:p-4 low-desktop:p-2`}
     >
       <div
         ref={panelRef}
@@ -135,9 +139,9 @@ export function Modal({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         data-testid={testId}
-        className={`flex ${layout.panel} w-full max-w-lg flex-col overflow-hidden bg-card outline-none text-card-foreground shadow-2xl sm:rounded-3xl`}
+        className={`flex ${layoutClasses.panel} w-full flex-col overflow-hidden bg-card outline-none text-card-foreground shadow-2xl sm:rounded-3xl`}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 lg:py-1.5 low-desktop:py-0.5">
           <h2 id={titleId} className="text-lg font-semibold">
             {title}
           </h2>
@@ -151,7 +155,7 @@ export function Modal({
             <Icon name="close" />
           </button>
         </div>
-        <div className="overflow-y-auto px-4 py-4">
+        <div className="overflow-y-auto px-4 py-4 low-desktop:py-2">
           {description && (
             <p id={descriptionId} className="mb-4">
               {description}
