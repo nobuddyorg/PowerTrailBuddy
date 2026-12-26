@@ -38,6 +38,9 @@ export function walkingDirectionsUrl(target: Coordinates): string {
 /** Where a Pocket Query is created on geocaching.com. */
 export const POCKET_QUERY_URL = 'https://www.geocaching.com/pocket/';
 
+/** Who runs nobuddy.org, which serves this app too. */
+export const LEGAL_NOTICE_URL = 'https://nobuddy.org/about';
+
 /** Where the field-notes file is uploaded to log every visit at once. */
 export const DRAFTS_UPLOAD_URL =
   'https://www.geocaching.com/my/uploadfieldnotes.aspx';
