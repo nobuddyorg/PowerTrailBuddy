@@ -34,11 +34,11 @@ function Step({
   );
 }
 
-/** How to get a Pocket Query into the app; the import button belongs right below it. */
+/** How to get a Pocket Query into the app, side by side in a wide `@container`; the import button belongs right below it. */
 export function PocketQuerySteps() {
   const { t } = useI18n();
   return (
-    <ol className="space-y-3">
+    <ol className="grid gap-3 @3xl:grid-cols-3 @3xl:gap-6">
       <Step number={1} icon="search" title={t('empty.step1.title')}>
         <p>{t('empty.step1.text')}</p>
         <a

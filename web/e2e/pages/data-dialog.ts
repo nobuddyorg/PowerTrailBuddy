@@ -37,6 +37,8 @@ interface DataDialog {
       trails: Locator;
     };
     fieldNotes: {
+      /** What is seen of the input. */
+      button: Locator;
       input: Locator;
       logText: Locator;
       problem: Locator;
@@ -72,6 +74,9 @@ export function initDataDialog(page: Page): DataDialog {
       trails: root.getByTestId('data-trails'),
     },
     fieldNotes: {
+      button: root
+        .locator('label')
+        .filter({ has: page.getByTestId('field-notes-input') }),
       input: root.getByTestId('field-notes-input'),
       logText: root.getByTestId('field-notes-message'),
       problem: root.getByTestId('field-notes-error'),

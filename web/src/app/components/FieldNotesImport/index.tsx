@@ -31,7 +31,7 @@ export function FieldNotesImport() {
   };
 
   return (
-    <section className="space-y-2 text-sm">
+    <section className="space-y-2 text-sm lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:space-y-0">
       <p className="text-muted-foreground">{t('data.notesHelp')}</p>
       <ImportButton
         label={t('data.notesButton')}
@@ -46,32 +46,34 @@ export function FieldNotesImport() {
         multiple={false}
         testId="field-notes-input"
       />
-      {error !== '' && (
-        <p
-          role="alert"
-          data-testid="field-notes-error"
-          className="text-destructive"
-        >
-          {error}
-        </p>
-      )}
-      {entries.length > 0 && (
-        <div className="space-y-2 rounded-2xl bg-card p-3 ring-1 ring-border/60">
-          <p data-testid="field-notes-read">
-            {tCount('data.notesRead', { count: entries.length })}
+      <div className="space-y-2">
+        {error !== '' && (
+          <p
+            role="alert"
+            data-testid="field-notes-error"
+            className="text-destructive"
+          >
+            {error}
           </p>
-          <FieldNotesExport entries={entries} />
-        </div>
-      )}
-      <a
-        href={DRAFTS_UPLOAD_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-testid="upload-drafts-link"
-        className="inline-block font-semibold text-primary underline"
-      >
-        {t('data.notesLink')}
-      </a>
+        )}
+        {entries.length > 0 && (
+          <div className="space-y-2 rounded-2xl bg-card p-3 ring-1 ring-border/60">
+            <p data-testid="field-notes-read">
+              {tCount('data.notesRead', { count: entries.length })}
+            </p>
+            <FieldNotesExport entries={entries} />
+          </div>
+        )}
+        <a
+          href={DRAFTS_UPLOAD_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="upload-drafts-link"
+          className="inline-block font-semibold text-primary underline"
+        >
+          {t('data.notesLink')}
+        </a>
+      </div>
     </section>
   );
 }

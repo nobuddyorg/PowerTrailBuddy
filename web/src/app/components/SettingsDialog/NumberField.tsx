@@ -13,7 +13,7 @@ interface NumberFieldProps {
   onChange: (value: string) => void;
 }
 
-/** A setting typed as text, so "1,5" and a half-typed value survive; the error is tied to the field. */
+/** A setting typed as text, so "1,5" and a half-typed value survive; the error is tied to the field. Beside another one, label, input and error share its rows, so a wrapped label or an error moves neither input out of line. */
 export function NumberField({
   spec,
   label,
@@ -24,8 +24,8 @@ export function NumberField({
   const id = useId();
   const errorId = `${id}-error`;
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
+    <div className="space-y-1 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:space-y-0 sm:pb-1">
+      <label htmlFor={id} className="block self-end text-sm font-medium">
         {label}
       </label>
       <input
