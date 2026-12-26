@@ -39,7 +39,7 @@ export function NumberField({
         onChange={(event) => onChange(event.currentTarget.value)}
         aria-invalid={error !== ''}
         aria-describedby={error ? errorId : undefined}
-        className={FIELD_CLASSES}
+        className={`${FIELD_CLASSES} low-desktop:min-h-9 low-desktop:py-1`}
       />
       {error && (
         <p id={errorId} className="text-sm text-destructive">

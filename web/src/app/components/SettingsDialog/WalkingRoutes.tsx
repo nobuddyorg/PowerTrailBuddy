@@ -17,7 +17,7 @@ export function WalkingRoutes({
   return (
     <section className="space-y-1">
       <h3 className="text-sm font-semibold">{t('settings.routes.title')}</h3>
-      <label className="flex min-h-11 items-center gap-2 text-sm">
+      <label className="flex min-h-11 items-center gap-2 text-sm low-desktop:min-h-9">
         <input
           type="checkbox"
           data-testid="walking-routes"

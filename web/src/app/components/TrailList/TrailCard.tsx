@@ -66,7 +66,7 @@ export function TrailCard({
       data-testid="trail-card"
       data-focus-key={viewKey({ kind: 'trail', trailId: trail.id })}
       onClick={onSelect}
-      className="flex w-full gap-3 rounded-2xl bg-card p-3 text-left shadow-soft ring-1 ring-border/60 hover:ring-primary/50 motion-safe:transition-shadow"
+      className="flex h-full w-full gap-3 rounded-2xl bg-card p-3 text-left shadow-soft ring-1 ring-border/60 hover:ring-primary/50 motion-safe:transition-shadow"
     >
       <span
         aria-hidden="true"

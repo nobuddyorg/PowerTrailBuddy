@@ -25,6 +25,9 @@ const CLOCK_TICK_MS = 60_000;
 const SELECT_CLASSES =
   'min-h-11 shrink-0 rounded-xl bg-card px-3 text-sm ring-1 ring-inset ring-field-border focus:outline-2 focus:outline-primary';
 
+const CONTROLS_CLASSES =
+  'space-y-3 lg:flex lg:flex-wrap lg:items-start lg:gap-x-4 lg:gap-y-2 lg:space-y-0';
+
 function sortLabel(t: Translate, sort: TrailSort): string {
   switch (sort) {
     case 'rate':
@@ -184,7 +187,7 @@ export function TrailList({
         })
       : tCount('trails.title', { count: trailCount });
 
-  // The keyed heading and time select stay mounted between the two trees: one is announced, the other keeps focus.
+  // The keyed heading and controls, with the time select in them, stay mounted between the two trees: one is announced, the other keeps focus.
   if (trailCount === 0) {
     return (
       <section
@@ -196,11 +199,13 @@ export function TrailList({
           {emptyMessage()}
         </p>
         {(timeBudget !== 'any' || timeUsed) && (
-          <TimeBudgetSelect
-            key="time"
-            timeBudget={timeBudget}
-            onChange={changeTime}
-          />
+          <div key="controls" className={CONTROLS_CLASSES}>
+            <TimeBudgetSelect
+              key="time"
+              timeBudget={timeBudget}
+              onChange={changeTime}
+            />
+          </div>
         )}
         <button
           type="button"
@@ -240,41 +245,43 @@ export function TrailList({
           ))}
         </select>
       </ListHeading>
-      <TimeBudgetSelect
-        key="time"
-        timeBudget={timeBudget}
-        onChange={changeTime}
-      />
-      <div>
-        <div
-          role="group"
-          aria-label={t('trails.filter.label')}
-          className="flex flex-wrap gap-2"
-        >
-          {TRAIL_FILTERS.map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              aria-pressed={filters.includes(filter)}
-              data-testid={`trail-filter-${filter}`}
-              onClick={() => toggle(filter)}
-              className={CHIP_CLASSES}
-            >
-              {filterLabel(t, filter)}
-            </button>
-          ))}
-        </div>
-        <PositionNotice
-          status={wantsPosition ? locationStatus : 'located'}
-          onNeedPosition={onNeedPosition}
+      <div key="controls" className={CONTROLS_CLASSES}>
+        <TimeBudgetSelect
+          key="time"
+          timeBudget={timeBudget}
+          onChange={changeTime}
         />
+        <div>
+          <div
+            role="group"
+            aria-label={t('trails.filter.label')}
+            className="flex flex-wrap gap-2"
+          >
+            {TRAIL_FILTERS.map((filter) => (
+              <button
+                key={filter}
+                type="button"
+                aria-pressed={filters.includes(filter)}
+                data-testid={`trail-filter-${filter}`}
+                onClick={() => toggle(filter)}
+                className={CHIP_CLASSES}
+              >
+                {filterLabel(t, filter)}
+              </button>
+            ))}
+          </div>
+          <PositionNotice
+            status={wantsPosition ? locationStatus : 'located'}
+            onNeedPosition={onNeedPosition}
+          />
+        </div>
       </div>
       {cards.length === 0 ? (
         <p className="rounded-2xl bg-card p-4 text-sm text-muted-foreground shadow-soft">
           {t('trails.noneFiltered')}
         </p>
       ) : (
-        <ol className="space-y-2">
+        <ol className="grid grid-cols-1 gap-2 xl:grid-cols-2">
           {cards.map((card) => (
             <li key={card.trail.id}>
               <TrailCard

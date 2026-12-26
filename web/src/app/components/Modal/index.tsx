@@ -129,7 +129,7 @@ export function Modal({
   const layoutClasses = LAYOUT_CLASSES[layout];
   return (
     <div
-      className={`fixed inset-0 z-[2000] flex ${layoutClasses.backdrop} justify-center bg-black/40 backdrop-blur-[2px] sm:items-center sm:p-4`}
+      className={`fixed inset-0 z-[2000] flex ${layoutClasses.backdrop} justify-center bg-black/40 backdrop-blur-[2px] sm:items-center sm:p-4 low-desktop:p-2`}
     >
       <div
         ref={panelRef}
@@ -141,7 +141,7 @@ export function Modal({
         data-testid={testId}
         className={`flex ${layoutClasses.panel} w-full flex-col overflow-hidden bg-card outline-none text-card-foreground shadow-2xl sm:rounded-3xl`}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 lg:py-1.5">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 lg:py-1.5 low-desktop:py-0.5">
           <h2 id={titleId} className="text-lg font-semibold">
             {title}
           </h2>
@@ -155,7 +155,7 @@ export function Modal({
             <Icon name="close" />
           </button>
         </div>
-        <div className="overflow-y-auto px-4 py-4">
+        <div className="overflow-y-auto px-4 py-4 low-desktop:py-2">
           {description && (
             <p id={descriptionId} className="mb-4">
               {description}

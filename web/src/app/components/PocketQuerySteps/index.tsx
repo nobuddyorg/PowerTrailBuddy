@@ -16,7 +16,7 @@ function Step({
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex gap-3 rounded-2xl bg-card p-4 shadow-soft ring-1 ring-border/60">
+    <li className="flex gap-3 rounded-2xl bg-card p-4 shadow-soft low-desktop:p-3 ring-1 ring-border/60">
       <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
         <Icon name={icon} className="h-6 w-6" />
         <span

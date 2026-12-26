@@ -100,7 +100,7 @@ export function DataDialog(props: DataDialogProps) {
           <Queries caches={props.caches} onRemove={props.onRemoveQuery} />
         </div>
         <details data-testid="query-help" className="group mb-2">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 low-desktop:min-h-9 cursor-pointer list-none items-center gap-2 rounded-xl font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
             <Icon
               name="chevron"
               className="h-4 w-4 shrink-0 group-open:rotate-90"

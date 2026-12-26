@@ -1,6 +1,6 @@
 import { expect, test } from '../fixture';
 
-import { downloadedBytes, expectInOneRow } from '../helpers';
+import { desktopHeights, downloadedBytes, expectInOneRow } from '../helpers';
 import {
   ALL_CACHES,
   fieldNotesFile,
@@ -57,8 +57,8 @@ test.describe('the data on this device', () => {
     test(`fits a desktop window in line and without scrolling, even with the help open: ${language}`, async ({
       on,
       page,
+      isMobile,
     }) => {
-      await page.setViewportSize({ width: 1280, height: 720 });
       const app = on(page);
       await app.home.do.open();
       await app.emptyState.do.importFiles([await pocketQueryZip()]);
@@ -70,15 +70,18 @@ test.describe('the data on this device', () => {
 
       const { buttons, counts, fieldNotes, importButton, links } =
         app.data.locators;
-      for (const control of [
-        counts.caches,
-        links.pocketQueries,
-        importButton,
-        links.uploadDrafts,
-        buttons.clear,
-      ])
-        await expect(control).toBeInViewport({ ratio: 1 });
-      await expectInOneRow([importButton, fieldNotes.button, buttons.clear]);
+      for (const height of desktopHeights(isMobile)) {
+        await page.setViewportSize({ width: 1366, height });
+        for (const control of [
+          counts.caches,
+          links.pocketQueries,
+          importButton,
+          links.uploadDrafts,
+          buttons.clear,
+        ])
+          await expect(control).toBeInViewport({ ratio: 1 });
+        await expectInOneRow([importButton, fieldNotes.button, buttons.clear]);
+      }
     });
   }
 

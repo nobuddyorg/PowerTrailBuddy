@@ -189,7 +189,7 @@ export function SettingsDialog({
           onClose();
         }}
       >
-        <div className="space-y-5 lg:flex-2 lg:space-y-4">
+        <div className="space-y-5 low-desktop:space-y-3 lg:flex-2 lg:space-y-4">
           <fieldset className="space-y-2">
             <legend className="text-sm font-semibold">
               {t('settings.preset.label')}
@@ -232,7 +232,7 @@ export function SettingsDialog({
                 ).map(field)}
               </div>
               <div className="space-y-3 sm:mt-3 lg:space-y-1">
-                <label className="flex min-h-11 items-center gap-2 text-sm">
+                <label className="flex min-h-11 items-center gap-2 text-sm low-desktop:min-h-9">
                   <input
                     type="checkbox"
                     data-testid="setting-loopsOnly"
@@ -263,7 +263,7 @@ export function SettingsDialog({
                   {CACHE_TYPES.map((type) => (
                     <label
                       key={type}
-                      className="flex min-h-11 items-center gap-2 text-sm"
+                      className="flex min-h-11 items-center gap-2 text-sm low-desktop:min-h-9"
                     >
                       <input
                         type="checkbox"
@@ -325,7 +325,7 @@ export function SettingsDialog({
             </button>
           </div>
         </div>
-        <div className="space-y-4 border-t border-border pt-4 lg:flex-1 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+        <div className="space-y-4 border-t border-border pt-4 low-desktop:space-y-3 lg:flex-1 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
           <AppSettings canInstall={canInstall} onInstall={onInstall} />
           <WalkingRoutes
             enabled={walkingRoutes}
@@ -342,7 +342,7 @@ export function SettingsDialog({
               target="_blank"
               rel="noopener noreferrer"
               data-testid="legal-link"
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center underline low-desktop:min-h-9"
             >
               {t('settings.legal')}
             </a>

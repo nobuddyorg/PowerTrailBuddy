@@ -1,6 +1,6 @@
 import { expect, test } from '../fixture';
 
-import { expectInOneRow } from '../helpers';
+import { desktopHeights, expectInOneRow } from '../helpers';
 import { LONG_TRAIL, pocketQueryZip } from '../pocketQuery';
 
 test.use({ locale: 'en-GB' });
@@ -154,20 +154,23 @@ test.describe('the trail settings', () => {
     test(`fit a desktop window in line and without scrolling: ${language}`, async ({
       on,
       page,
+      isMobile,
     }) => {
-      await page.setViewportSize({ width: 1280, height: 720 });
       const app = on(page);
       await app.settings.do.open();
       await app.settings.do.switchLanguage(language);
 
       const { buttons, field, legalLink } = app.settings.locators;
-      for (const control of [
-        buttons.preset('standard'),
-        field('detourFactor'),
-        buttons.apply,
-        legalLink,
-      ])
-        await expect(control).toBeInViewport({ ratio: 1 });
+      for (const height of desktopHeights(isMobile)) {
+        await page.setViewportSize({ width: 1366, height });
+        for (const control of [
+          buttons.preset('standard'),
+          field('detourFactor'),
+          buttons.apply,
+          legalLink,
+        ])
+          await expect(control).toBeInViewport({ ratio: 1 });
+      }
 
       // An error under one field must not move the one beside it.
       await app.settings.do.change({ maxGapMeters: 'abc' });

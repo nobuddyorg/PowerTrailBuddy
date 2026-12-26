@@ -164,7 +164,7 @@ export function TrailDetail({
         </div>
       </header>
 
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-flow-col xl:grid-cols-none">
         <Stat
           label={t('detail.stat.caches')}
           value={String(trail.caches.length)}
@@ -306,7 +306,7 @@ export function TrailDetail({
 
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">{t('detail.cacheList')}</h3>
-        <ol className="space-y-1.5">
+        <ol className="grid grid-cols-1 gap-1.5 xl:grid-cols-2 xl:items-start">
           {caches.map((cache, index) => (
             <CacheRow
               key={cache.code}

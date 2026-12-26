@@ -312,7 +312,7 @@ export function MainView({
         <aside
           aria-label={t('panel.label')}
           data-testid="side-panel"
-          className="w-[27rem] shrink-0 overflow-y-auto border-l border-border bg-background px-4 py-4"
+          className="w-[27rem] shrink-0 xl:w-[40rem] overflow-y-auto border-l border-border bg-background px-4 py-4"
         >
           {panelContent}
         </aside>
