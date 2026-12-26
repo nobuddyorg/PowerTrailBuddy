@@ -48,6 +48,7 @@ interface Settings {
     /** How to add the app to the Home Screen; only in a tab on an iPhone or iPad. */
     homeScreenHint: Locator;
     ignoredCaches: Locator;
+    legalLink: Locator;
     field(name: SettingField): Locator;
   };
 }
@@ -68,6 +69,7 @@ export function initSettings(page: Page): Settings {
     cacheType: (type: string) => root.getByTestId(`cache-type-${type}`),
     homeScreenHint: root.getByTestId('home-screen-hint'),
     ignoredCaches: root.getByTestId('ignored-cache'),
+    legalLink: root.getByTestId('legal-link'),
     field: (name: SettingField) => root.getByTestId(`setting-${name}`),
     loopsOnly: root.getByTestId('setting-loopsOnly'),
     walkingRoutes: root.getByTestId('walking-routes'),

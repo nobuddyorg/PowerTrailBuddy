@@ -419,3 +419,7 @@ your walk.
 
 German by default, English if your browser prefers it; switch under
 **Settings** → **Language**, and the app keeps your choice.
+
+## Legal notice
+
+Who runs the site is on nobuddy.org's About page: **Settings** → **Legal notice**.

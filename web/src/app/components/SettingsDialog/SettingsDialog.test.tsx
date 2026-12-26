@@ -226,6 +226,13 @@ describe('SettingsDialog', () => {
     ).toBeInTheDocument();
   });
 
+  it('links the legal notice of the site in a new tab, so no draft is lost', () => {
+    renderDialog();
+    const link = screen.getByRole('link', { name: 'Legal notice' });
+    expect(link).toHaveAttribute('href', 'https://nobuddy.org/about');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
   it('offers to install only while the browser does', () => {
     renderDialog();
     expect(screen.queryByTestId('home-screen-hint')).not.toBeInTheDocument();

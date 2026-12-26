@@ -287,6 +287,7 @@
     "ignored_one": "Ignored cache ({count})",
     "noneIgnored": "You have not ignored any cache.",
     "unignore": "Stop ignoring {code}",
+    "legal": "Legal notice",
     "routes": {
       "title": "Walking routes",
       "toggle": "Check trails on real footpaths",

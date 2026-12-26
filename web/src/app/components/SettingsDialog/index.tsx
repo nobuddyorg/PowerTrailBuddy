@@ -8,6 +8,7 @@ import {
   DEFAULT_TRAIL_SETTINGS,
   type TrailSettings,
 } from '../../lib/trails/types';
+import { LEGAL_NOTICE_URL } from '../../lib/navigation/links';
 import {
   PRESET_NAMES,
   withPreset,
@@ -336,6 +337,17 @@ export function SettingsDialog({
             onReset={onResetLocallyFound}
           />
           <IgnoredCaches caches={ignored} onUnignore={onUnignore} />
+          <p className="text-sm">
+            <a
+              href={LEGAL_NOTICE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="legal-link"
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {t('settings.legal')}
+            </a>
+          </p>
         </div>
       </form>
     </Modal>

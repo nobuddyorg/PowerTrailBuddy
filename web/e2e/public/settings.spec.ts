@@ -112,6 +112,21 @@ test.describe('the trail settings', () => {
     );
   });
 
+  test('links the legal notice, named in the chosen language', async ({
+    on,
+    page,
+  }) => {
+    const app = on(page);
+    await app.settings.do.open();
+    await expect(app.settings.locators.legalLink).toHaveText('Legal notice');
+    await expect(app.settings.locators.legalLink).toHaveAttribute(
+      'href',
+      'https://nobuddy.org/about',
+    );
+    await app.settings.do.switchLanguage('de');
+    await expect(app.settings.locators.legalLink).toHaveText('Impressum');
+  });
+
   test('cancelling changes nothing', async ({ on, page }) => {
     const app = on(page);
     await app.settings.do.open();
