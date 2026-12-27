@@ -138,7 +138,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome npm run e2e -- --project=chromium
 The same suite runs against the deployed site after every release:
 
 ```bash
-E2E_BASE_URL="https://<owner>.github.io/PowerTrailBuddy/" npm run e2e
+E2E_BASE_URL="https://powertrail.nobuddy.org/" npm run e2e
 ```
 
 With `E2E_BASE_URL` set it starts no server. That run catches what only
@@ -307,9 +307,34 @@ Actions → _Deploy Pages_ → _Run workflow_ from `main`.
 
 For a fork: enable **Settings → Pages → Source: GitHub Actions**, and protect
 `main` with the CI jobs as required checks. Nothing else needs configuring:
-there are no secrets. The repository name sets the default base path
+a fork needs no secrets, and the `DNS` workflow skips itself there. The
+repository name sets the default base path
 (`repository` in `web/next.config.ts`); on a custom domain the deploy reads
 the empty path from the Pages settings.
+
+## Move to a custom domain
+
+The site's own subdomain gives the app an origin no other Pages site shares.
+What visitors stored in the browser stays at the old address: they import
+their Pocket Query again, and install the app again. The site is down from
+step 2 to the end of step 5.
+
+1. **Verify the domain for the org** (org Settings → Pages → Add a domain, a
+   `TXT` record GitHub names), once for all of its subdomains.
+2. **Repo Settings → Pages → Custom domain:** `powertrail.nobuddy.org`, save.
+   This comes before the DNS record, so that the name never points to GitHub
+   without an owner.
+3. **DNS:** merge the name in [`dns/main.tf`](../../dns/main.tf), or run
+   **Actions → DNS** if it is on `main` already. The run creates the `CNAME`
+   record at Cloudflare with the organisation secret `CLOUDFLARE_DNS`; no
+   wildcard. It stores no state but imports the record it finds, so it never
+   deletes one: remove an old name in Cloudflare by hand.
+4. Wait for the DNS check and the certificate, then tick **Enforce HTTPS**.
+5. **Actions → Deploy Pages → Run workflow** from `main`, which builds for the
+   new address and tests it.
+
+To undo: delete the DNS record, remove the custom domain and deploy again by
+hand.
 
 ## Roll back a bad deploy
 

@@ -26,8 +26,8 @@ caches — in the user's own Geocaching.com **Pocket Query** files, and guides a
   by default; with walking routes on, routed foot distances where known, and a
   gap whose walk is far longer than its straight line (a motorway, a river)
   splits a trail.
-- **Deploy**: `pages-deploy.yml` builds and publishes to GitHub Pages under
-  `/PowerTrailBuddy`, once CI has passed on the merge commit on `main`, then
+- **Deploy**: `pages-deploy.yml` builds and publishes to GitHub Pages at
+  `powertrail.nobuddy.org`, once CI has passed on the merge commit on `main`, then
   runs the browser suite against the live site. No staging.
 
 ## Read before you touch
