@@ -14,6 +14,9 @@ const DATA = process.env.SCREENSHOTS_DATA;
 const METERS_PER_DEGREE_OF_LATITUDE = 111_320;
 const WALKER_OFFSET_METERS = 120;
 
+// Daylight depends on the clock, so every run shows the same morning.
+const MORNING = new Date('2026-09-19T10:00:00+02:00');
+
 const PHONE = { ...devices['Pixel 7'], deviceScaleFactor: 2 };
 const DESKTOP = {
   viewport: { width: 1280, height: 800 },
@@ -46,11 +49,13 @@ async function openWithData(browser, device) {
   const context = await browser.newContext({
     ...device,
     locale: 'en-GB',
+    timezoneId: 'Europe/Berlin',
     // The worker would cache tiles and data between contexts; each screenshot starts from a fresh install.
     serviceWorkers: 'block',
     permissions: ['geolocation'],
   });
   const page = await context.newPage();
+  await page.clock.install({ time: MORNING });
   await page.goto(BASE_URL);
   await importData(page);
   return { context, page };
@@ -95,6 +100,13 @@ async function phoneScreenshots(browser) {
   await page.getByTestId('trail-card').first().click();
   await page.getByTestId('trail-detail').waitFor();
   await shoot(page, 'phone-trail.png');
+
+  await page.getByTestId('trail-pickup-add').first().click();
+  await page.getByTestId('sheet-handle').click();
+  await page
+    .getByTestId('trail-pickups')
+    .evaluate((section) => section.scrollIntoView());
+  await shoot(page, 'phone-close-by.png');
 
   await page.getByTestId('start-walk').click();
   await page.getByTestId('walk-target').waitFor();

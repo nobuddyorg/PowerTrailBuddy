@@ -180,6 +180,8 @@ day with enough light. It is missing when the walk is longer than the day. The
 times are worked out on your phone from the date and the trail's position, to
 within a few minutes, and nothing is sent anywhere for them.
 
+<img src="../images/phone-close-by.png" alt="Caches close to a trail on a phone: each with its detour, one of them added to the walk" width="280">
+
 **Close by, off the trail** lists caches within the
 [largest gap](#change-the-trail-settings) of the trail that are on no trail:
 ones your settings leave out (another type, a higher difficulty or terrain)
