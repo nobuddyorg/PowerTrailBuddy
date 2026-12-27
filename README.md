@@ -23,17 +23,20 @@ that are close to each other, puts them in a sensible walking order, splits
 long chains into walks of a length you choose, and ranks them by caches per
 hour. Then it guides you through one, cache by cache, on a map.
 
+Try it at [powertrail.nobuddy.org](https://powertrail.nobuddy.org): **Try with
+sample data** needs no Pocket Query.
+
 ![A trail on the desktop: its caches on the map, its numbers and the caches in walking order beside it](docs/images/desktop-trail.png)
 
 <p>
   <img src="docs/images/phone-trails.png" alt="The ranked trails on a phone" width="200">
   <img src="docs/images/phone-trail.png" alt="A trail on a phone" width="200">
+  <img src="docs/images/phone-close-by.png" alt="Caches close to a trail on a phone, one of them added to the walk" width="200">
   <img src="docs/images/phone-walk.png" alt="A walk on a phone, guiding to the next cache" width="200">
 </p>
 
-The screenshots show the English interface on the OpenStreetMap map, with a
-Pocket Query around Munich whose cache names, codes, owners and logs are
-replaced by invented ones; only the coordinates are real.
+The screenshots show the English interface on the OpenStreetMap map. The
+caches are invented and placed along real footpaths near Munich.
 
 ## Features
 
@@ -84,7 +87,7 @@ replaced by invented ones; only the coordinates are real.
 1. On geocaching.com, create a **Pocket Query** for the area you want to
    walk (up to 1,000 caches; Traditional caches only works best).
 2. Download its `.zip`, or open the e-mail it sends you.
-3. Open PowerTrailBuddy and import the file — or, on Android, **share** the
+3. Open [PowerTrailBuddy](https://powertrail.nobuddy.org) and import the file — or, on Android, **share** the
    file to PowerTrailBuddy.
 
 Step by step: [Getting started](docs/tutorials/getting-started.md). Every

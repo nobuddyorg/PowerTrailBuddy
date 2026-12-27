@@ -262,8 +262,9 @@ reaches a browser test that would pass online and hide the gap.
 
 `docs/images/` holds the screenshots in the README and the user guide, taken
 from the built export in English, the docs' language, on a desktop and a
-Pixel 7 viewport, over the real OpenStreetMap map. The data is a Pocket Query
-around Munich, anonymized: real coordinates, everything else invented. After a
+Pixel 7 viewport, over the real OpenStreetMap map. The committed ones show
+invented caches placed along real footpaths near Munich; an anonymized Pocket
+Query (real coordinates, everything else invented) works as well. After a
 visible UI change:
 
 ```bash
@@ -283,7 +284,8 @@ instead.
 
 The script serves the export itself, blocks the service worker, imports the
 data and waits for the map tiles. It fetches only from the tile server, as
-the app does. On the walk it places you 120 m south of the first cache.
+the app does. The clock is set to a fixed morning, so the daylight lines come out
+the same on every run. On the walk it places you 120 m south of the first cache.
 Compress the images with a PNG quantizer (for example
 `pngquant --quality 70-90`) and check that no real cache name, code or person
 shows. Then commit them.
