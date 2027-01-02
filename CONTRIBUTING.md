@@ -69,6 +69,8 @@ source maps, and the full suite then fails below the e2e coverage floor in
 `web/e2e/coverage.ts`. Without it on either command, that floor never runs. It
 is for a local test build only: the deployed build (`pages-deploy.yml`) never
 sets it, and a build that is published must not ship source maps.
+`npm run lighthouse` (CI's `lighthouse`) is required when you changed anything
+that ships in the bundle.
 `npm run test:mutation` (CI's `mutation_test`) is required when you changed
 code in a file listed in `web/mutation-targets.mjs`; comments produce no new
 mutants.
