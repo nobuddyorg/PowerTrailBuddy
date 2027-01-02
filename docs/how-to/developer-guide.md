@@ -7,11 +7,11 @@ covers each check in depth, and everything past the checklist.
 ## Run the checks CI runs, locally
 
 The checklist in [CONTRIBUTING.md](../../CONTRIBUTING.md#before-opening-a-pull-request)
-is CI's `build_and_test` and `e2e` jobs step for step; `mutation_test` is
-`npm run test:mutation`.
+is CI's `build_and_test` and `e2e` jobs step for step; `lighthouse` is
+`npm run lighthouse` and `mutation_test` is `npm run test:mutation`.
 
-On a pull request, CI's `changes` job skips `build_and_test`, `e2e` and
-`mutation_test` unless `web/**`, `ci.yml` or a composite action in
+On a pull request, CI's `changes` job skips `build_and_test`, `e2e`,
+`lighthouse` and `mutation_test` unless `web/**`, `ci.yml` or a composite action in
 `.github/actions/` changed. Any other path runs only `prek`, so run the
 matching checks locally for it. A push to `main` or a dispatch runs
 everything, and the deploy waits for that run. A skipped job reports as
@@ -241,6 +241,24 @@ few specs or a single project. It makes the build emit source maps: only a
 test build sets it, never the deployed one (`pages-deploy.yml` does not).
 To find what no journey reaches, read the function coverage per file in
 `web/coverage-e2e/index.html`, not the line coverage.
+
+## Run Lighthouse
+
+```bash
+cd web
+npm run lighthouse   # builds the export, then lhci autorun
+```
+
+CI's `lighthouse` job does the same: [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci)
+loads the start page of the export three times, served under its base path,
+and judges the median run by the budgets in `web/lighthouserc.json`
+([Configuration](../reference/configuration.md#coverage-and-mutation-thresholds)).
+The start page has no map, so it contacts no tile server. The browser is
+Playwright's Chromium unless `CHROME_PATH` names another. Reports land in
+`web/lighthouse-reports/`; CI uploads them as an artifact.
+
+Accessibility has to be 100. axe already checks every state a journey reaches,
+so an accessibility finding fixed for Lighthouse gets a case there too.
 
 ## Why every build writes the precache manifest
 

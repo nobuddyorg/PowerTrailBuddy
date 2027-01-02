@@ -42,3 +42,6 @@ playwright-results.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# Lighthouse CI: its reports and its scratch directory.
+/lighthouse-reports
+/.lighthouseci

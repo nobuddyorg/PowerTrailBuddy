@@ -33,6 +33,8 @@ const config = {
     'reports',
     'test-results',
     'playwright-report',
+    'lighthouse-reports',
+    '.lighthouseci',
   ],
   // A mutant covered by hundreds of tests runs the whole suite; the 5s default reported honest failures as timeouts.
   timeoutMS: 20_000,

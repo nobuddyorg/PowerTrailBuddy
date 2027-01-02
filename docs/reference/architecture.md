@@ -952,6 +952,7 @@ keys, and on a key nothing references.
 | `changes`        | Path filter; a push to `main` or a dispatch forces every job                                                                         |
 | `build_and_test` | `npm run build`, `tsc`, Prettier, ESLint, dependency-cruiser, Knip, `npm test -- --coverage`                                         |
 | `e2e`            | Builds the export with source maps and runs Playwright (chromium, mobile, firefox) against it under the base path, with e2e coverage |
+| `lighthouse`     | Lighthouse CI on the built export's start page, against the budgets in `web/lighthouserc.json`                                       |
 | `mutation_test`  | Stryker over `web/mutation-targets.mjs`, incremental on PRs, full on `main`                                                          |
 
 `.github/workflows/pages-deploy.yml` runs once CI has passed on `main`'s tip:
